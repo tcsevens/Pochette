@@ -23,7 +23,18 @@ Thanks to their authors for the beautiful footage. The videos come from Pixabay 
 
 ### Weather wallpapers
 
-The weather ambiance uses more Pixabay videos (`vid_beau_temps.mp4`, `vid_nuages.mp4`, `vid_brouillard.mp4`, `vid_pluie_jour.mp4`, `vid_pluie_nuit.mp4`, `vid_orage.mp4`, `vid_neige.mp4`) under the same Pixabay Content License, with the same conditions as above. Authors: doktorkleinmusic, Girl_From_Nowhere, Phile-Rain, Nils_Vega, dlabiebrzy and Pauline_17.
+The weather ambiance uses seven more Pixabay videos, under the same Pixabay Content License and with the same conditions as above.
+
+| Weather | File | Source | Author and link |
+|---|---|---|---|
+| Clear | `vid_beau_temps.mp4` | Pixabay | [dlabiebrzy](https://pixabay.com/users/dlabiebrzy-16788253/) |
+| Clouds | `vid_nuages.mp4` | Pixabay | [Pauline_17](https://pixabay.com/users/pauline_17-5377239/) |
+| Fog | `vid_brouillard.mp4` | Pixabay | [doktorkleinmusic](https://pixabay.com/users/doktorkleinmusic-5871510/) |
+| Rain (day) | `vid_pluie_jour.mp4` | Pixabay | Anonymous author, [video page](https://pixabay.com/videos/ai-generated-porch-rain-rainy-day-211089/) |
+| Rain (night) | `vid_pluie_nuit.mp4` | Pixabay | [Phile-Rain](https://pixabay.com/users/phile-rain-17966097/) |
+| Storm | `vid_orage.mp4` | Pixabay | [Girl_From_Nowhere](https://pixabay.com/users/girl_from_nowhere-51917114/) |
+| Snow | `vid_neige.mp4` | Pixabay | [Nils_Vega](https://pixabay.com/users/nils_vega-16222851/) |
+
 The cloud and fog images (`wx_*.png`) are drawn for this project.
 
 If you fork this project, replace the videos with your own or keep these credits. The app also works without them
