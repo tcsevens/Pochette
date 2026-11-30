@@ -30,16 +30,23 @@ final class IdleScreen {
     private final SimpleDateFormat dateFmt = new SimpleDateFormat(T.datePattern(), T.locale());
 
     private List<Ambiance> shortcuts;
-    private int idleSel = -1;
+    private int idleSel = 0;
+    private boolean alwaysOn;          // nothing playing: the first tile is selected by default and stays selected
+    void setAlwaysOn(boolean on) { alwaysOn = on; }
     private long idleSelAt;
+
+    /** Calm view: right after an ambiance is chosen with nothing playing, only the clock and date over the wallpaper (any key brings the tiles back). */
+    private boolean calm;
+    void setCalm(boolean on) { calm = on; }
+    boolean isCalm() { return calm; }
 
     void setShortcuts(List<Ambiance> l) { shortcuts = l; }
     boolean hasShortcuts() { return shortcuts != null && !shortcuts.isEmpty(); }
-    void clearSelection() { idleSel = -1; }
+    void clearSelection() { idleSel = 0; }
     /** True while a tile is highlighted (the highlight fades after a few seconds). */
     boolean active() {
         return idleSel >= 0 && shortcuts != null && idleSel < shortcuts.size()
-                && SystemClock.uptimeMillis() - idleSelAt < 12000;
+                && (alwaysOn || SystemClock.uptimeMillis() - idleSelAt < 12000);
     }
     void move(int dir) {
         if (shortcuts == null || shortcuts.isEmpty()) return;
@@ -154,7 +161,7 @@ final class IdleScreen {
 
     void drawForeground(Canvas c, String sub, int W, int H) {
         double t = System.currentTimeMillis() / 1000.0;
-        boolean tiles = shortcuts != null && !shortcuts.isEmpty();
+        boolean tiles = !calm && shortcuts != null && !shortcuts.isEmpty();
         float cx = W / 2f + (float) (W * 0.02 * Math.sin(t / 173.0));
         float cy = (tiles ? H * 0.40f : H * 0.52f) + (float) (H * 0.012 * Math.sin(t / 211.0 + 1.3));
 
@@ -164,11 +171,13 @@ final class IdleScreen {
         tp.setTypeface(light);
         tp.setTextSize(H * 0.036f);
         tp.setColor(0xFFFFD9A0);
-        c.drawText(greeting().toUpperCase(T.locale()), cx, cy - H * 0.19f, tp);
-        // thin rule under the greeting
-        fill.setShader(null);
-        fill.setColor(0x66FFD9A0);
-        c.drawRect(cx - W * 0.02f, cy - H * 0.165f, cx + W * 0.02f, cy - H * 0.163f, fill);
+        if (!calm) {
+            c.drawText(greeting().toUpperCase(T.locale()), cx, cy - H * 0.19f, tp);
+            // thin rule under the greeting
+            fill.setShader(null);
+            fill.setColor(0x66FFD9A0);
+            c.drawRect(cx - W * 0.02f, cy - H * 0.165f, cx + W * 0.02f, cy - H * 0.163f, fill);
+        }
 
         tp.setTypeface(thin);
         tp.setTextSize(H * 0.22f);
@@ -183,7 +192,7 @@ final class IdleScreen {
         if (date.length() > 0) date = Character.toUpperCase(date.charAt(0)) + date.substring(1);
         c.drawText(date, cx, cy + H * 0.07f, tp);
 
-                if (sub != null && sub.length() > 0) {
+        if (!calm && sub != null && sub.length() > 0) {
             tp.setTypeface(regular);
             tp.setTextSize(H * 0.024f);
             tp.setColor(0xFFA9B1C6);
@@ -254,11 +263,6 @@ final class IdleScreen {
             tp.setColor(0xA0FFFFFF);
             c.drawText(T.t(Ambiance.name(a.theme)), l + H * 0.015f, b - H * 0.018f, tp);
         }
-        tp.setTextAlign(Paint.Align.CENTER);
-        tp.setTypeface(light);
-        tp.setTextSize(H * 0.022f);
-        tp.setColor(act ? 0xFFFFFFFF : 0x90D4D9E6);
-        c.drawText(act ? T.t("◀ ▶ choisir   ·   OK pour lancer") : T.t("◀ ▶ pour choisir une ambiance"), W / 2f, y0 + th + H * 0.06f, tp);
     }
 
 }

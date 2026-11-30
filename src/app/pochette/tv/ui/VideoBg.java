@@ -26,6 +26,35 @@ public final class VideoBg implements TextureView.SurfaceTextureListener {
 
     public View view() { return tv; }
 
+    // ---- burn-in protection: the picture is enlarged a little and drifts very slowly, so no fixed detail stays on the same pixels
+    private boolean drift = true;
+    private android.animation.ObjectAnimator dx, dy;
+
+    public void setDrift(boolean on) { drift = on; applyDrift(); }
+
+    private void applyDrift() {
+        stopDrift();
+        if (!drift) { tv.setScaleX(1f); tv.setScaleY(1f); tv.setTranslationX(0f); tv.setTranslationY(0f); return; }
+        android.util.DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+        float ax = dm.widthPixels * 0.022f, ay = dm.heightPixels * 0.022f;     // the 5 % enlargement leaves 2.5 % of margin on each side
+        tv.setScaleX(1.05f); tv.setScaleY(1.05f);
+        dx = android.animation.ObjectAnimator.ofFloat(tv, "translationX", -ax, ax);
+        dy = android.animation.ObjectAnimator.ofFloat(tv, "translationY", ay, -ay);
+        long[] dur = {270000L, 390000L};
+        android.animation.ObjectAnimator[] a = {dx, dy};
+        for (int i = 0; i < 2; i++) {
+            a[i].setDuration(dur[i]);
+            a[i].setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            a[i].setRepeatMode(android.animation.ValueAnimator.REVERSE);
+            a[i].start();
+        }
+    }
+
+    private void stopDrift() {
+        if (dx != null) { dx.cancel(); dx = null; }
+        if (dy != null) { dy.cancel(); dy = null; }
+    }
+
     public void set(String res) {
         if (res == null ? want == null : res.equals(want)) return;
         want = res;
@@ -35,9 +64,9 @@ public final class VideoBg implements TextureView.SurfaceTextureListener {
     }
 
     /** Called from onPause: frees the decoder, keeps what to play. */
-    public void pause() { stop(); }
+    public void pause() { stop(); stopDrift(); }
 
-    public void resume() { if (want != null && st != null && mp == null) start(); }
+    public void resume() { if (want != null && st != null && mp == null) start(); if (dx == null) applyDrift(); }
 
     private void start() {
         stop();

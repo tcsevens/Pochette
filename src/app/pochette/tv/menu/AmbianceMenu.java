@@ -146,6 +146,7 @@ public final class AmbianceMenu {
     /** The screen side of an ambiance: wallpaper, style, vinyl, lyrics, clock and the weather card. */
     private void applyScreen(Ambiance a) {
         view.setHome(false);
+        view.setCalm(view.isIdle());      // nothing playing: show the ambiance (wallpaper, clock, weather) instead of the welcome tiles
         prefs.theme(a.theme, a.isWeather() ? "" : a.name);
         view.setTheme(a.theme, a.isWeather() ? "" : a.name);
         if (a.display >= 0) {

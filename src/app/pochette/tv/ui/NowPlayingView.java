@@ -152,7 +152,7 @@ public class NowPlayingView extends View {
 
     /** Burn-in protection (slow drift of the music screen and small position steps); can be turned off for LCD screens. */
     private boolean burnIn = true;
-    public void setBurnIn(boolean on) { burnIn = on; invalidate(); }
+    public void setBurnIn(boolean on) { burnIn = on; if (videoHost != null) videoHost.drift(on); invalidate(); }
 
     public void setMode(int m) {
         int n = MODE_NAMES.length;
@@ -196,10 +196,10 @@ public class NowPlayingView extends View {
     public int getTheme() { return theme; }
 
     /** MainActivity sets this when a video layer sits behind the view. */
-    public interface VideoHost { void video(String res); }
+    public interface VideoHost { void video(String res); void drift(boolean on); }
     private VideoHost videoHost;
     private String videoNow;
-    public void setVideoHost(VideoHost h) { videoHost = h; notifyVideo(); }
+    public void setVideoHost(VideoHost h) { videoHost = h; if (h != null) h.drift(burnIn); notifyVideo(); }
     private boolean videoOn() { return videoHost != null && Themes.video(theme) != null && !cur.idle && !sleeping; }
     private void notifyVideo() {
         if (videoHost == null) return;
@@ -518,17 +518,24 @@ public class NowPlayingView extends View {
 
     /** Any key press: leaves the sleep screen and restarts the countdown. */
     public boolean isSleeping() { return sleeping; }
+    public boolean isCalm() { return idle.isCalm(); }
+
+    /** Right after choosing an ambiance with nothing playing: wallpaper, big clock and weather card only. */
+    public void setCalm(boolean on) { idle.setCalm(on); invalidate(); }
 
     public void touch() {
         idleSince = SystemClock.uptimeMillis();
+        if (idle.isCalm()) { idle.setCalm(false); invalidate(); }
         if (sleeping) { sleeping = false; notifyVideo(); invalidate(); }
     }
 
     /** Nothing playing, or a player left paused: after SLEEP_AFTER_MS the screen goes dark (a still cover is the real burn-in risk). */
     private void updateSleep(long now) {
+        idle.setAlwaysOn(cur.idle && !idle.isCalm());
         boolean was = sleeping;
         boolean paused = !cur.idle && cur.st != null && cur.st.transport == TrackState.PAUSED;
         boolean idleShown = (cur.idle || paused) && !home;
+        if (idle.isCalm() && !cur.idle) idle.setCalm(false);      // music started: back to normal
         if (!idleShown) { idleSince = 0; sleeping = false; }
         else {
             if (idleSince == 0) idleSince = now;
@@ -689,9 +696,9 @@ public class NowPlayingView extends View {
      * not fade out and back in with the cover and the titles when the music changes.
      */
     private void drawPersistent(Canvas c, int W, int H) {
-        if (cur.idle || sleeping || theme == Ambiance.T_WAKE) return;
+        if ((cur.idle && !idle.isCalm()) || sleeping || theme == Ambiance.T_WAKE) return;
         shifted(c, H, true);
-        if (clockEnabled && mode != MODE_BARE) {   // drawn outside the scaled content so it stays in the real corner
+        if (clockEnabled && mode != MODE_BARE && !cur.idle) {   // drawn outside the scaled content so it stays in the real corner
             resetTp();
             tp.setAntiAlias(true);
             tp.setTypeface(light);

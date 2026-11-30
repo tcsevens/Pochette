@@ -188,7 +188,8 @@ public final class GuideView extends View {
         txt(c, T.t("Retour"), cx, cy + 142, 22, DIM, medium, Paint.Align.CENTER);
         // legend
         float x = 1260, mw = w - 110 - x, y = 270;
-        y = para(c, x, y, T.t("OK ou une flèche"), T.t("Ouvre le menu."), mw);
+        y = para(c, x, y, T.t("OK ou ▶"), T.t("Ouvre les commandes de lecture."), mw);
+        y = para(c, x, y, T.t("◀"), T.t("Ouvre le menu de gauche."), mw);
         y = para(c, x, y, T.t("▲ ▼ (menu fermé)"), T.t("Change le style d'affichage."), mw);
         y = para(c, x, y, T.t("◀ ▶ maintenu"), T.t("Recule ou avance dans la chanson."), mw);
         para(c, x, y, T.t("Retour"), T.t("Ferme le menu ou revient en arrière."), mw);

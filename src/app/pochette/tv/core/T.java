@@ -208,7 +208,6 @@ public final class T {
         add("Bienvenue dans Pochette", "Welcome to Pochette", "Bienvenido a Pochette");
         add("Le menu (1/2)", "The menu (1/2)", "El menú (1/2)");
         add("Le menu (2/2)", "The menu (2/2)", "El menú (2/2)");
-        add("OK ou une flèche", "OK or an arrow", "OK o una flecha");
         add("Ouvre le menu.", "Opens the menu.", "Abre el menú.");
         add("▲ ▼ (menu fermé)", "▲ ▼ (menu closed)", "▲ ▼ (menú cerrado)");
         add("Change le style d'affichage.", "Changes the display style.", "Cambia el estilo de pantalla.");
@@ -220,6 +219,10 @@ public final class T {
         add("Flèches ▲ ▼ : volume", "Arrows ▲ ▼: volume", "Flechas ▲ ▼: volumen");
         add("Un appui : muet", "Press once: mute", "Una pulsación: silencio");
         add("Appui long : volume de toutes les pièces", "Long press: volume of all rooms", "Pulsación larga: volumen de todas las habitaciones");
+        add("OK ou ▶", "OK or ▶", "OK o ▶");
+        add("Ouvre les commandes de lecture.", "Opens the playback controls.", "Abre los controles de reproducción.");
+        add("◀", "◀", "◀");
+        add("Ouvre le menu de gauche.", "Opens the left menu.", "Abre el menú de la izquierda.");
         add("Pause, suivant", "Pause, next", "Pausa, siguiente");
         add("Titres à suivre", "Up next", "A continuación");
         add("Titre suivant — Artiste", "Next title — Artist", "Siguiente título — Artista");
@@ -495,8 +498,6 @@ public final class T {
         add("Bon après-midi", "Good afternoon", "Buenas tardes");
         add("Bonne nuit", "Good night", "Buenas noches");
         add("AMBIANCES", "AMBIANCES", "AMBIENTES");
-        add("◀ ▶ choisir   ·   OK pour lancer", "◀ ▶ choose   ·   OK to launch", "◀ ▶ elegir   ·   OK para lanzar");
-        add("◀ ▶ pour choisir une ambiance", "◀ ▶ to pick an ambiance", "◀ ▶ para elegir un ambiente");
         add("Feu de cheminée", "Fireplace", "Chimenea");
         add("Devine-moi !", "Guess me!", "¡Adivina!");
         add("Dessine-moi !", "Draw me!", "¡Dibújame!");

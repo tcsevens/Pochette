@@ -85,6 +85,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         root.addView(videoBg.view(), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         view.setVideoHost(new NowPlayingView.VideoHost() {
             @Override public void video(String res) { videoBg.set(res); }
+            @Override public void drift(boolean on) { videoBg.setDrift(on); }
         });
         root.addView(view, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.addView(menu, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -325,7 +326,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     }
 
     @Override public boolean onKeyDown(int code, KeyEvent e) {
-        if (view.isSleeping()) { view.touch(); menu.invalidate(); return true; }   // the first key only wakes the screen
+        if (view.isSleeping() || view.isCalm()) { view.touch(); menu.invalidate(); return true; }   // the first key only wakes the screen or leaves the calm ambiance view
         view.touch();
         if (guideView != null && guideView.active()) {
             if (e.getRepeatCount() == 0) guideView.handleKey(code);
@@ -352,7 +353,9 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
             return true;
         }
         boolean stripWasUp = menu.stripUp();
-        menu.wake();
+        // A first ◀ press may turn into the shortcut to the left menu: don't flash the bottom bar before we know (a hold wakes it as soon as it repeats).
+        boolean quietLeft = code == KeyEvent.KEYCODE_DPAD_LEFT && e.getRepeatCount() == 0 && !menu.isOpen() && !stripWasUp && view.isShowingMusic();
+        if (!quietLeft) menu.wake();
         // Media keys always act directly.
         switch (code) {
             case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
@@ -394,7 +397,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
             if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
                 int d = code == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1;
                 if (e.getRepeatCount() == 0) {
-                    if (view.idleAtEdge(d)) { view.idleClear(); menu.show(true); }   // past the last tile, toward the menu: open it
+                    if (view.idleAtEdge(d)) { view.idleClear(); menu.showRail(); }   // ◀ from the first tile: past the left edge, the left menu opens
                     else view.idleMove(d);
                 }
                 return true;
@@ -405,7 +408,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
             }
         }
         if (!menu.isOpen()) {
-            // Menu closed: ▲ ▼ change the display style, ◀ ▶ held = rewind / fast-forward, short = show controls.
+            // Menu closed: ▲ ▼ change the display style, ◀ ▶ held = rewind / fast-forward, short ▶ = show controls, short ◀ = open the left menu.
             if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
                 if (e.getRepeatCount() == 0) {
                     int n = view.modeCount();
@@ -437,7 +440,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         if (games.gameActive()) return true;
         if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
             if (heldDir != 0) {
-                if (heldSeeking) seekCommit(); else menu.show(false);
+                if (heldSeeking) seekCommit(); else if (heldDir < 0) menu.showRail(); else menu.show(false);   // short ◀ = shortcut to the left menu, short ▶ = the controls
                 heldDir = 0;
                 heldSeeking = false;
                 return true;

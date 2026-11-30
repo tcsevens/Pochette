@@ -246,6 +246,9 @@ public class MenuOverlay extends View {
         bump();
     }
 
+    /** Shortcut from the main screen: open the left menu on its first section (Lecture). */
+    public void showRail() { railIdx = SEC_PLAY; show(true); }
+
     public void hide() {
         visible = false;
         rv = false;
