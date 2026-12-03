@@ -51,19 +51,23 @@ public final class ShareView extends View {
     /** The screen with the address where the phone sends custom background videos. */
     public void openBg(BgSetupServer b, boolean log) { logMode = log; backupMode = false; bgSrv = b; setup = null; server = null; setVisibility(VISIBLE); invalidate(); }
     /** The screen with the address of the page where a backup is downloaded or restored from a phone. */
+    private app.pochette.tv.party.ThemeServer themeSrv;
+    /** The screen with the address of the page where themes of The Infiltrators are imported and exported. */
+    public void openThemes(app.pochette.tv.party.ThemeServer t) { themeSrv = t; logMode = false; backupMode = false; bgSrv = null; setup = null; server = null; setVisibility(VISIBLE); invalidate(); }
     public void openBackup(BgSetupServer b) { logMode = false; backupMode = true; bgSrv = b; setup = null; server = null; setVisibility(VISIBLE); invalidate(); }
     public void close() {
         boolean reload = backupMode && bgSrv != null && bgSrv.restored() > 0;
         backupMode = false;
         if (setup != null) { setup.stop(); setup = null; }
         if (bgSrv != null) { bgSrv.stop(); bgSrv = null; }
+        if (themeSrv != null) { themeSrv.stop(); themeSrv = null; }
         setVisibility(GONE);
         if (reload && getContext() instanceof android.app.Activity) ((android.app.Activity) getContext()).recreate();
     }
     public void handleKey(int code) {
         boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER;
         if (code == KeyEvent.KEYCODE_BACK) close();
-        else if (setup != null || bgSrv != null) { if (ok) close(); }
+        else if (setup != null || bgSrv != null || themeSrv != null) { if (ok) close(); }
         else if (stage == 0 && (ok || code == KeyEvent.KEYCODE_DPAD_RIGHT)) { stage = 1; invalidate(); }
         else if (stage == 1 && wifiQr.length() > 0 && code == KeyEvent.KEYCODE_DPAD_LEFT) { stage = 0; invalidate(); }
         else if (ok) close();
@@ -114,6 +118,22 @@ public final class ShareView extends View {
         fill.setColor(0xFF16102E);
         c.drawRect(0, 0, W, H, fill);
         float size = 620 * s, x0 = W - 90 * s - size, y0 = 300 * s;
+        if (themeSrv != null) {
+            txt(c, T.t("Mes thèmes"), 90 * s, 150 * s, 72, 0xFFFFFFFF, bold, Paint.Align.LEFT, s);
+            txt(c, T.t("Scanne ce QR code avec ton téléphone"), 90 * s, 240 * s, 36, 0xFFF2C66B, regular, Paint.Align.LEFT, s);
+            txt(c, T.t("Crée, modifie, importe ou exporte tes thèmes."), 90 * s, 292 * s, 28, 0xB0FFFFFF, regular, Paint.Align.LEFT, s);
+            txt(c, T.t("Les thèmes restent sur cette télé."), 90 * s, 336 * s, 28, 0xB0FFFFFF, regular, Paint.Align.LEFT, s);
+            if (themeSrv.last().length() > 0)
+                wrap(c, T.t("Reçu : « ") + themeSrv.last() + T.t(" » est dans le dossier The Infiltrators."), 90 * s, 440 * s, 34, 0xFF34D27B, bold, x0 - 160 * s, s);
+            else if (themeSrv.error().length() > 0) txt(c, themeSrv.error(), 90 * s, 440 * s, 30, 0xFFFF7A5C, regular, Paint.Align.LEFT, s);
+            qr(c, themeSrv.url(), x0, y0, size);
+            txt(c, T.t("Sur un ordinateur, tape cette adresse :"), 90 * s, 700 * s, 30, 0xB0FFFFFF, regular, Paint.Align.LEFT, s);
+            txt(c, themeSrv.url().replace("http://", ""), 90 * s, 790 * s, 72, 0xFFF2C66B, bold, Paint.Align.LEFT, s);
+            txt(c, T.t("(même Wi-Fi que la télé)"), 90 * s, 845 * s, 26, 0x90FFFFFF, regular, Paint.Align.LEFT, s);
+            txt(c, T.t("OK ou Retour : fermer"), 90 * s, 1030 * s, 26, 0x90FFFFFF, regular, Paint.Align.LEFT, s);
+            postInvalidateDelayed(1000);
+            return;
+        }
         if (bgSrv != null) {
             if (logMode) {
                 txt(c, T.t("Journal"), 90 * s, 150 * s, 72, 0xFFFFFFFF, bold, Paint.Align.LEFT, s);

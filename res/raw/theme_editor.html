@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Infiltrators · Mes thèmes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Roboto,'Helvetica Neue',Arial,sans-serif;background:#160E12;color:#fff;-webkit-tap-highlight-color:transparent}
+main{max-width:1180px;margin:0 auto;padding:22px 18px 60px}
+.k{font-size:12px;letter-spacing:3px;color:#E3C27A;font-weight:700;text-transform:uppercase}
+h1{font-size:28px;margin:6px 0 16px}h2{font-size:20px;margin:22px 0 10px}
+p,.note{color:rgba(255,255,255,.6);line-height:1.5;font-size:14px}
+.t{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(255,255,255,.07);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.t b{flex:1 1 160px;font-size:17px}.t small{display:block;font-weight:400;color:rgba(255,255,255,.55);font-size:13px;margin-top:2px}
+a.b,button{font:inherit;font-size:14px;border-radius:18px;border:1px solid rgba(255,255,255,.35);background:none;color:#fff;padding:7px 14px;text-decoration:none;cursor:pointer}
+button.p{background:#F2C66B;color:#170D12;border:0;font-weight:700}
+.big{display:block;width:100%;margin-top:14px;padding:15px;border-radius:26px;font-weight:700;font-size:16px}
+.msg{margin:14px 0;padding:12px 16px;border-radius:12px;display:none;line-height:1.45;font-size:14px}.ok{background:rgba(123,216,143,.15);color:#B8F0C4}.no{background:rgba(242,166,90,.15);color:#FFD9B3}
+/* editor */
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.top h1{flex:1;margin:4px 0}
+#state{font-size:13px;color:#7BD88F}
+.ed{display:flex;gap:22px;align-items:flex-start}
+nav{flex:0 0 220px;position:sticky;top:10px;display:flex;flex-direction:column;gap:4px}
+nav button{border:0;border-radius:10px;text-align:left;padding:10px 12px;color:rgba(255,255,255,.75)}
+nav button.on{background:rgba(242,198,107,.15);color:#F2C66B;font-weight:700}
+#pane{flex:1;min-width:0}
+@media (max-width:860px){.ed{display:block}nav{position:static;flex-direction:row;overflow-x:auto;gap:6px;margin-bottom:10px;padding-bottom:6px}nav button{white-space:nowrap;border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:8px 12px}}
+label.f{display:block;margin:0 0 14px}label.f span{display:flex;justify-content:space-between;font-size:13px;color:rgba(255,255,255,.65);margin-bottom:5px}
+label.f span i{font-style:normal;color:rgba(255,255,255,.4)}label.f span i.over{color:#FF9A7A}
+input[type=text],textarea,select{width:100%;font:inherit;font-size:15px;color:#fff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px 12px;outline:none}
+textarea{resize:vertical;min-height:64px;line-height:1.4}input:focus,textarea:focus{border-color:#F2C66B}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.col{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px}
+.col input{width:46px;height:34px;border:0;background:none;padding:0}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.slot{background:rgba(255,255,255,.05);border-radius:12px;padding:8px;cursor:pointer;border:2px solid transparent}
+.slot.on{border-color:#F2C66B}.slot .th{height:110px;border-radius:8px;background:#000 center/contain no-repeat;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.35);font-size:13px;border:1px dashed rgba(255,255,255,.2)}
+.slot .th.has{border:0}.slot b{display:block;font-size:13px;margin-top:6px}.slot small{color:#F2C66B;font-size:11px;font-weight:700}
+.panel{background:rgba(255,255,255,.05);border-radius:14px;padding:16px;margin-top:16px}
+.spec{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}.spec dt{color:rgba(255,255,255,.55)}.spec dd{margin:0;font-weight:700}
+pre{white-space:pre-wrap;font-family:'Roboto Mono',monospace;font-size:13px;line-height:1.45;background:rgba(0,0,0,.35);border-radius:10px;padding:12px;color:rgba(255,255,255,.85)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+canvas.pv{max-width:100%;max-height:420px;border-radius:8px;display:block;margin:10px 0;background:repeating-conic-gradient(#555 0 25%,#333 0 50%) 0 0/20px 20px}
+input[type=range]{width:200px}
+.narrow{max-width:760px;margin:0 auto}
+button.i{width:20px;height:20px;padding:0;border-radius:10px;font:italic 700 12px Georgia,serif;line-height:18px;color:#F2C66B;border-color:rgba(242,198,107,.6);vertical-align:1px;margin-right:6px}
+.hb{display:none}.help{display:flex;gap:12px;align-items:flex-start;background:rgba(242,198,107,.08);border:1px solid rgba(242,198,107,.25);border-radius:12px;padding:10px;margin:0 0 8px}
+.help img{max-width:min(260px,45%);max-height:180px;object-fit:contain;border-radius:6px;flex:0 0 auto}.help small{color:#F2C66B;font-weight:700;font-size:12px}.help p{margin:4px 0;color:rgba(255,255,255,.8);font-size:13px}.help p.ex{color:rgba(255,255,255,.6)}
+.addr{font-size:15px;color:rgba(255,255,255,.75);background:rgba(255,255,255,.06);border-radius:10px;padding:10px 14px;margin:12px 0}.addr b{color:#F2C66B;font-size:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}@media (max-width:700px){.two{grid-template-columns:1fr}}
+button.card{display:flex;flex-direction:column;gap:10px;text-align:left;border-radius:18px;padding:22px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12)}
+button.card:hover,button.card:focus{border-color:#F2C66B}button.card .ic{font-size:34px}button.card b{font-size:19px}button.card span{color:rgba(255,255,255,.65);line-height:1.45;font-size:14px}button.card em{font-style:normal;color:#F2C66B;font-size:13px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}.chips button{border-radius:18px}.chips button.on{background:#F2C66B;color:#170D12;border-color:#F2C66B;font-weight:700}
+.step{display:flex;gap:12px;align-items:baseline;margin:26px 0 8px}.step b{flex:0 0 30px;height:30px;border-radius:15px;background:#F2C66B;color:#170D12;display:flex;align-items:center;justify-content:center}.step h2{margin:0}
+pre.prm{max-height:220px;overflow:auto}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<input type="file" id="file" style="display:none">
+<script>
+var LG=document.documentElement.lang||'fr';  /* the server translates this page; theme texts may hold {fr,en,es} */
+var SPEC=null,TH=null,ID=null,BUILTIN=false,IMGS=[],TAB='story',SLOT=null,SRC=null,timer=null,ver=0;
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function get(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw r.status;return r.json()})}
+function post(u,b){return fetch(u,{method:'POST',body:b}).then(function(r){return r.json()})}
+function say(t,ok){var m=$('#m');if(!m)return;m.className='msg '+(ok?'ok':'no');m.style.display=t?'block':'none';m.innerHTML=t}
+function route(){var h=location.hash;if(h=='#ia'){wizard();return}if(h=='#new'){chooser();return}if(h.indexOf('#edit/')==0){var p=h.substring(6).split('/');if(p[1])TAB=p[1];if(p[2])SLOT=p[2];openEditor(p[0])}else list()}
+window.onhashchange=route;
+
+/* ---------------- list ---------------- */
+function list(){ID=null;SLOT=null;
+ get('/list').then(function(l){
+  $('#app').innerHTML='<div class="narrow"><div class="k">The Infiltrators</div><h1>Mes thèmes</h1><div id="m" class="msg"></div>'+l.map(function(t){
+   return '<div class="t"><b>'+esc(t.name)+'<small>'+(t.builtin?'Fourni avec l\'appli':'Le tien')+'</small></b>'
+    +(t.builtin?'<button onclick="copyEdit(\''+t.id+'\')">Copier pour modifier</button>':'<a class="b" href="#edit/'+t.id+'">Modifier</a>')
+    +'<a class="b" href="/export/'+t.id+'" download>Exporter</a>'
+    +(t.builtin?'':'<button onclick="del(\''+t.id+'\',\''+esc(t.name).replace(/'/g,'')+'\')">Supprimer</button>')+'</div>'}).join('')
+   +'<button class="p big" onclick="location.hash=\'#new\'">＋ Nouveau thème</button>'
+   +'<button class="big" onclick="$(\'#file\').click()">Importer un fichier .infiltrators</button>'
+   +'<p>Exporter télécharge le thème dans un seul fichier, à garder ou à partager. Les thèmes restent sur la télé : rien ne passe par Internet. </p><div class="addr">Plus confortable sur ordinateur : ouvre <b>'+location.host+'</b> dans un navigateur, sur le même Wi-Fi.</div></div>';
+ })}
+function del(id,n){if(!confirm('Supprimer « '+n+' » de la télé ?'))return;fetch('/del?id='+id,{method:'POST'}).then(list)}
+function copyEdit(id){say('Copie…',true);post('/copy?id='+id).then(function(j){if(j.ok)location.hash='#edit/'+j.id;else say(esc(j.error),false)}).catch(function(){say('La télé ne répond pas.',false)})}
+function newTheme(){say('Création…',true);post('/copy?blank=1&name='+encodeURIComponent('Mon thème')).then(function(j){
+ if(j.ok){location.hash='#edit/'+j.id;TAB='story'}else say(esc(j.error),false)}).catch(function(){say('La télé ne répond pas. L\'écran « Mes thèmes » est-il encore ouvert ?',false)})}
+var F=null;
+function sendImport(rep){say('Envoi…',true);fetch('/import'+(rep==null?'':'?replace='+rep),{method:'POST',body:F}).then(function(r){return r.json()}).then(function(j){
+ if(j.ok){say('« '+esc(j.name)+' » est dans le dossier The Infiltrators de la télé.',true);list()}
+ else if(j.exists)say('Un thème « '+esc(j.name)+' » existe déjà.<br><br><button onclick="sendImport(0)">Garder les deux</button> <button onclick="sendImport(1)">Remplacer</button>',false);
+ else say(esc(j.error),false)}).catch(function(){say('La télé ne répond pas. L\'écran « Mes thèmes » est-il encore ouvert ?',false)})}
+$('#file').onchange=function(e){var f=e.target.files[0];e.target.value='';if(!f)return;if(SLOT)loadImage(f);else{F=f;sendImport(null)}};
+
+/* ---------------- a new theme: with an AI or by hand ---------------- */
+function chooser(){SLOT=null;
+ $('#app').innerHTML='<div class="narrow"><a class="b" href="#">‹ Mes thèmes</a><div class="k" style="margin-top:16px">Nouveau thème</div><h1>Comment veux-tu le créer ?</h1><div class="two">'
+  +'<button class="card" onclick="location.hash=\'#ia\'"><span class="ic">✨</span><b>Générer un prompt pour une IA</b><span>Tu réponds à quelques questions, on prépare un texte pour ChatGPT, Claude ou Gemini. L\'IA écrit tous les textes, les couleurs et les prompts des images ; tu rapportes sa réponse ici.</span><em>Recommandé · 5 minutes</em></button>'
+  +'<button class="card" onclick="manual()"><span class="ic">✍️</span><b>Manuel</b><span>Tu pars d\'un thème neutre et tu remplis toi-même chaque case : textes, couleurs, police, images.</span><em>Plus long · plus confortable sur ordinateur</em></button>'
+  +'</div><div id="m" class="msg"></div></div>'}
+
+/* by hand on a phone: suggest the computer first */
+function manual(){if(!matchMedia('(pointer:coarse)').matches||window.innerWidth>900){newTheme();return}
+ $('#m').className='msg no';$('#m').style.display='block';
+ $('#m').innerHTML='<b>Tout remplir à la main est plus confortable sur ordinateur.</b><br>Ouvre <b style="color:#F2C66B">'+location.host+'</b> dans un navigateur, sur le même Wi-Fi.<div class="row" style="margin-top:12px"><button class="p" onclick="newTheme()">Continuer sur le téléphone</button><button onclick="location.hash=\'#ia\'">Plutôt avec une IA</button></div>';
+ $('#m').scrollIntoView({behavior:'smooth'})}
+
+/* ---------------- theme written by an AI ---------------- */
+var AI={idea:'',aud:'family',tone:'Drôle',good:'',bad:'',chief:'',look:'Dessin animé',colors:''},BASE=null,PROMPT='',AIERR='';
+var TONES=['Drôle','Sérieux','Mystérieux','Effrayant','Absurde','Poétique'],LOOKS=['Dessin animé','Affiche rétro','Réaliste','Aquarelle','Pixel art','Papier découpé','Noir et blanc'];
+function chips(key,opts,labels){return '<div class="chips">'+opts.map(function(o,i){return '<button class="'+(AI[key]==o?'on':'')+'" onclick="AI.'+key+'=\''+o+'\';wizard()">'+(labels?labels[i]:o)+'</button>'}).join('')+'</div>'}
+function wizard(){SLOT=null;
+ Promise.all([SPEC?Promise.resolve(SPEC):get('/spec'),BASE?Promise.resolve(BASE):get('/base')]).then(function(r){SPEC=r[0];BASE=r[1];TH={texts:BASE.texts};
+ var f=function(k,l,ph){return '<label class="f"><span>'+l+'</span><input type="text" value="'+esc(AI[k])+'" placeholder="'+esc(ph)+'" oninput="AI.'+k+'=this.value"></label>'};
+ $('#app').innerHTML='<div class="narrow"><a class="b" href="#new">‹ Retour</a><div class="k" style="margin-top:16px">Créer avec une IA</div><h1>Décris ton thème</h1><p>Réponds à quelques questions : on prépare le texte à donner à ton IA (ChatGPT, Claude, Gemini…). Elle écrit tout le thème, tu le rapportes ici.</p>'
+  +'<div class="step"><b>1</b><h2>Ton idée</h2></div><label class="f"><span>L\'univers, l\'histoire</span><textarea oninput="AI.idea=this.value" placeholder="Ex. un bateau pirate : un mutin veut voler le trésor du capitaine">'+esc(AI.idea)+'</textarea></label>'
+  +'<label class="f"><span>Public</span></label>'+chips('aud',['family','teen','adult'],['Famille','Ados','Adultes'])
+  +'<label class="f"><span>Ton</span></label>'+chips('tone',TONES)
+  +f('good','Les gentils sont… (facultatif)','Ex. l\'équipage')+f('bad','Les traîtres sont… (facultatif)','Ex. les mutins')+f('chief','Leur chef est… (facultatif)','Ex. le Second masqué')
+  +'<label class="f"><span>Style des images</span></label>'+chips('look',LOOKS)+f('colors','Couleurs dominantes (facultatif)','Ex. bleu nuit et or')
+  +'<button class="p big" onclick="makePrompt()">Créer le texte pour l\'IA</button><div id="w2"></div></div>';
+ if(PROMPT)showPrompt()})}
+function makePrompt(){if(!AI.idea.trim()){alert('Décris d\'abord ton idée.');return}
+ var ex=JSON.parse(JSON.stringify(BASE));var one=function(v){return typeof v=='object'&&v?(v[LG]||v.fr):v};for(var k in ex.texts)ex.texts[k]=one(ex.texts[k]);ex.questions=(ex.questions||[]).map(one);ex.style='…';ex.image_prompts={table:'…',exile:'…',exile_again:'…','…':'…'};
+ var keys=SPEC.keys.map(function(k){var ph=k.ph?(k.ph.indexOf(',')>=0?k.ph.split(','):k.ph.split('')):[];return '- "'+k.k+'" ('+k.max+' max'+(ph.length?', doit contenir '+ph.map(function(x){return '{'+x+'}'}).join(' '):'')+') : '+labelOf(k.k)});
+ PROMPT='Tu vas créer un thème pour « The Infiltrators », un jeu de rôles cachés (dans l\'esprit de Secret Hitler et des Loups-garous) joué sur une télé avec les téléphones des joueurs.\n\n'
+ +'MON IDÉE : '+AI.idea.trim()+'\nPublic : '+({family:'famille, enfants compris',teen:'ados',adult:'adultes'}[AI.aud])+'. Ton : '+AI.tone.toLowerCase()+'.\n'
+ +(AI.good?'Les gentils sont : '+AI.good+'.\n':'')+(AI.bad?'Les traîtres sont : '+AI.bad+'.\n':'')+(AI.chief?'Leur chef est : '+AI.chief+'.\n':'')
+ +'Style des images : '+AI.look.toLowerCase()+(AI.colors?', couleurs dominantes : '+AI.colors:'')+'.\n\n'
+ +'RÈGLES DU JEU (elles ne changent jamais, seul l\'habillage change) :\n- Deux camps : les gentils (majoritaires) et les traîtres, dont un chef caché.\n- À chaque tour, un « leader » propose un « second » ; la table vote. Le duo élu pose une carte : gentil ou traître.\n- Les gentils gagnent avec 5 cartes gentils posées, ou en éliminant le chef des traîtres.\n- Les traîtres gagnent avec 6 cartes traîtres posées, ou si leur chef est élu second après 3 cartes traîtres.\n- Pouvoirs : voir le camp d\'un joueur, voir les 3 prochaines cartes, choisir le prochain leader, éliminer un joueur, et un refus commun (veto).\n- Au début, rituel yeux fermés : au bip, les traîtres ouvrent les yeux et se reconnaissent.\nGarde ces nombres (5, 6, 3) exacts dans tes textes.\n\n'
+ +'TA RÉPONSE : uniquement un bloc de code JSON complet, du premier { au dernier }, avec exactement cette structure (exemple à remplacer) :\n\n```json\n'+JSON.stringify(ex,null,1)+'\n```\n\n'
+ +'CONSIGNES :\n- "format" = 1. "id" : minuscules et _ (24 max). "name" : 30 caractères max. "audience" : "'+AI.aud+'". "art" : "neutral".\n'
+ +'- "colors" : 15 couleurs #RRGGBB accordées à l\'ambiance. bg/bg2 = fond (plutôt sombre), text = texte sur le fond, paper = panneaux clairs, ink = texte sur paper, band = bandeaux, accent = titres, muted = texte discret, good/bad = plateaux des deux camps, kraft = carte des traîtres, stamp = tampons, metal = bordures, runner = chemin de table, alert = alerte. Bon contraste.\n'
+ +'- "fonts" : "title" parmi '+SPEC.titleFonts.map(function(x){return '"'+x+'"'}).join(', ')+' ; "type" parmi '+SPEC.typeFonts.map(function(x){return '"'+x+'"'}).join(', ')+'. ("consiglieri_serif" = élégant italique, "lutins_title" = fantaisie de Noël, "consiglieri_type" = machine à écrire.) En cas de doute : "sans".\n'
+ +'- "style" : une phrase EN ANGLAIS décrivant le style commun des images, 200 caractères max.\n'
+ +'- "image_prompts" : 16 prompts EN ANGLAIS, sans aucun texte ni lettre dans les images, chacun reprenant "style" : '+USED.map(function(u){var sp=spec(u[0]);return '"'+u[0]+'" ('+sp.ratio+(sp.cut?', objet seul sur fond blanc uni':'')+' : '+u[1].toLowerCase()+')'}).join(', ')+'.\n'
+ +'- "questions" : 8 questions de débat avant un vote, 70 caractères max ; {c} = celui qui propose, {p} = celui qui est proposé.\n'
+ +'- "texts" : TOUTES ces clés, en français, SANS JAMAIS dépasser la longueur indiquée (compte les caractères, espaces compris ; les noms courts sont les plus sûrs), avec les marqueurs demandés tels quels ({c} = leader, {p} = second, {t} = joueur visé, {n} = joueur éliminé, {others} = éliminés avant) :\n'+keys.join('\n')+'\n';
+ showPrompt()}
+function showPrompt(){$('#w2').innerHTML='<div class="step"><b>2</b><h2>Donne-le à ton IA</h2></div><p>Copie ce texte et colle-le dans ChatGPT, Claude ou Gemini, ou télécharge-le et joins le fichier. Elle te répond avec un bloc de code (JSON).</p>'
+ +'<div class="row"><button class="p" onclick="copy(PROMPT)">Copier le texte</button><a class="b" download="prompt-theme.txt" href="data:text/plain;charset=utf-8,'+encodeURIComponent(PROMPT)+'">Télécharger .txt</a></div><pre class="prm">'+esc(PROMPT)+'</pre>'
+ +'<div class="step"><b>3</b><h2>Rapporte sa réponse</h2></div><p>Colle toute sa réponse (le texte autour ne gêne pas), ou importe le fichier .json qu\'elle t\'a donné.</p>'
+ +'<label class="f"><textarea id="ans" style="min-height:140px" placeholder="Colle ici la réponse de l\'IA (ou dépose le fichier .json ici)" ondragover="event.preventDefault()" ondrop="event.preventDefault();var f=event.dataTransfer.files[0];if(f){var r=new FileReader();r.onload=function(){$(\'#ans\').value=r.result;createAi(r.result)};r.readAsText(f)}"></textarea></label><div class="row"><button class="p" onclick="createAi($(\'#ans\').value)">Créer le thème</button><button onclick="$(\'#jf\').click()">Importer un fichier .json</button></div>'
+ +'<input type="file" id="jf" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="var f=this.files[0];this.value=\'\';if(f){var r=new FileReader();r.onload=function(){$(\'#ans\').value=r.result;createAi(r.result)};r.readAsText(f)}"><div id="m" class="msg"></div><div id="fix"></div>';
+ $('#w2').scrollIntoView({behavior:'smooth'})}
+function createAi(t){var i=t.indexOf('{'),j=t.lastIndexOf('}');$('#fix').innerHTML='';
+ if(i<0||j<i){say('Je ne trouve pas de JSON dans ce texte. Colle toute la réponse de l\'IA.',false);return}
+ var o;try{o=JSON.parse(t.substring(i,j+1))}catch(e){fixMsg('Le JSON est mal formé ('+e.message+').');return}
+ o.format=1;o.art='neutral';if(!o.id||!/^[a-z0-9_]{1,24}$/.test(o.id))o.id='ia';if(o.name&&o.name.length>30)o.name=o.name.substring(0,30);
+ say('Vérification…',true);
+ post('/create',JSON.stringify(o,null,1)).then(function(j){if(j.ok){say('Thème créé ! Il est dans le dossier The Infiltrators.',true);setTimeout(function(){location.hash='#edit/'+j.id+'/images'},900)}else fixMsg(j.error)})
+  .catch(function(){say('La télé ne répond pas. L\'écran « Mes thèmes » est-il encore ouvert ?',false)})}
+function fixMsg(err){AIERR='Ton JSON a ces problèmes : '+err+'\nCorrige-les (longueurs maximales, marqueurs entre accolades, toutes les clés présentes) et renvoie le JSON complet, rien d\'autre.';
+ say('Il y a des choses à corriger : '+esc(err),false);
+ $('#fix').innerHTML='<p>Recolle ce message dans la même conversation avec l\'IA, puis rapporte sa nouvelle réponse ici.</p><div class="row"><button class="p" onclick="copy(AIERR)">Copier le message de correction</button></div>'}
+
+/* ---------------- editor ---------------- */
+var TABS=[['story','Histoire'],['roles','Camps et rôles'],['cards','Cartes et plateaux'],['powers','Pouvoirs'],['ritual','Rituel'],['ends','Éliminations et fins'],['questions','Questions'],['look','Couleurs et police'],['images','Images'],['export','Exporter']];
+var GROUPS={story:['title','story','welcome'],roles:['role.','side.','leader','second','decisive.'],cards:['card.','lobby.','board.'],powers:['power.'],ritual:['ritual.'],ends:['exile.','end.']};
+var LABELS={title:'Titre affiché',story:'Histoire d\'ouverture',welcome:'Bienvenue','role.family':'Rôle des gentils','role.informant':'Rôle des traîtres','role.chief':'Chef des traîtres','role.chief.the':'Le chef (avec article)',
+ leader:'Celui qui propose',second:'Celui qui est élu','leader.a':'Celui qui propose (avec « un »)','second.a':'Celui qui est élu (avec « un »)','card.family':'Carte des gentils','card.informant':'Carte des traîtres',
+ 'board.family':'Plateau des gentils','board.informant':'Plateau des traîtres','lobby.card':'Carton du QR code'};
+var COLORS={bg:'Fond',bg2:'Fond (2e teinte)',runner:'Chemin de table',band:'Bandeaux',text:'Texte',paper:'Papier (panneaux)',kraft:'Carte des traîtres',stamp:'Tampons',metal:'Métal / bordures',accent:'Accent (titres)',muted:'Texte doux',good:'Plateau des gentils',bad:'Plateau des traîtres',ink:'Encre (sur papier)',alert:'Alerte'};
+var FONTS={consiglieri_serif:'Playfair italique (Consiglieri)',lutins_title:'Mountains of Christmas (Lutins)',sans:'Sans empattement',consiglieri_type:'Machine à écrire',mono:'Monospace'};
+/* slots the game shows now, with what to ask an image AI */
+var USED=[['table','Fond de table','the game table seen from above, empty in the centre, cosy atmosphere'],
+ ['exile','Scène d\'élimination','the place where an eliminated player is sent, one character alone, wide scene, empty sky at the top'],
+ ['exile_again','Élimination suivante','the same place with two characters together, wide scene, empty sky at the top'],
+ ['end_good','Fin : les gentils gagnent','celebration of the winning good team, joyful wide scene'],
+ ['end_bad','Fin : les traîtres gagnent','the traitors have won, mischievous wide scene'],
+ ['phone','Fond du téléphone','a calm background texture, dark, nothing in the middle'],
+ ['card_good','Carte des gentils','a playing card illustration for "{card.family}", the card of {board.family}'],
+ ['card_bad','Carte des traîtres','a playing card illustration for "{card.informant}", the card of {board.informant}'],
+ ['card_back','Dos des cartes','the back of a secret role card, mysterious pattern'],
+ ['power_peek','Pouvoir : voir un camp','an icon for "{power.filature}": spying on one player'],
+ ['power_three','Pouvoir : 3 cartes','an icon for "{power.renseignement}": seeing the next three cards'],
+ ['power_pick','Pouvoir : choisir','an icon for "{power.succession}": choosing the next leader'],
+ ['power_exile','Pouvoir : éliminer','an icon for "{power.execution}": sending a player away'],
+ ['win_good','Victoire des gentils','an emblem of {board.family}'],
+ ['win_bad','Victoire des traîtres','an emblem of {board.informant}'],
+ ['light','Lumière du rituel','a small light source (candle, night light…) glowing in the dark']];
+var TARGET={'16:9':[1920,1080],'9:16':[1080,1920],'2:3':[600,900],'1:1':[512,512]};
+function spec(slot){for(var i=0;i<SPEC.slots.length;i++)if(SPEC.slots[i].slot==slot)return SPEC.slots[i]}
+function keyInfo(k){for(var i=0;i<SPEC.keys.length;i++)if(SPEC.keys[i].k==k)return SPEC.keys[i];return{k:k,max:200,ph:''}}
+var SUF={goal:'But',board:'Sur le plateau',phone:'Sur le téléphone',button:'Bouton',tv:'Sur la télé',intent:'Annonce d\'intention',report:'Titre du rapport',found:'Rapport : traître',clean:'Rapport : innocent',
+ the:'Avec article',ask:'Demande',explain:'Explication',motto:'Devise',win:'Case finale',sub:'Sous-titre',again:'Élimination suivante',gone:'Mention sur le carton',blind:'Variante chef aveugle',hint:'Consigne',look:'Ils se regardent',shut:'Ils ferment les yeux',close:'Fermez les yeux'};
+var MORE={'role.family.goal':'But des gentils','role.informant.goal':'But des traîtres','role.chief.goal':'But du chef','side.family':'Camp des gentils (« un … »)','side.informant':'Camp des traîtres (« un … »)',
+ 'decisive.warning':'Alerte : choix décisif','card.back':'Dos des cartes (bandeau)','card.back.letter':'Dos des cartes (lettre)','card.family.motto':'Devise des gentils','card.informant.motto':'Devise des traîtres',
+ 'board.family.win':'Case finale des gentils','board.informant.win':'Case finale des traîtres','board.danger':'Bandeau de danger','ritual.close.sub':'Fermez les yeux (sous-titre)','ritual.look':'Les traîtres se regardent',
+ 'ritual.shut':'Les traîtres ferment les yeux','ritual.explain':'Explication du rituel','ritual.explain.blind':'Explication (chef aveugle)','ritual.blind.hint':'Consigne du chef aveugle',
+ 'exile.title':'Élimination : titre','exile.again':'Élimination suivante : titre','exile.sub':'Élimination : sous-titre','exile.again.sub':'Élimination suivante : sous-titre','exile.gone':'Mention sur le carton','exile.phone':'Téléphone de l\'éliminé','exile.phone.sub':'Téléphone de l\'éliminé (suite)',
+ 'end.family':'Victoire des gentils','end.informant':'Victoire des traîtres','end.family.cards':'Raison : cartes des gentils','end.chief.executed':'Raison : chef éliminé','end.informant.cards':'Raison : cartes des traîtres','end.chief.elected':'Raison : chef élu'};
+/* help: where a text appears, what it is, and how Mafia and Lutins filled it */
+var SCREENS={'tv-salon':'Télé · le salon, avant la partie','tv-cartes':'Télé · la distribution des cartes','tv-rituel':'Télé · le rituel, yeux fermés','tv-rituel-explication':'Télé · l\'explication du rituel',
+ 'tv-plateau':'Télé · le plateau de jeu','tv-deliberation':'Télé · la délibération avant un vote','tv-explication':'Télé · « expliquez-vous » après un pouvoir','tv-decisif':'Télé · le choix décisif','tv-exil':'Télé · l\'élimination d\'un joueur','tv-fin':'Télé · la fin de partie',
+ 'tel-carte':'Téléphone · la carte de rôle','tel-nomination':'Téléphone · le choix d\'un joueur','tel-vote':'Téléphone · le vote','tel-cartes':'Téléphone · les cartes piochées'};
+var EX={};
+function helpOf(k){var sc='tv-plateau',d='';
+ if(/^(title|story|welcome|lobby\.)/.test(k)){sc='tv-salon';d={title:'Le grand titre du thème, en haut du salon et sur les téléphones.',story:'Le petit texte qui plante le décor, lu avant de commencer.',welcome:'Une phrase d\'accueil.','lobby.card':'Le mot écrit en haut du carton qui porte le QR code.'}[k]}
+ else if(/^role\.(family|informant|chief)$/.test(k)){sc='tv-fin';d='Le nom du rôle, sur la carte de rôle du téléphone et à la fin de la partie.'}
+ else if(/\.goal$/.test(k)){sc='tel-carte';d='Le but expliqué au joueur quand il retourne sa carte de rôle. Garde les nombres 5, 6 et 3.'}
+ else if(/^side\./.test(k)){sc='tel-nomination';d='« un + nom du camp », utilisé dans les rapports d\'enquête.'}
+ else if(/^(leader|second)/.test(k)){sc='tv-plateau';d='Le titre des deux joueurs élus à chaque tour : celui qui propose, et celui qui est élu. Il apparaît en étiquette au-dessus de leur carton.'}
+ else if(k=='role.chief.the'){sc='tv-exil';d='Le chef des traîtres avec son article, dans les phrases (« Ce n\'était pas le Roi des traîtres »).'}
+ else if(k=='decisive.warning'){sc='tv-decisif';d='L\'alerte quand le chef des traîtres peut gagner en étant élu. {t} = le joueur proposé.'}
+ else if(/^card\.back/.test(k)){sc='tv-cartes';d='Le dos des cartes de rôle pendant la distribution.'}
+ else if(/^card\./.test(k)){sc='tv-plateau';d='Les cartes posées sur le plateau : leur nom et leur devise.'}
+ else if(/^board\./.test(k)){sc='tv-plateau';d='Les deux plateaux : leur nom, leur case finale, et le bandeau de danger.'}
+ else if(k=='ritual.explain'||k=='ritual.explain.blind'){sc='tv-rituel-explication';d='Ce que la télé explique avant le rituel yeux fermés.'}
+ else if(/^ritual\./.test(k)){sc='tv-rituel';d='Les phrases du rituel : les traîtres ouvrent les yeux au bip et se reconnaissent.'}
+ else if(/^power\.[a-z]+\.(phone|button|report|found|clean)$/.test(k)){sc='tel-nomination';d='Sur le téléphone du joueur qui utilise le pouvoir.'}
+ else if(/\.intent$/.test(k)){sc='tv-explication';d='La télé annonce ce que le joueur envisage, la table peut discuter. {c} = celui qui agit, {t} = le joueur visé.'}
+ else if(/^power\./.test(k)){sc='tv-plateau';d='Les pouvoirs des cases du plateau des traîtres, et l\'annonce à la télé quand un pouvoir se déclenche ({c} = celui qui l\'utilise).'}
+ else if(/^exile\./.test(k)){sc='tv-exil';d='L\'écran quand un joueur est éliminé. {n} = son prénom, {others} = ceux éliminés avant.'}
+ else if(/^end\./.test(k)){sc='tv-fin';d='L\'écran de fin : qui gagne, et pourquoi.'}
+ else if(/^@q/.test(k)){sc='tv-deliberation';d='Les questions posées à la table pendant la délibération, avant un vote.'}
+ else if(k=='@name'){sc='tv-salon';d='Le nom de la tuile dans le menu et dans la liste des thèmes.'}
+ else if(k=='@style'){sc='tv-plateau';d='Une phrase en anglais ajoutée à tous les prompts d\'images : c\'est ce qui rend les images cohérentes.'}
+ return [sc,d]}
+function exOf(k){if(k.charAt(0)=='@')return '';var o=[];['mafia','lutins'].forEach(function(t){var v=EX[t]&&EX[t].texts[k];if(v)o.push('<b>'+(t=='mafia'?'Mafia':'Lutins')+'</b> : « '+esc(typeof v=='object'?(v[LG]||v.fr):v)+' »')});return o.join('<br>')}
+function helpBox(k){var h=helpOf(k),e=exOf(k);return '<div class="help"><img src="/help/'+h[0]+'.jpg" alt=""><div><small>'+SCREENS[h[0]]+'</small><p>'+h[1]+'</p>'+(e?'<p class="ex">'+e+'</p>':'')+'</div></div>'}
+function tog(id){var e=document.getElementById(id);e.style.display=e.style.display=='flex'?'none':'flex'}
+function labelOf(k){if(LABELS[k])return LABELS[k];if(MORE[k])return MORE[k];var m=k.match(/^power\.([a-z]+)(?:\.([a-z]+))?$/);
+ if(m){var n=txt('power.'+m[1])||m[1];return m[2]?n+' · '+(SUF[m[2]]||m[2]):'Pouvoir : nom'+(m[1]=='veto'?' du refus commun':'')}return k}
+function txt(k){var v=TH.texts[k];return typeof v=='object'?(v[LG]||v.fr||''):(v||'')}
+function fill(s){return s.replace(/\{([a-z.]+)\}/g,function(m,k){return TH.texts[k]?txt(k):m})}
+
+function openEditor(id){ID=id;
+ if(!EX.mafia)['mafia','lutins'].forEach(function(t){get('/theme?id='+t).then(function(r){EX[t]=r.theme})});
+ Promise.all([SPEC?Promise.resolve(SPEC):get('/spec'),get('/theme?id='+id)]).then(function(r){SPEC=r[0];TH=r[1].theme;BUILTIN=r[1].builtin;IMGS=r[1].images;
+  if(BUILTIN){$('#app').innerHTML='<div class="k">The Infiltrators</div><h1>'+esc(TH.name)+'</h1><p>Ce thème est fourni avec l\'appli : copie-le pour le modifier.</p><button class="p big" onclick="copyEdit(\''+id+'\')">Copier pour modifier</button><button class="big" onclick="location.hash=\'\'">Retour</button>';return}
+  draw()}).catch(function(e){history.replaceState(null,'',location.pathname);list();setTimeout(function(){say('Impossible d\'ouvrir ce thème ('+esc(e&&e.message||e)+'). Réessaie.',false)},400)})}
+function draw(){
+ $('#app').innerHTML='<div class="top"><a class="b" href="#">‹ Mes thèmes</a><h1>'+esc(TH.name)+'</h1><span id="state"></span></div><div id="m" class="msg"></div>'
+  +'<div class="ed"><nav>'+TABS.map(function(t){return '<button class="'+(t[0]==TAB?'on':'')+'" onclick="TAB=\''+t[0]+'\';SLOT=null;draw()">'+t[1]+'</button>'}).join('')+'</nav><div id="pane"></div></div>';
+ var p=$('#pane'),h='';
+ if(GROUPS[TAB]){
+  if(TAB=='story'){h+=field('@name','Nom du thème (tuile, liste)',TH.name,30)+'<label class="f"><span>Public</span><select onchange="TH.audience=this.value;save()">'+
+   [['adult','Adulte'],['family','Famille'],['teen','Ados']].map(function(a){return '<option value="'+a[0]+'"'+(TH.audience==a[0]?' selected':'')+'>'+a[1]+'</option>'}).join('')+'</select></label>'}
+  SPEC.keys.forEach(function(k){if(GROUPS[TAB].some(function(g){return k.k==g||k.k.indexOf(g)==0}))h+=field(k.k,labelOf(k.k),txt(k.k),k.max,k.ph)});
+ } else if(TAB=='questions'){
+  h+='<p>Questions de la délibération (avant un vote). {c} = celui qui propose, {p} = celui qui est proposé. 70 caractères au plus.</p>';
+  TH.questions.forEach(function(q,i){h+=field('@q'+i,'Question '+(i+1),typeof q=='object'?(q[LG]||q.fr):q,70,'cp')});
+  h+='<div class="row"><button onclick="TH.questions.push(\'Nouvelle question ?\');save();draw()">＋ Ajouter</button>'+(TH.questions.length>3?'<button onclick="TH.questions.pop();save();draw()">Retirer la dernière</button>':'')+'</div>';
+ } else if(TAB=='look'){
+  h+='<h2>Couleurs</h2><div class="cols">'+SPEC.colors.map(function(c){return '<label class="col"><input type="color" value="'+TH.colors[c]+'" onchange="TH.colors[\''+c+'\']=this.value.toUpperCase();save()">'+(COLORS[c]||c)+'</label>'}).join('')+'</div>';
+  h+='<h2>Polices</h2><label class="f"><span>Titres</span><select onchange="TH.fonts.title=this.value;save()">'+SPEC.titleFonts.map(function(f){return '<option value="'+f+'"'+(TH.fonts.title==f?' selected':'')+'>'+(FONTS[f]||f)+'</option>'}).join('')+'</select></label>';
+  h+='<label class="f"><span>Petits textes (tampons, plateau des traîtres)</span><select onchange="TH.fonts.type=this.value;save()">'+SPEC.typeFonts.map(function(f){return '<option value="'+f+'"'+(TH.fonts.type==f?' selected':'')+'>'+(FONTS[f]||f)+'</option>'}).join('')+'</select></label>';
+  h+='<p>Les polices viennent de l\'appli (licences libres vérifiées) : pas d\'import de police.</p>';
+ } else if(TAB=='images'){
+  h+='<div class="panel" style="margin-top:0;border:1px solid rgba(242,198,107,.35)"><h2 style="margin-top:0">✨ Générer les images avec une IA</h2>'
+   +'<p style="color:rgba(255,255,255,.8)">1. Copie la fiche et colle-la dans ChatGPT (ou une autre IA qui fait des images).<br>2. Elle génère les images <b>une par une</b> : dis « suivant » pour passer à la suivante.<br>3. Enregistre chaque image, puis dépose-la dans son emplacement ci-dessous.</p>'
+   +'<button class="p big" style="margin-top:6px" onclick="copy(sheet())">Copier la fiche pour l\'IA (16 images)</button><div class="row"><a class="b" download="fiche-ia.txt" href="data:text/plain;charset=utf-8,'+encodeURIComponent(sheet())+'">ou télécharger la fiche (.txt)</a></div>'
+   +'<p class="note">Tu peux aussi générer une seule image : touche son emplacement, puis « Générer dans ChatGPT ».</p></div>'
+   +'<p>Image manquante = dessin simple aux couleurs du thème. Aucun texte dans les images : l\'appli écrit les noms par-dessus.</p>'+field('@style','Style des images (en anglais, ajouté à tous les prompts)',TH.style||'',200)
+   +'<div class="slots">'+USED.map(function(u){var s=spec(u[0]),has=IMGS.indexOf(u[0])>=0;
+   return '<div class="slot'+(SLOT==u[0]?' on':'')+'" onclick="pickSlot(\''+u[0]+'\')"><div class="th'+(has?' has':'')+'" style="'+(has?'background-image:url(/img?id='+ID+'&slot='+u[0]+'&v='+ver+')':'')+'">'+(has?'':'neutre')+'</div><b>'+u[1]+'</b><small>'+s.ratio+(s.cut?' · détouré':'')+'</small></div>'}).join('')+'</div><div id="sp"></div>';
+ } else if(TAB=='ai'){
+  h+='<p>Une phrase de style, ajoutée à tous les prompts : c\'est ce qui rend les images cohérentes entre elles. En anglais, les IA la comprennent mieux.</p>'+field('@style','Style des images',TH.style||'',200);
+  h+='<div class="row"><button class="p" onclick="copy(sheet())">Copier la fiche pour l\'IA</button><a class="b" download="fiche-ia.txt" href="data:text/plain;charset=utf-8,'+encodeURIComponent(sheet())+'">Télécharger .txt</a></div><pre>'+esc(sheet())+'</pre>';
+ } else if(TAB=='export'){
+  h+='<p>Le thème complet (textes, couleurs, images) dans un seul fichier, à garder ou à partager.</p><a class="b p" style="display:inline-block;padding:12px 20px" href="/export/'+ID+'" download>Exporter « '+esc(TH.name)+' »</a>';
+ }
+ p.innerHTML=h;
+ if(TAB=='images'&&SLOT)slotPanel();
+}
+function field(k,label,v,max,ph){var long=max>60;var id='f_'+k.replace(/[^a-z0-9]/gi,'_');
+ return '<div class="hb" id="h'+id+'">'+helpBox(k)+'</div><label class="f"><span><span><button type="button" class="i" onclick="event.preventDefault();tog(\'h'+id+'\')">i</button> '+esc(label)+(ph?' <em style="font-style:normal;color:#F2C66B">'+(ph.indexOf(',')>=0?ph.split(','):ph.split('')).map(function(x){return '{'+x+'}'}).join(' ')+'</em>':'')+'</span><i id="c'+id+'">'+v.length+' / '+max+'</i></span>'
+  +(long?'<textarea id="'+id+'" maxlength="'+max+'" oninput="edit(\''+k+'\',this.value,'+max+',\''+id+'\')">'+esc(v)+'</textarea>':'<input type="text" id="'+id+'" maxlength="'+max+'" value="'+esc(v)+'" oninput="edit(\''+k+'\',this.value,'+max+',\''+id+'\')">')+'</label>'}
+function edit(k,v,max,id){var c=$('#c'+id);if(c){c.textContent=v.length+' / '+max;c.className=v.length>max?'over':''}
+ if(k=='@name'){if(txt('title')==TH.name)TH.texts.title=v;TH.name=v}
+ else if(k=='@style')TH.style=v;
+ else if(k.indexOf('@q')==0)TH.questions[+k.substring(2)]=v;
+ else TH.texts[k]=v
+ save()}
+function save(){$('#state').textContent='…';clearTimeout(timer);timer=setTimeout(function(){
+ post('/save?id='+ID,JSON.stringify(TH,null,1)).then(function(j){if(j.ok){$('#state').textContent='Enregistré ✓';say('')}else{$('#state').textContent='';say('Pas enregistré : '+esc(j.error),false)}})
+  .catch(function(){$('#state').textContent='';say('La télé ne répond pas. L\'écran « Mes thèmes » est-il encore ouvert ?',false)})},700)}
+function copy(t){if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){say('Copié.',true)});else{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();say('Copié.',true)}}
+function prompt(slot){var u=USED.filter(function(x){return x[0]==slot})[0],s=spec(slot);
+ if(TH.image_prompts&&TH.image_prompts[slot])return TH.image_prompts[slot];
+ var tech=s.cut?'Square 1:1 image, at least 512×512 px, a single centred object on a plain white background, no shadow, no text, no letters, about 10% margin around it.'
+  :({'16:9':'Landscape 16:9 image, at least 1920×1080 px','9:16':'Portrait 9:16 image, at least 1080×1920 px','2:3':'Portrait 2:3 image, at least 800×1200 px, full bleed'}[s.ratio])+', no text, no letters, no logo, keep the important part in the centre.';
+ return fill(u[2]).replace(/^./,function(c){return c.toUpperCase()})+'. '+(TH.style?TH.style.replace(/\.?$/,'. '):'')+tech}
+function sheet(){return 'I need 16 separate images for the theme "'+TH.name+'" of a party game.\n'
+ +'IMPORTANT: generate them ONE AT A TIME, each as its own single image file, at the format given. Never a grid, collage, mosaic or contact sheet. No text, letters or logos in any image.\n'
+ +'Start now with image 1 only. After each image, wait until I say "suivant" (next), then generate the next one.\n'
+ +(TH.style?'Common style for every image: '+TH.style+'\n':'')+'\n'+USED.map(function(u,i){return (i+1)+'. '+u[0]+' — '+fmt(u[0])+'\n'+prompt(u[0])}).join('\n\n')}
+function fmt(slot){var s=spec(slot);return ({'16:9':'landscape 16:9 (1920×1080)','9:16':'portrait 9:16 (1080×1920)','2:3':'portrait 2:3 (800×1200), full bleed','1:1':'square 1:1 (1024×1024)'}[s.ratio])+(s.cut?', one object alone on a plain white background':'')}
+
+/* ---------------- one image ---------------- */
+var Z=1,OX=0,OY=0,TOL=40;
+function pickSlot(s){SLOT=s;SRC=null;Z=1;OX=0;OY=0;draw();setTimeout(function(){var e=$('#sp');if(e)e.scrollIntoView({behavior:'smooth'})},50)}
+function slotScreen(s){return {table:'tv-plateau',exile:'tv-exil',exile_again:'tv-exil',end_good:'tv-fin',end_bad:'tv-fin',phone:'tel-vote',card_back:'tv-cartes',light:'tv-rituel'}[s]||'tv-plateau'}
+function slotPanel(){var s=spec(SLOT),u=USED.filter(function(x){return x[0]==SLOT})[0],has=IMGS.indexOf(SLOT)>=0,t=TARGET[s.ratio];
+ var h='<div class="panel"><h2 style="margin-top:0">'+u[1]+'</h2><dl class="spec"><dt>Format</dt><dd>'+s.ratio+(s.cut?' · fond blanc uni, l\'éditeur l\'efface':'')+'</dd><dt>Taille min.</dt><dd>'+s.w+' × '+s.h+' px</dd><dt>Fichier</dt><dd>PNG, JPG ou WebP</dd><dt>Texte</dt><dd>aucun</dd></dl>'
+  +'<div class="help" style="display:flex;margin:12px 0"><img src="/help/'+slotScreen(SLOT)+'.jpg" alt=""><div><small>Où ça apparaît</small><p>'+SCREENS[slotScreen(SLOT)]+'</p></div></div><h2>Prompt proposé</h2><pre>'+esc(prompt(SLOT))+'</pre><div class="row"><button onclick="copy(prompt(SLOT))">Copier le prompt</button><a class="b" target="_blank" href="https://chatgpt.com/?q='+encodeURIComponent('Generate exactly one single image (not a grid or collage), '+fmt(SLOT)+', no text or letters: '+prompt(SLOT))+'">Générer dans ChatGPT</a>'+(has?'<button onclick="delImg()">Retirer l\'image (dessin neutre)</button>':'')+'</div>'
+  +'<button class="p big" onclick="$(\'#file\').click()" ondragover="event.preventDefault()" ondrop="event.preventDefault();var f=event.dataTransfer.files[0];if(f)loadImage(f)">Choisir une image (ou la déposer ici)</button><div id="crop"></div></div>';
+ $('#sp').innerHTML=h;if(SRC)cropUI()}
+function loadImage(f){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){SRC=im;Z=1;OX=0;OY=0;cropUI()};im.onerror=function(){say('Image illisible.',false)};im.src=r.result};r.readAsDataURL(f)}
+function cropUI(){var s=spec(SLOT);
+ $('#crop').innerHTML='<canvas class="pv" id="cv"></canvas><div class="row">Zoom <input type="range" min="1" max="3" step="0.01" value="'+Z+'" oninput="Z=+this.value;render()"></div>'
+  +'<div class="row">Gauche/droite <input type="range" min="-1" max="1" step="0.01" value="'+OX+'" oninput="OX=+this.value;render()"></div><div class="row">Haut/bas <input type="range" min="-1" max="1" step="0.01" value="'+OY+'" oninput="OY=+this.value;render()"></div>'
+  +(s.cut?'<div class="row">Effacer le fond (tolérance) <input type="range" min="0" max="120" value="'+TOL+'" oninput="TOL=+this.value;render()"></div>':'')
+  +'<div class="note" id="warn"></div><div class="row"><button class="p" onclick="upload()">Valider</button><button onclick="SRC=null;$(\'#crop\').innerHTML=\'\'">Annuler</button></div>';
+ render()}
+function render(){var s=spec(SLOT),t=TARGET[s.ratio],cv=$('#cv');cv.width=t[0];cv.height=t[1];var g=cv.getContext('2d');g.clearRect(0,0,t[0],t[1]);
+ var sc=Math.max(t[0]/SRC.width,t[1]/SRC.height)*Z,w=SRC.width*sc,h=SRC.height*sc;
+ var x=(t[0]-w)/2+OX*(w-t[0])/2,y=(t[1]-h)/2+OY*(h-t[1])/2;
+ if(!s.cut){g.drawImage(SRC,x,y,w,h)}
+ else{g.drawImage(SRC,x,y,w,h);var d=g.getImageData(0,0,t[0],t[1]),p=d.data,bg=[p[0],p[1],p[2]],edge=false,clear=p[3]<20;   // already cut out: nothing to erase
+  if(!clear)for(var i=0;i<p.length;i+=4){if(Math.abs(p[i]-bg[0])+Math.abs(p[i+1]-bg[1])+Math.abs(p[i+2]-bg[2])<TOL*3)p[i+3]=0}
+  for(var k=0;k<t[0];k++){if(p[(k*4)+3]>0||p[((t[1]-1)*t[0]+k)*4+3]>0)edge=true}
+  g.putImageData(d,0,0);$('#warn').textContent=edge?'⚠ Le sujet touche le bord : garde environ 10 % de marge autour.':''}
+ var small=SRC.width<s.w||SRC.height<s.h;if(!s.cut)$('#warn').textContent=small?'⚠ Image plus petite que '+s.w+' × '+s.h+' : elle sera un peu floue.':''}
+function upload(){var s=spec(SLOT),cv=$('#cv');cv.toBlob(function(b){say('Envoi…',true);
+ post('/setimg?id='+ID+'&slot='+SLOT,b).then(function(j){if(j.ok){say('Image enregistrée.',true);if(IMGS.indexOf(SLOT)<0)IMGS.push(SLOT);ver++;SRC=null;draw()}else say('Refusée : '+esc(j.error),false)})},s.cut?'image/png':'image/jpeg',0.86)}
+function delImg(){post('/delimg?id='+ID+'&slot='+SLOT).then(function(j){if(j.ok){IMGS=IMGS.filter(function(x){return x!=SLOT});ver++;draw()}else say(esc(j.error),false)})}
+route();
+</script>
+</body>
+</html>

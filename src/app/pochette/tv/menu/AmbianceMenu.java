@@ -55,7 +55,49 @@ public final class AmbianceMenu {
     public List<Ambiance> list() { return ambs; }
 
     /** True while the section shows an editor instead of the cards. */
-    public boolean editing() { return ambEdit >= 0; }
+    public boolean editing() { return ambEdit >= 0 || arranging; }
+
+    /** « Réorganiser » panel: order and delete the ambiances, or add one. */
+    private boolean arranging, delAsk;
+    private int arrangeSel = -1;
+
+    private List<MenuOverlay.Row> arrangeRows() {
+        List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
+        out.add(MenuOverlay.Row.button("aanew", T.t("＋  NOUVELLE AMBIANCE")));
+        out.add(MenuOverlay.Row.text(T.t("Choisis une ambiance pour la déplacer ou la supprimer.")));
+        for (int k = 0; k < ambs.size(); k++) {
+            boolean sel = k == arrangeSel;
+            out.add(MenuOverlay.Row.action("aasel:" + k, (k + 1) + ".  " + T.t(ambs.get(k).name) + (sel ? "   ◀" : "")));
+            if (!sel) continue;
+            if (k > 0) out.add(MenuOverlay.Row.button("aaup", T.t("▲  Monter")));
+            if (k < ambs.size() - 1) out.add(MenuOverlay.Row.button("aadown", T.t("▼  Descendre")));
+            out.add(MenuOverlay.Row.button("aadel", delAsk ? T.t("Confirmer : supprimer cette ambiance") : T.t("Supprimer cette ambiance")));
+        }
+        return out;
+    }
+
+    private boolean arrangeActivate(String id) {
+        if (id.startsWith("aasel:")) {
+            int k = Integer.parseInt(id.substring(6));
+            arrangeSel = k == arrangeSel ? -1 : k;
+            delAsk = false;
+        } else if (("aaup".equals(id) || "aadown".equals(id)) && arrangeSel >= 0) {
+            arrangeSel = move(arrangeSel, arrangeSel + ("aaup".equals(id) ? -1 : 1));
+        } else if ("aadel".equals(id) && arrangeSel >= 0 && arrangeSel < ambs.size()) {
+            if (!delAsk) { delAsk = true; menu.refresh(); return true; }
+            ambs.remove(arrangeSel);
+            prefs.ambiances(ambs);
+            arrangeSel = -1;
+            delAsk = false;
+        } else if ("aanew".equals(id)) {
+            arranging = false;
+            cardEdit(ambs.size());
+            menu.ambChanged();
+            return true;
+        } else return false;
+        menu.refresh();
+        return true;
+    }
 
     private String roomsLabel(Ambiance a) {
         if (a.rooms.isEmpty()) return T.t("Pièces en cours");
@@ -94,11 +136,11 @@ public final class AmbianceMenu {
         }
         if (reorder) return out;
         out.add(new MenuOverlay.Card(T.t("Nouvelle ambiance"), T.t("À partir d'un favori Sonos"), -1));
-        if (ambs.size() > 1) out.add(new MenuOverlay.Card(T.t("Réorganiser"), T.t("Changer l'ordre des ambiances"), -1));
+        if (ambs.size() > 1) out.add(new MenuOverlay.Card(T.t("Réorganiser"), "", -1).pill());
         return out;
     }
     public void cardLaunch(int index) {
-        if (index == ambs.size() + 1) { reorder = true; grabbed = false; return; }
+        if (index == ambs.size() + 1) { arranging = true; arrangeSel = -1; delAsk = false; menu.ambChanged(); return; }
         if (index >= ambs.size()) { cardEdit(index); menu.ambChanged(); return; }
         Ambiance a = ambs.get(index);
         if (a.fav.length() == 0 && !a.isWeather()) {
@@ -162,6 +204,7 @@ public final class AmbianceMenu {
         view.showToast(T.t("Ambiance ") + T.t(a.name), 2500);
     }
     public List<MenuOverlay.Row> rows() {
+        if (arranging) return arrangeRows();
         List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
         if (ambEdit < 0 || ambEdit >= ambs.size()) return out;
         Ambiance a = ambs.get(ambEdit);
@@ -223,6 +266,7 @@ public final class AmbianceMenu {
 
     /** Handles the rows of the Ambiances section; true when the id was one of them. */
     public boolean activate(String id) {
+        if (arranging) return arrangeActivate(id);
         if (ambEdit < 0 || ambEdit >= ambs.size()) return false;
         Ambiance a = ambs.get(ambEdit);
         if (weather.owns(id)) { weather.activate(id); return true; }
@@ -287,6 +331,7 @@ public final class AmbianceMenu {
 
     /** Back inside the section: picker to editor, editor to cards. False when already on the cards. */
     public boolean back() {
+        if (arranging) { arranging = false; return true; }
         if (ambEdit < 0) return false;
         Ambiance a = ambEdit < ambs.size() ? ambs.get(ambEdit) : null;
         if (ambPick && a != null && (a.fav.length() > 0 || a.preset)) {

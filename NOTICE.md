@@ -48,6 +48,19 @@ They were selected, edited and translated into French and Spanish for this proje
 originals in `res/raw/quiz_open_en.txt`). These three files stay under CC BY-SA 4.0 (not GPL), except the original questions numbered 9001 and up, which follow the project license (GPL v3): if you reuse or adapt them,
 credit Open Trivia DB, mention your changes and share them under the same licence.
 
+## Fonts of « Les Consiglieri »
+
+- `res/raw/lutins_title.ttf` is **Mountains of Christmas** Bold by Tart Workshop, unmodified, licensed under the
+  Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+- `res/raw/consiglieri_serif.ttf` is a modified version of **Playfair Display** (bold italic instance of the variable font),
+  Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display). Because
+  "Playfair Display" is a Reserved Font Name, the modified font is renamed **Consiglieri Display**. It is licensed under
+  the [SIL Open Font License 1.1](https://openfontlicense.org) (not GPL); the font may be reused under that licence only.
+- `res/raw/consiglieri_type.ttf` is **Special Elite** by Astigmatic (Brian J. Bonislawsky), licensed under the
+  [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
+The TV app embeds both fonts and serves them to the phones on the local network for the game pages.
+
 ## Other
 
 - **Weather** forecasts come from [Open-Meteo](https://open-meteo.com) (free for non-commercial use, data under CC BY 4.0). City names are looked up with its geocoding service.

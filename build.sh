@@ -8,6 +8,11 @@ ANDROID_JAR=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar
 AAPT_JAR=${AAPT_JAR:-/home/claude/tools/sdk/android-34.jar}
 [ -f "$AAPT_JAR" ] || AAPT_JAR=$ANDROID_JAR
 B=build; rm -rf $B; mkdir -p $B/gen $B/classes $B/dex
+# Built-in themes: each themes/ID folder becomes res/raw/theme_ID.infiltrators, the same file users import and export.
+for t in themes/*/; do
+  id=$(basename "$t"); rm -f res/raw/theme_$id.infiltrators
+  (cd "$t" && jar cfM ../../res/raw/theme_$id.infiltrators theme.json $(ls images/*.png images/*.jpg images/*.webp 2>/dev/null || true))
+done
 aapt package -f -m -J $B/gen -M AndroidManifest.xml -S res -I "$AAPT_JAR" -F $B/unsigned.apk
 javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR" -classpath "$ANDROID_JAR" \
       -d $B/classes $(find src $B/gen -name '*.java')

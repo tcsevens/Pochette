@@ -1,0 +1,460 @@
+{
+  "format": 1,
+  "id": "base",
+  "version": 1,
+  "name": "Mon thème",
+  "author": "",
+  "audience": "family",
+  "art": "neutral",
+  "colors": {
+    "bg": "#1C2230",
+    "bg2": "#252C3C",
+    "runner": "#2E3850",
+    "band": "#3B5BA8",
+    "text": "#F2F2EE",
+    "paper": "#F7F5EF",
+    "kraft": "#E3B23C",
+    "stamp": "#C0392B",
+    "metal": "#C9B26B",
+    "accent": "#F2C66B",
+    "muted": "#AEB6C8",
+    "good": "#2F6E9E",
+    "bad": "#A8433A",
+    "ink": "#1E2430",
+    "alert": "#E08A2E"
+  },
+  "fonts": {
+    "title": "sans",
+    "type": "sans"
+  },
+  "style": "",
+  "texts": {
+    "title": {
+      "fr": "Mon thème",
+      "en": "My theme",
+      "es": "Mi tema"
+    },
+    "story": {
+      "fr": "Une équipe doit réussir sa mission. Mais des traîtres se cachent parmi ses membres, et l'un d'eux est leur chef. S'il prend le pouvoir, tout est perdu.",
+      "en": "A team must succeed in its mission. But traitors hide among its members, and one of them is their chief. If he takes power, all is lost.",
+      "es": "Un equipo debe cumplir su misión. Pero hay traidores escondidos entre sus miembros, y uno de ellos es su jefe. Si toma el poder, todo está perdido."
+    },
+    "welcome": {
+      "fr": "Bienvenue à la table.",
+      "en": "Welcome to the table.",
+      "es": "Bienvenido a la mesa."
+    },
+    "role.family": {
+      "fr": "Gentil",
+      "en": "Loyal",
+      "es": "Leal"
+    },
+    "role.informant": {
+      "fr": "Traître",
+      "en": "Traitor",
+      "es": "Traidor"
+    },
+    "role.chief": {
+      "fr": "Chef des traîtres",
+      "en": "Traitor chief",
+      "es": "Jefe de los traidores"
+    },
+    "role.family.goal": {
+      "fr": "Tu es gentil. Fais poser 5 cartes Gentil, ou fais éliminer le chef des traîtres. Méfie-toi de tout le monde.",
+      "en": "You are loyal. Get 5 Loyal cards played, or eliminate the traitor chief. Trust no one.",
+      "es": "Eres leal. Haz poner 5 cartas Leal, o elimina al jefe de los traidores. Desconfía de todos."
+    },
+    "role.informant.goal": {
+      "fr": "Tu es traître, en secret. Fais poser 6 cartes Traître, ou fais élire le chef des traîtres Second après 3 cartes Traître.",
+      "en": "You are secretly a traitor. Get 6 Traitor cards played, or get the traitor chief elected Second after 3 Traitor cards.",
+      "es": "Eres traidor en secreto. Haz poner 6 cartas Traidor, o haz elegir Segundo al jefe de los traidores tras 3 cartas Traidor."
+    },
+    "role.chief.goal": {
+      "fr": "Tu es le chef des traîtres. Fais poser 6 cartes Traître, ou fais-toi élire Second après 3 cartes Traître. Si on t'élimine, ton camp perd.",
+      "en": "You are the traitor chief. Get 6 Traitor cards played, or get elected Second after 3 Traitor cards. If you are eliminated, your side loses.",
+      "es": "Eres el jefe de los traidores. Haz poner 6 cartas Traidor, o haz que te elijan Segundo tras 3 cartas Traidor. Si te eliminan, tu bando pierde."
+    },
+    "side.family": {
+      "fr": "un Gentil",
+      "en": "a Loyal",
+      "es": "un Leal"
+    },
+    "side.informant": {
+      "fr": "un Traître",
+      "en": "a Traitor",
+      "es": "un Traidor"
+    },
+    "leader": {
+      "fr": "Meneur",
+      "en": "Leader",
+      "es": "Líder"
+    },
+    "leader.a": {
+      "fr": "un Meneur",
+      "en": "a Leader",
+      "es": "un Líder"
+    },
+    "second": {
+      "fr": "Second",
+      "en": "Second",
+      "es": "Segundo"
+    },
+    "second.a": {
+      "fr": "un Second",
+      "en": "a Second",
+      "es": "un Segundo"
+    },
+    "role.chief.the": {
+      "fr": "le chef des traîtres",
+      "en": "the traitor chief",
+      "es": "el jefe de los traidores"
+    },
+    "decisive.warning": {
+      "fr": "3 cartes Traître sont posées : si {t} est le chef des traîtres, les traîtres gagnent.",
+      "en": "3 Traitor cards are played: if {t} is the traitor chief, the traitors win.",
+      "es": "Hay 3 cartas Traidor: si {t} es el jefe de los traidores, ganan los traidores."
+    },
+    "card.family": {
+      "fr": "Gentil",
+      "en": "Loyal",
+      "es": "Leal"
+    },
+    "card.informant": {
+      "fr": "Traître",
+      "en": "Traitor",
+      "es": "Traidor"
+    },
+    "card.family.motto": {
+      "fr": "Pour l'équipe",
+      "en": "For the team",
+      "es": "Por el equipo"
+    },
+    "card.informant.motto": {
+      "fr": "Personne n'a rien vu.",
+      "en": "Nobody saw a thing.",
+      "es": "Nadie vio nada."
+    },
+    "lobby.card": {
+      "fr": "À table",
+      "en": "At the table",
+      "es": "A la mesa"
+    },
+    "card.back": {
+      "fr": "CARTE SECRÈTE",
+      "en": "SECRET CARD",
+      "es": "CARTA SECRETA"
+    },
+    "card.back.letter": {
+      "fr": "?",
+      "en": "?",
+      "es": "?"
+    },
+    "board.family": {
+      "fr": "Les gentils",
+      "en": "The loyal",
+      "es": "Los leales"
+    },
+    "board.informant": {
+      "fr": "Les traîtres",
+      "en": "The traitors",
+      "es": "Los traidores"
+    },
+    "board.family.win": {
+      "fr": "Les gentils gagnent",
+      "en": "The loyal win",
+      "es": "Ganan los leales"
+    },
+    "board.informant.win": {
+      "fr": "Les traîtres gagnent",
+      "en": "The traitors win",
+      "es": "Ganan los traidores"
+    },
+    "board.danger": {
+      "fr": "Chef des traîtres élu Second = les traîtres gagnent",
+      "en": "Traitor chief elected Second = the traitors win",
+      "es": "Jefe de los traidores elegido Segundo = ganan los traidores"
+    },
+    "ritual.close.sub": {
+      "fr": "Au bip, les traîtres les ouvriront.",
+      "en": "At the beep, the traitors will open them.",
+      "es": "Al pitido, los traidores los abrirán."
+    },
+    "ritual.look": {
+      "fr": "Traîtres, regardez-vous",
+      "en": "Traitors, look at each other",
+      "es": "Traidores, miraos"
+    },
+    "ritual.shut": {
+      "fr": "Traîtres, fermez les yeux",
+      "en": "Traitors, close your eyes",
+      "es": "Traidores, cerrad los ojos"
+    },
+    "ritual.explain": {
+      "fr": "Au premier bip, les traîtres ouvrent les yeux et se reconnaissent. Quand la lumière s'éteint, ils referment les yeux. Aux 3 bips, tout le monde rouvre les yeux.",
+      "en": "At the first beep, the traitors open their eyes and recognise each other. When the light goes out, they close their eyes again. At the 3 beeps, everyone opens their eyes.",
+      "es": "Al primer pitido, los traidores abren los ojos y se reconocen. Cuando la luz se apaga, vuelven a cerrar los ojos. A los 3 pitidos, todos abren los ojos."
+    },
+    "ritual.explain.blind": {
+      "fr": "Au premier bip, les traîtres ouvrent les yeux et se reconnaissent. Leur chef garde les yeux fermés et lève le pouce : ils le connaissent, lui ne les connaît pas. Quand la lumière s'éteint, les traîtres referment les yeux. Aux 3 bips, tout le monde rouvre les yeux.",
+      "en": "At the first beep, the traitors open their eyes and recognise each other. Their chief keeps his eyes closed and raises a thumb: they know him, he doesn't know them. When the light goes out, the traitors close their eyes. At the 3 beeps, everyone opens their eyes.",
+      "es": "Al primer pitido, los traidores abren los ojos y se reconocen. Su jefe mantiene los ojos cerrados y levanta el pulgar: lo conocen, él no los conoce. Cuando la luz se apaga, los traidores cierran los ojos. A los 3 pitidos, todos abren los ojos."
+    },
+    "ritual.blind.hint": {
+      "fr": "Chef des traîtres : yeux fermés, pouce levé",
+      "en": "Traitor chief: eyes closed, thumb up",
+      "es": "Jefe de los traidores: ojos cerrados, pulgar arriba"
+    },
+    "power.filature": {
+      "fr": "Enquête",
+      "en": "Investigation",
+      "es": "Investigación"
+    },
+    "power.filature.board": {
+      "fr": "voir le camp d'un joueur",
+      "en": "see a player's side",
+      "es": "ver el bando de un jugador"
+    },
+    "power.filature.phone": {
+      "fr": "Choisis un joueur sur qui enquêter. Tu verras en secret s'il est gentil ou traître.",
+      "en": "Choose a player to investigate. You will secretly see whether they are loyal or a traitor.",
+      "es": "Elige a quién investigar. Verás en secreto si es leal o traidor."
+    },
+    "power.filature.button": {
+      "fr": "Enquêter",
+      "en": "Investigate",
+      "es": "Investigar"
+    },
+    "power.filature.tv": {
+      "fr": "Enquête : {c} choisit sur qui enquêter",
+      "en": "Investigation: {c} chooses who to investigate",
+      "es": "Investigación: {c} elige a quién investigar"
+    },
+    "power.filature.report": {
+      "fr": "RÉSULTAT DE L'ENQUÊTE",
+      "en": "INVESTIGATION RESULT",
+      "es": "RESULTADO"
+    },
+    "power.filature.found": {
+      "fr": "Ce joueur est un traître.",
+      "en": "This player is a traitor.",
+      "es": "Este jugador es un traidor."
+    },
+    "power.filature.clean": {
+      "fr": "Ce joueur est gentil.",
+      "en": "This player is loyal.",
+      "es": "Este jugador es leal."
+    },
+    "power.renseignement": {
+      "fr": "Coup d'œil",
+      "en": "Peek",
+      "es": "Vistazo"
+    },
+    "power.renseignement.board": {
+      "fr": "voir les 3 prochaines cartes",
+      "en": "see the next 3 cards",
+      "es": "ver las 3 próximas cartas"
+    },
+    "power.renseignement.phone": {
+      "fr": "Tu regardes en secret les 3 prochaines cartes de la pioche, dans l'ordre.",
+      "en": "You secretly look at the next 3 cards of the draw pile, in order.",
+      "es": "Miras en secreto las 3 próximas cartas del mazo, en orden."
+    },
+    "power.renseignement.tv": {
+      "fr": "Coup d'œil : {c} regarde les 3 prochaines cartes",
+      "en": "Peek: {c} looks at the next 3 cards",
+      "es": "Vistazo: {c} mira las 3 próximas cartas"
+    },
+    "power.succession": {
+      "fr": "Désignation",
+      "en": "Appointment",
+      "es": "Designación"
+    },
+    "power.succession.board": {
+      "fr": "choisir le Meneur",
+      "en": "choose the Leader",
+      "es": "elegir al Líder"
+    },
+    "power.succession.phone": {
+      "fr": "Désigne le prochain Meneur. Ensuite, le tour reprend après toi.",
+      "en": "Name the next Leader. Then the turn order resumes after you.",
+      "es": "Nombra al próximo Líder. Después, el turno sigue a partir de ti."
+    },
+    "power.succession.button": {
+      "fr": "Désigner",
+      "en": "Appoint",
+      "es": "Designar"
+    },
+    "power.succession.tv": {
+      "fr": "Désignation : {c} choisit le prochain Meneur",
+      "en": "Appointment: {c} chooses the next Leader",
+      "es": "Designación: {c} elige al próximo Líder"
+    },
+    "power.succession.intent": {
+      "fr": "{c} envisage de désigner {t} Meneur",
+      "en": "{c} is thinking of appointing {t} Leader",
+      "es": "{c} piensa designar Líder a {t}"
+    },
+    "power.execution": {
+      "fr": "Élimination",
+      "en": "Elimination",
+      "es": "Eliminación"
+    },
+    "power.execution.board": {
+      "fr": "éliminer un joueur",
+      "en": "eliminate a player",
+      "es": "eliminar a un jugador"
+    },
+    "power.execution.phone": {
+      "fr": "Choisis le joueur à éliminer. Il ne votera plus, ne parlera plus et ne pourra plus être élu.",
+      "en": "Choose the player to eliminate. They will no longer vote, speak or be elected.",
+      "es": "Elige al jugador que quieres eliminar. Ya no votará, no hablará ni podrá ser elegido."
+    },
+    "power.execution.button": {
+      "fr": "Éliminer :",
+      "en": "Eliminate:",
+      "es": "Eliminar:"
+    },
+    "power.execution.tv": {
+      "fr": "Élimination : {c} choisit qui éliminer",
+      "en": "Elimination: {c} chooses who to eliminate",
+      "es": "Eliminación: {c} elige a quién eliminar"
+    },
+    "power.execution.intent": {
+      "fr": "{c} envisage d'éliminer {t}",
+      "en": "{c} is thinking of eliminating {t}",
+      "es": "{c} piensa eliminar a {t}"
+    },
+    "power.veto": {
+      "fr": "Refus commun",
+      "en": "Joint refusal",
+      "es": "Rechazo común"
+    },
+    "power.veto.the": {
+      "fr": "Le refus commun",
+      "en": "The joint refusal",
+      "es": "El rechazo común"
+    },
+    "power.veto.button": {
+      "fr": "Proposer le refus commun",
+      "en": "Propose a joint refusal",
+      "es": "Proponer el rechazo común"
+    },
+    "power.veto.ask": {
+      "fr": "{p} propose le refus commun",
+      "en": "{p} proposes a joint refusal",
+      "es": "{p} propone el rechazo común"
+    },
+    "power.veto.explain": {
+      "fr": "Si {c} accepte, les deux cartes sont défaussées et le compteur de refus avance. Les autres peuvent donner leur avis ; {c} et {p} restent muets.",
+      "en": "If {c} agrees, both cards are discarded and the refusal counter moves on. The others may give their opinion; {c} and {p} stay silent.",
+      "es": "Si {c} acepta, las dos cartas se descartan y el contador de rechazos avanza. Los demás pueden opinar; {c} y {p} se callan."
+    },
+    "exile.title": {
+      "fr": "{n} est éliminé",
+      "en": "{n} is eliminated",
+      "es": "{n} queda eliminado"
+    },
+    "exile.again": {
+      "fr": "{n} rejoint {others}",
+      "en": "{n} joins {others}",
+      "es": "{n} se une a {others}"
+    },
+    "exile.sub": {
+      "fr": "{n} quitte la partie. Ce n'était pas le chef des traîtres.",
+      "en": "{n} leaves the game. It was not the traitor chief.",
+      "es": "{n} deja la partida. No era el jefe de los traidores."
+    },
+    "exile.again.sub": {
+      "fr": "{n} quitte la partie à son tour.",
+      "en": "{n} leaves the game too.",
+      "es": "{n} también deja la partida."
+    },
+    "exile.gone": {
+      "fr": "éliminé",
+      "en": "eliminated",
+      "es": "eliminado"
+    },
+    "exile.phone": {
+      "fr": "Tu es éliminé.",
+      "en": "You are eliminated.",
+      "es": "Estás eliminado."
+    },
+    "exile.phone.sub": {
+      "fr": "Tu ne votes plus et tu ne parles plus. Garde ton rôle secret jusqu'à la fin.",
+      "en": "You no longer vote or speak. Keep your role secret until the end.",
+      "es": "Ya no votas ni hablas. Guarda tu rol en secreto hasta el final."
+    },
+    "end.family": {
+      "fr": "Les gentils gagnent",
+      "en": "The loyal win",
+      "es": "Ganan los leales"
+    },
+    "end.informant": {
+      "fr": "Les traîtres gagnent",
+      "en": "The traitors win",
+      "es": "Ganan los traidores"
+    },
+    "end.family.cards": {
+      "fr": "5 cartes Gentil sont posées.",
+      "en": "5 Loyal cards are played.",
+      "es": "Hay 5 cartas Leal."
+    },
+    "end.chief.executed": {
+      "fr": "Le chef des traîtres a été éliminé.",
+      "en": "The traitor chief was eliminated.",
+      "es": "El jefe de los traidores fue eliminado."
+    },
+    "end.informant.cards": {
+      "fr": "6 cartes Traître sont posées.",
+      "en": "6 Traitor cards are played.",
+      "es": "Hay 6 cartas Traidor."
+    },
+    "end.chief.elected": {
+      "fr": "Le chef des traîtres a été élu Second.",
+      "en": "The traitor chief was elected Second.",
+      "es": "El jefe de los traidores fue elegido Segundo."
+    }
+  },
+  "questions": [
+    {
+      "fr": "{c}, pourquoi {p} ?",
+      "en": "{c}, why {p}?",
+      "es": "{c}, ¿por qué {p}?"
+    },
+    {
+      "fr": "{p}, à qui fais-tu confiance à cette table ?",
+      "en": "{p}, who do you trust at this table?",
+      "es": "{p}, ¿en quién confías en esta mesa?"
+    },
+    {
+      "fr": "Qui a voté contre au dernier tour, et pourquoi ?",
+      "en": "Who voted against last round, and why?",
+      "es": "¿Quién votó en contra la última vez, y por qué?"
+    },
+    {
+      "fr": "Quelqu'un a-t-il menti sur ses cartes ?",
+      "en": "Did someone lie about their cards?",
+      "es": "¿Alguien mintió sobre sus cartas?"
+    },
+    {
+      "fr": "{p}, qu'aurais-tu fait à la place de {c} ?",
+      "en": "{p}, what would you have done in {c}'s place?",
+      "es": "{p}, ¿qué habrías hecho en el lugar de {c}?"
+    },
+    {
+      "fr": "Qui n'a encore rien dit ?",
+      "en": "Who hasn't said anything yet?",
+      "es": "¿Quién no ha dicho nada aún?"
+    },
+    {
+      "fr": "{c}, qui n'aurais-tu jamais proposé ?",
+      "en": "{c}, who would you never have proposed?",
+      "es": "{c}, ¿a quién no habrías propuesto nunca?"
+    },
+    {
+      "fr": "Qui a l'air un peu trop calme ?",
+      "en": "Who looks a little too calm?",
+      "es": "¿Quién parece demasiado tranquilo?"
+    }
+  ]
+}

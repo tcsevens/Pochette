@@ -20,7 +20,8 @@ public final class GuideView extends View {
     public interface Host { void guideClosed(); }
 
     private static final int BG = 0xFF160E12, INK = 0xFFF4ECE0, DIM = 0xFFB0A6A0, ACC = 0xFFF2C66B, CORAL = 0xFFFF7A5C;
-    private static final int PAGES = 4;
+    private int mode;                     // 0 the app's guide, 1 The Infiltrators (how to play, where the game comes from)
+    private int pages() { return mode == 1 ? 2 : 4; }
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -47,7 +48,10 @@ public final class GuideView extends View {
     public void setHost(Host h) { host = h; }
     public boolean active() { return getVisibility() == VISIBLE; }
 
-    public void open() { page = 0; setVisibility(VISIBLE); invalidate(); }
+    public void open() { mode = 0; page = 0; setVisibility(VISIBLE); invalidate(); }
+
+    /** The Infiltrators: its rules, then where the game comes from (credits). */
+    public void openInfiltrators() { mode = 1; page = 0; setVisibility(VISIBLE); invalidate(); }
 
     public void close() {
         if (!active()) return;
@@ -59,7 +63,7 @@ public final class GuideView extends View {
         boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
         if (code == KeyEvent.KEYCODE_BACK) close();
         else if (code == KeyEvent.KEYCODE_DPAD_RIGHT || code == KeyEvent.KEYCODE_DPAD_DOWN || ok) {
-            if (page < PAGES - 1) { page++; invalidate(); } else if (ok) close();
+            if (page < pages() - 1) { page++; invalidate(); } else if (ok) close();
         } else if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_UP) {
             if (page > 0) { page--; invalidate(); }
         }
@@ -147,12 +151,15 @@ public final class GuideView extends View {
         fill.setColor(BG);
         c.drawRect(0, 0, W, H, fill);
 
-        String[] titles = {T.t("Bienvenue dans Pochette"), T.t("Le menu (1/2)"), T.t("Le menu (2/2)"), T.t("À toi de jouer !")};
+        String[] titles = mode == 1 ? new String[]{T.t("The Infiltrators : les règles"), T.t("D'où vient ce jeu")}
+                : new String[]{T.t("Bienvenue dans Pochette"), T.t("Le menu (1/2)"), T.t("Le menu (2/2)"), T.t("À toi de jouer !")};
         txt(c, titles[page], 110, 140, 64, INK, bold, Paint.Align.LEFT);
         line(c, 110, 170, 560, 170, ACC, 5, 2);
-        txt(c, (page + 1) + " / " + PAGES, w - 110, 118, 30, DIM, medium, Paint.Align.RIGHT);
+        txt(c, (page + 1) + " / " + pages(), w - 110, 118, 30, DIM, medium, Paint.Align.RIGHT);
 
-        if (page == 0) pageNavigate(c, w);
+        if (mode == 1 && page == 0) pageRules(c, w);
+        else if (mode == 1) pageCredits(c, w);
+        else if (page == 0) pageNavigate(c, w);
         else if (page == 1) pageMenuReading(c, w);
         else if (page == 3) pageStart(c, w);
         else pageMenu(c, w, new int[]{4, 5, 6, 7}, new String[]{"Pièces", "Affichage", "Réglages", "À propos"},
@@ -162,7 +169,7 @@ public final class GuideView extends View {
                         T.t("Version, crédits et vie privée.")},
                 "", false);
 
-        String nav = page < PAGES - 1 ? T.t("▶ ou OK : suivant   ·   Retour : fermer") : T.t("◀ : précédent   ·   OK ou Retour : fermer");
+        String nav = page < pages() - 1 ? T.t("▶ ou OK : suivant   ·   Retour : fermer") : T.t("◀ : précédent   ·   OK ou Retour : fermer");
         txt(c, nav, w - 110, 1030, 26, DIM, regular, Paint.Align.RIGHT);
     }
 
@@ -309,6 +316,59 @@ public final class GuideView extends View {
         rrect(c, cx - 34, y0, cx + 34, y0 + 170, 16, INK, 5);
         circle(c, cx, y0 + 46, 14, DIM, 3); circle(c, cx, y0 + 112, 22, DIM, 3);
         line(c, cx - 24, y0 + 170, cx + 24, y0 + 170, INK, 5, 1.5f); line(c, cx, y0 + 170, cx, y0 + 195, INK, 5, 1.5f);
+    }
+
+    /** The Infiltrators, page 1/2: the rules of the hidden-role game of the Games menu. */
+    private void pageRules(Canvas c, float w) {
+        // the two boards: 5 spaces for the loyal side, 6 for the traitors, a few cards already played
+        txt(c, T.t("Loyaux"), 130, 300, 30, ACC, bold, Paint.Align.LEFT);
+        for (int i = 0; i < 5; i++) {
+            rect(c, 130 + i * 100, 320, 210 + i * 100, 430, ACC, 4, 2);
+            if (i < 2) rect(c, 146 + i * 100, 338, 194 + i * 100, 412, ACC, 3, 1);
+        }
+        txt(c, T.t("Traîtres"), 130, 500, 30, CORAL, bold, Paint.Align.LEFT);
+        for (int i = 0; i < 6; i++) {
+            rect(c, 130 + i * 100, 520, 210 + i * 100, 630, CORAL, 4, 2);
+            if (i < 3) rect(c, 146 + i * 100, 538, 194 + i * 100, 612, CORAL, 3, 1);
+        }
+        // two phones voting yes / no
+        for (int k = 0; k < 2; k++) {
+            float px = 200 + k * 230, py = 690;
+            rrect(c, px, py, px + 130, py + 230, 22, INK, 4);
+            circle(c, px + 65, py + 115, 34, k == 0 ? ACC : CORAL, 4);
+            if (k == 0) { line(c, px + 48, py + 117, px + 62, py + 132, ACC, 5, 1); line(c, px + 62, py + 132, px + 86, py + 100, ACC, 5, 1); }
+            else { line(c, px + 50, py + 100, px + 80, py + 130, CORAL, 5, 1); line(c, px + 80, py + 100, px + 50, py + 130, CORAL, 5, 1); }
+        }
+        float x = 760, mw = w - 110 - x, y = 230;
+        y = para(c, x, y, T.t("Deux camps"), T.t("Les loyaux sont les plus nombreux. Les traîtres se connaissent et cachent un chef. Chacun découvre son rôle en secret sur son téléphone."), mw);
+        y = para(c, x, y, T.t("Chaque tour"), T.t("Le meneur propose un second et toute la table vote. Si c'est oui, le duo choisit en secret la carte posée : loyale ou traîtresse."), mw);
+        y = para(c, x, y, T.t("Pour gagner"), T.t("Loyaux : 5 cartes loyales, ou éliminer le chef. Traîtres : 6 cartes traîtresses, ou faire élire leur chef second après 3 cartes traîtresses."), mw);
+        txt(c, T.t("De 5 à 10 joueurs. Un thème change les noms et les images, jamais les règles."), 110, 985, 28, DIM, regular, Paint.Align.LEFT);
+    }
+
+    /** The Infiltrators, page 2/2: where the game comes from, and the free resources it uses. */
+    private void pageCredits(Canvas c, float w) {
+        // an open rule book, and a heart: thanks to the authors who made their game free
+        float bx = 140, by = 330;
+        rrect(c, bx, by, bx + 250, by + 330, 14, INK, 5);
+        rrect(c, bx + 250, by, bx + 500, by + 330, 14, INK, 5);
+        line(c, bx + 250, by + 10, bx + 250, by + 320, DIM, 4, 1);
+        for (int i = 0; i < 6; i++) {
+            line(c, bx + 34, by + 60 + i * 40, bx + 216 - (i % 3) * 30, by + 60 + i * 40, DIM, 4, 1.5f);
+            line(c, bx + 284, by + 60 + i * 40, bx + 466 - ((i + 1) % 3) * 30, by + 60 + i * 40, DIM, 4, 1.5f);
+        }
+        path.reset();
+        float hx = 390, hy = 760, r = 34;
+        path.moveTo(hx * s, (hy + r * 1.6f) * s);
+        path.cubicTo((hx - r * 2.2f) * s, (hy + r * 0.2f) * s, (hx - r * 1.2f) * s, (hy - r * 1.4f) * s, hx * s, (hy - r * 0.4f) * s);
+        path.cubicTo((hx + r * 1.2f) * s, (hy - r * 1.4f) * s, (hx + r * 2.2f) * s, (hy + r * 0.2f) * s, hx * s, (hy + r * 1.6f) * s);
+        stroke.setColor(CORAL); stroke.setStrokeWidth(5 * s);
+        c.drawPath(path, stroke);
+        float x = 760, mw = w - 110 - x, y = 230;
+        y = para(c, x, y, "Secret Hitler", T.t("The Infiltrators reprend la mécanique de Secret Hitler, créé par Mike Boxleiter, Tommy Maranges, Max Temkin et Mac Schubert (Goat, Wolf & Cabbage), et distribué par ses auteurs sous licence Creative Commons BY-NC-SA 4.0. Il s'inscrit aussi dans la famille des jeux à rôles cachés comme Mafia (Dimitri Davidoff, 1986) et Les Loups-garous."), mw);
+        y = para(c, x, y, T.t("Réécrit et original"), T.t("Les règles ont été réécrites, et les thèmes, textes et illustrations sont originaux. Ce jeu n'est ni affilié ni approuvé par les auteurs de Secret Hitler. Merci à eux d'avoir rendu leur jeu libre."), mw);
+        y = para(c, x, y, T.t("Ressources libres"), T.t("Ressources libres utilisées : polices Playfair Display (licence OFL), Special Elite et Mountains of Christmas (licence Apache 2.0) ; noms des rennes : poème A Visit from St. Nicholas (1823), domaine public."), mw);
+        txt(c, T.t("Retrouve ces pages avec le « i » du dossier The Infiltrators."), 110, 985, 28, DIM, regular, Paint.Align.LEFT);
     }
 
     private void pageStart(Canvas c, float w) {

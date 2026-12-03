@@ -97,19 +97,13 @@ public final class SettingsMenu {
                 out.add(MenuOverlay.Row.chips("nolyrics", T.t("Quand il n'y a pas de paroles"), NowPlayingView.NO_LYRICS_NAMES, prefs.noLyricsStyle()));
                 out.add(MenuOverlay.Row.chips("lyroff", T.t("Décalage des paroles"), LYR_OFF_NAMES, lyrOffIndex()));
                 out.add(MenuOverlay.Row.head(T.t("Écran")));
-                out.add(MenuOverlay.Row.head(T.t("Minuteur de cuisine")));
-                if (app.pochette.tv.core.KitchenTimer.running()) {
-                    out.add(MenuOverlay.Row.action("ktstop", T.t("Annuler le minuteur") + " (" + app.pochette.tv.core.KitchenTimer.format(app.pochette.tv.core.KitchenTimer.remaining()) + ")"));
-                } else {
-                    String[] kt = new String[app.pochette.tv.core.KitchenTimer.MINUTES.length];
-                    for (int i = 0; i < kt.length; i++) kt[i] = app.pochette.tv.core.KitchenTimer.MINUTES[i] + " min";
-                    out.add(MenuOverlay.Row.chips("ktdur", T.t("Durée"), kt, prefs.timerIdx()));
-                    out.add(MenuOverlay.Row.action("ktstart", T.t("Lancer le minuteur")));
-                }
-                out.add(MenuOverlay.Row.head(T.t("Écran")));
                 out.add(MenuOverlay.Row.chips("theme", T.t("Fond d'écran"), Ambiance.shownNames(), Ambiance.toIndex(view.getTheme())));
                 out.add(MenuOverlay.Row.toggle("clock", T.t("Horloge dans le coin"), prefs.showClock()));
                 out.add(MenuOverlay.Row.toggle("wxcard", T.t("Afficher la météo"), prefs.weatherCard()));
+                view.setWifi(prefs.wifiShow(), prefs.wifiPayload(), prefs.wifiSsid());      // in step with a Wi-Fi set up or forgotten since
+                if (prefs.wifiSsid().length() > 0)
+                    out.add(MenuOverlay.Row.chips("wifishow", T.t("QR du Wi-Fi invité"), new String[]{T.t("Masqué"), T.t("Dans le menu"), T.t("Coin bas gauche"), T.t("Coin bas droit")}, prefs.wifiShow()));
+                else out.add(MenuOverlay.Row.text(T.t("QR du Wi-Fi invité : configure d'abord le Wi-Fi des invités (Réglages)."))); 
                 out.add(MenuOverlay.Row.chips("strip", T.t("Menu du contrôleur"), new String[]{T.t("Toujours visible"), T.t("S'efface après 10 s")}, prefs.stripSec() == 0 ? 0 : 1));
                 out.add(MenuOverlay.Row.slider("stripT", T.t("Transparence du menu du contrôleur"), prefs.stripTransparency(), 10));
                 out.add(MenuOverlay.Row.slider("opacity", T.t("Transparence du menu"), prefs.menuTransparency(), 10));
@@ -178,6 +172,7 @@ public final class SettingsMenu {
                 out.add(MenuOverlay.Row.text(T.t("Vidéos d'ambiance sur Pixabay, merci à leurs auteurs : Monk_Vadim, JusticeTran, LofiPlace, Joe_hackney, victorsteep, BackgroundsCHAIR, doktorkleinmusic, Girl_From_Nowhere, Phile-Rain, Nils_Vega, dlabiebrzy et Pauline_17.")));
                 out.add(MenuOverlay.Row.text("Weather data by Open-Meteo.com (CC BY 4.0) : https://open-meteo.com/"));
                 out.add(MenuOverlay.Row.text(T.t("Questions du quiz « Pop & geek » : Open Trivia DB (opentdb.com), licence CC BY-SA 4.0, sélectionnées et traduites.")));
+                out.add(MenuOverlay.Row.text(T.t("Jeu The Infiltrators : mécanique de Secret Hitler (Mike Boxleiter, Tommy Maranges, Max Temkin, Mac Schubert), licence CC BY-NC-SA 4.0, règles réécrites et thèmes originaux. Polices Playfair Display (OFL), Special Elite et Mountains of Christmas (Apache 2.0).")));
                 out.add(MenuOverlay.Row.text(T.t("Sonos et Spotify sont des marques de leurs propriétaires.")));
                 out.add(MenuOverlay.Row.text(T.t("Développé avec l'IA Claude.")));
                 break;
@@ -202,6 +197,7 @@ public final class SettingsMenu {
             view.setTheme(index, name);
         }
         else if ("lang".equals(id)) { prefs.lang(index); T.set(index); activity.recreate(); }
+        else if ("wifishow".equals(id)) { prefs.wifiShow(index); view.setWifi(index, prefs.wifiPayload(), prefs.wifiSsid()); }
         else if ("strip".equals(id)) { int v = index == 0 ? 0 : 10; prefs.stripSec(v); menu.setAutoHide(v); }
         else if ("opacity".equals(id)) { prefs.menuTransparency(index); menu.setTransparency(index); }
         else if ("lyroff".equals(id)) { prefs.lyricsOffset(LYR_OFF_MS[index]); view.setLyricsOffset(LYR_OFF_MS[index]); }
@@ -310,6 +306,7 @@ public final class SettingsMenu {
             prefs.wifiOffer(!prefs.wifiOffer());
         } else if ("wififorget".equals(id)) {
             prefs.wifi("", "");
+            view.setWifi(prefs.wifiShow(), "", "");
             menu.refresh();
         } else if ("rescan".equals(id)) {
             prefs.lastIp("");

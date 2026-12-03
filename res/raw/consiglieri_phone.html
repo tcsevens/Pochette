@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,interactive-widget=resizes-content">
+<title>Les Consiglieri</title>
+<style>
+@font-face{font-family:CD;src:url(/f/serif.ttf) format('truetype');font-style:italic;font-weight:700;font-display:swap}
+@font-face{font-family:CT;src:url(/f/type.ttf) format('truetype');font-display:swap}
+:root{--bg:#24120A;--bg2:#2B160D;--runner:#4A1416;--band:#7A1C22;--text:#F3E6C8;--paper:#F6F0E2;--kraft:#D9B77A;--stamp:#9E2B25;--metal:#B8924A;--accent:#E3C27A;--muted:#CDB89A;--good:#1E4A35;--bad:#A8823F;--ink:#2A1A10;--alert:#E08A2E}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--text);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+ background-color:var(--bg);background-image:radial-gradient(ellipse 90% 60% at 50% 45%,rgba(255,190,110,.14),rgba(0,0,0,0) 70%),repeating-linear-gradient(90deg,var(--bg2) 0,var(--bg2) 76px,var(--bg) 76px,var(--bg) 80px);background-attachment:fixed}
+#app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:22px 20px 26px;display:flex;flex-direction:column;gap:14px}
+.serif{font-family:CD,Georgia,"Times New Roman",serif;font-style:italic;font-weight:700}
+.type{font-family:CT,"Courier New",Courier,monospace}
+.top{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.brand{font-size:21px;color:var(--accent)}
+.peek{height:44px;min-width:44px;border-radius:22px;border:1px solid rgba(205,184,154,.35);background:transparent;color:var(--muted);font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;padding:0 14px}
+.badge{align-self:flex-start;height:30px;border-radius:15px;background:var(--band);color:var(--text);font-size:13px;font-weight:700;letter-spacing:2px;padding:0 12px;display:flex;align-items:center}
+.kicker{font-size:13px;font-weight:700;letter-spacing:3px;color:var(--muted);text-transform:uppercase}
+h1{margin:0;font-size:32px;line-height:1.12}
+.note{font-size:15px;color:var(--muted);line-height:1.45}
+.note b{color:var(--text)}
+.list{display:flex;flex-direction:column;gap:10px}
+.place{height:58px;border-radius:4px;border:0;background:var(--paper);color:var(--ink);font-size:25px;text-align:left;padding:0 20px;display:flex;align-items:center;justify-content:space-between}
+.place small{font-family:Roboto,Arial,sans-serif;font-style:normal;font-size:12px;font-weight:700;letter-spacing:1px;color:#6B5636}
+.place.sel{box-shadow:0 0 0 4px var(--accent)}
+.place.off{background:transparent;border:2px dashed #6B5040;color:#A89478}
+.gold{height:58px;border-radius:6px;border:0;background:var(--metal);color:var(--ink);font-size:18px;font-weight:700;width:100%}
+.gold:disabled{opacity:.4}
+.ghost{height:52px;border-radius:6px;border:2px solid var(--accent);background:transparent;color:var(--accent);font-size:17px;font-weight:700;width:100%}
+.ghost.soft{border-color:#8A6A48;color:var(--muted);font-weight:500}
+.bottom{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.cards{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.card{width:104px;height:150px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:0;padding:0}
+.card.F{background:var(--paper);border:4px solid var(--band);color:var(--ink)}
+.card.F i{width:46px;height:46px;border-radius:23px;background:var(--band);box-shadow:0 0 0 3px var(--metal);display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--accent)}
+.card.I{background:var(--kraft);border-radius:4px 14px 4px 4px;color:var(--ink)}
+.card.I i{border:2px solid var(--stamp);color:var(--stamp);font-style:normal;font-size:10px;padding:2px 5px;transform:rotate(-8deg)}
+.card.sel{outline:3px dashed var(--accent);outline-offset:4px;opacity:.55}
+.card.keep{box-shadow:0 0 0 4px var(--accent)}
+.role{flex-grow:1;color:var(--text);border-radius:14px;border:6px solid var(--metal);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;width:100%;background:var(--runner);min-height:420px}
+.role .mono{width:200px;height:290px;border-radius:8px;border:2px solid var(--metal);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.role .band{width:150px;height:44px;background:var(--metal);color:var(--runner);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;letter-spacing:3px}
+.face{flex-grow:1;width:100%;min-height:420px;border:0;text-align:left;padding:24px 22px;display:flex;flex-direction:column;gap:10px}
+.face.FAMILY{background:var(--text);color:var(--ink);border:6px solid var(--metal);border-radius:14px}
+.face.INF{background:var(--kraft);color:var(--ink);border-radius:6px 22px 6px 6px}
+.stamp{align-self:flex-end;border:3px solid var(--stamp);color:var(--stamp);font-size:15px;font-weight:700;letter-spacing:2px;padding:4px 10px;transform:rotate(-6deg)}
+.votes{flex-grow:1;display:flex;flex-direction:column;gap:16px}
+.vbtn{flex:1 1 0;min-height:150px;border-radius:6px;border:0;background:var(--text);font-size:58px}
+.vbtn.yes{border-top:14px solid var(--metal);color:var(--ink)}
+.vbtn.no{border-top:14px solid #1A0D08;color:var(--stamp)}
+.vbtn.mine{box-shadow:0 0 0 5px var(--accent)}
+.vbtn:disabled{opacity:.35}
+.bar{width:180px;height:10px;border-radius:5px;background:#3A2416;overflow:hidden}
+.bar div{height:10px;background:var(--alert)}
+.paper{border-radius:4px;background:var(--paper);color:var(--ink);padding:22px;border-top:8px solid #D8CBB0}
+.kraft{border-radius:6px 20px 6px 6px;background:var(--kraft);color:var(--ink);padding:22px;display:flex;flex-direction:column;gap:12px}
+.center{text-align:center;align-items:center}
+.spin{width:80px;height:80px;border-radius:40px;border:6px solid #3A2416;border-top-color:var(--accent);animation:r 1.2s linear infinite;margin:0 auto}
+@keyframes r{to{transform:rotate(360deg)}}
+input{height:56px;border:0;border-bottom:2px solid var(--ink);background:transparent;font-size:34px;color:var(--ink);padding:0 4px;outline:none;width:100%}
+#pop{position:fixed;left:50%;top:84px;transform:translateX(-50%);width:min(440px,calc(100% - 40px));border-radius:4px 16px 4px 4px;background:var(--kraft);color:var(--ink);padding:18px 20px;box-shadow:0 12px 30px rgba(0,0,0,.5);display:none;flex-direction:column;gap:6px;z-index:9}
+.dark{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;color:#3A2A1A;font-size:15px;text-align:center;padding:30px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="pop"></div>
+<script>
+var K='consiglieri_t'+location.hash.replace(/[^0-9]/g,''),T=localStorage.getItem(K),S=null,last='',sel=-1,flip=false,mode='',claimId=null,busy=false;
+/* themed texts come from the pack served by the TV (/f/pack.json) */
+var PK={texts:{},questions:[]},ROLE={};
+function P(k){return PK.texts[k]||k}
+function F(k,o){var t=P(k);for(var x in o)t=t.split('{'+x+'}').join(o[x]);return t}
+function X(t){return t.replace(/\{@([\w.]+)\}/g,function(m,k){return P(k)})}
+function U(t){return t.toUpperCase()}
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function nm(i){return S&&S.players[i]?esc(S.players[i].name):'?'}
+function get(u){return fetch(u,{cache:'no-store'}).then(function(r){return r.text()})}
+function post(u,b){return fetch(u,{method:'POST',body:b||''}).then(function(r){return r.text()})}
+function act(a,v){if(busy)return;busy=true;post('/a?t='+T+'&a='+a+(v!=null?'&v='+v:'')).then(function(){busy=false;sel=-1;tick()},function(){busy=false})}
+function setApp(h){$('app').innerHTML=h}
+
+/* ---------- discreet role button: hold to see ---------- */
+function peekBtn(){return S&&S.role?'<button class="peek" id="pk" aria-label="Revoir mon rôle (maintenir appuyé)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="stroke:var(--muted)" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'+esc(S.name)+'</button>':'<span class="note">'+(S?esc(S.name):'')+'</span>'}
+function allyText(){if(S.role=='FAMILY')return '';
+ return S.role=='CHIEF'&&S.chiefBlind?'Tes complices te connaissent. Toi, tu ne les connais pas.':'Tes complices : ceux que tu as vus pendant le rituel.'}
+function bindPeek(){var b=$('pk');if(!b)return;var p=$('pop');
+ var on=function(e){e.preventDefault();p.innerHTML='<div class="kicker" style="color:#6B4A20">Ton rôle</div><div class="serif" style="font-size:38px">'+ROLE[S.role]+'</div><div style="font-size:15px">'+allyText()+'</div>';p.style.display='flex'};
+ var off=function(){p.style.display='none'};
+ b.addEventListener('touchstart',on);b.addEventListener('mousedown',on);['touchend','touchcancel','mouseup','mouseleave'].forEach(function(t){b.addEventListener(t,off)})}
+function head(badge){return '<div class="top"><div class="serif brand">'+P('title')+'</div>'+peekBtn()+'</div>'+(badge?'<div class="badge">'+badge+'</div>':'')}
+
+/* ---------- joining and taking a seat back ---------- */
+function who(){get('/who').then(function(t){var w=JSON.parse(t);
+ if(w.stage=='LOBBY'){mode='join';setApp('<div class="serif brand">'+P('title')+'</div><h1 class="serif" style="margin-top:8px">'+P('welcome')+'</h1><div class="note">Écris ton prénom sur ton carton de place. Il s’affichera à la télé.</div><div class="paper" style="transform:rotate(-1deg)"><label class="kicker" for="n" style="color:var(--band)">Ton prénom</label><input id="n" class="serif" maxlength="12" autocomplete="off" enterkeyhint="go"></div><div id="err" class="note"></div><div class="bottom"><button class="gold" id="go">S’asseoir à la table</button></div>');
+  $('n').onkeydown=function(e){if(e.key=='Enter')$('go').click()};
+  $('go').onclick=function(){var n=$('n').value.trim();if(!n)return;post('/join',n).then(function(r){if(r=='no'){$('err').textContent='Ce prénom est déjà pris, ou la table est pleine.';return}T=r;localStorage.setItem(K,T);mode='';tick()})};return}
+ mode='claim';S={players:w.players};
+ setApp('<div class="serif brand">'+P('title')+'</div><div class="kicker" style="margin-top:14px">Partie en cours</div><h1 class="serif">Qui es-tu ?</h1><div class="note">Choisis ta place. La télé demandera à la table de confirmer.</div><div class="list">'+w.players.map(function(p,i){return '<button class="place serif'+(i==sel?' sel':'')+'" data-i="'+i+'">'+esc(p.name)+'<small style="color:'+(p.on?'#6B5636':'var(--stamp)')+'">'+(p.on?'CONNECTÉ':'DÉCONNECTÉ')+'</small></button>'}).join('')+'</div><div class="bottom"><button class="gold" id="go" '+(sel<0?'disabled':'')+'>'+(sel<0?'Choisis ton nom':'Je suis '+esc(w.players[sel].name))+'</button></div>');
+ [].forEach.call(document.querySelectorAll('.place'),function(b){b.onclick=function(){sel=+b.dataset.i;who()}});
+ $('go').onclick=function(){if(sel<0)return;post('/claim?s='+sel).then(function(id){if(id=='no')return;claimId=id;mode='waitClaim';waitClaim()})}
+ })}
+function waitClaim(){setApp('<div class="serif brand">'+P('title')+'</div><div style="margin-top:110px" class="spin"></div><h1 class="serif" style="text-align:center">Regarde la télé</h1><div class="note" style="text-align:center">La table doit confirmer que tu es bien <b>'+nm(sel)+'</b>. Dès que c’est fait, tu retrouves ta carte et la partie.</div><div class="bottom"><button class="ghost soft" id="back">Ce n’est pas moi, revenir</button></div>');
+ $('back').onclick=function(){post('/unclaim?c='+claimId);claimId=null;mode='claim';sel=-1;who()}}
+
+/* ---------- main loop ---------- */
+function tick(){
+ if(mode=='join'||mode=='claim')return;
+ if(mode=='waitClaim'){get('/claim?c='+claimId).then(function(r){if(r.indexOf('ok:')==0){T=r.substring(3);localStorage.setItem(K,T);mode='';claimId=null;sel=-1;tick()}else if(r=='no'){mode='claim';claimId=null;sel=-1;who()}});return}
+ if(!T){who();return}
+ get('/s?t='+T).then(function(t){if(t=='"no"'){localStorage.removeItem(K);T=null;who();return}
+  var s=JSON.parse(t),key=t;S=s;
+  if(key!=last){last=key;render()} else if(s.screen=='vote')render()
+ }).catch(function(){if(S)setApp(head()+'<div class="spin" style="margin-top:100px"></div><h1 class="serif" style="text-align:center">La table revient…</h1><div class="note" style="text-align:center">La télé ne répond plus. Ne ferme pas cette page : on se reconnecte tout seul.</div>')})}
+/* the theme's look: colours, and its phone picture as the background */
+var ART='mafia',IMGS=[],OV=0;
+get('/f/look.json').then(function(t){var L=JSON.parse(t),r=document.documentElement.style;for(var k in L.colors)r.setProperty('--'+k,L.colors[k]);ART=L.art||'neutral';IMGS=L.images;
+ var css='',im=function(n){return L.images.indexOf(n)>=0};
+ if(im('card_good'))css+='.card.F{background:url(/f/img/card_good) center/cover;border:0}.card.F{justify-content:flex-end;padding-bottom:10px}.card.F i{display:none}.card.F span{background:var(--paper);border-radius:4px;padding:2px 6px}';
+ if(im('card_bad'))css+='.card.I{background:url(/f/img/card_bad) center/cover;border-radius:4px}.card.I{justify-content:flex-end;padding-bottom:10px}.card.I i{display:none}.card.I span{font-size:14px!important;background:var(--ink);color:var(--kraft)!important;border-radius:4px;padding:2px 6px}';
+ if(im('card_back'))css+='.role{background:url(/f/img/card_back) center/cover}.role .mono{visibility:hidden}.role>div:last-child{order:-1;background:rgba(0,0,0,.55);border-radius:8px;padding:6px 12px}';
+ if(css){var st=document.createElement('style');st.textContent=css;document.head.appendChild(st)}
+ if(L.images.indexOf('phone')>=0)document.body.style.backgroundImage='url(/f/img/phone)',document.body.style.backgroundSize='cover',document.body.style.backgroundPosition='center'}).catch(function(){}).then(function(){return get('/f/pack.json')}).then(function(t){PK=JSON.parse(t)}).catch(function(){}).then(function(){
+ ROLE={FAMILY:P('role.family'),INFORMANT:P('role.informant'),CHIEF:P('role.chief')};document.title=P('title');
+ setInterval(tick,900);tick()});
+
+/* ---------- screens ---------- */
+function pickList(choices,extra){return '<div class="list">'+choices.map(function(i){return '<button class="place serif'+(i==sel?' sel':'')+'" data-i="'+i+'">'+nm(i)+(i==sel?'<small style="color:var(--band)">CHOISI</small>':'')+'</button>'}).join('')+(extra||'')+'</div>'}
+function bindPick(){[].forEach.call(document.querySelectorAll('.place[data-i]'),function(b){b.onclick=function(){sel=+b.dataset.i;render()}})}
+function cardHtml(c,i,cls){return c=='F'?'<button class="card F serif '+(cls||'')+'" data-c="'+i+'"><i>'+P('card.family').charAt(0)+'</i><span>'+P('card.family')+'</span></button>':(ART=='mafia'?'<button class="card I type '+(cls||'')+'" data-c="'+i+'"><i>CONFIDENTIEL</i><span style="font-size:22px">'+P('card.informant')+'</span><span style="font-size:11px;color:var(--stamp)">● REC</span></button>':'<button class="card I serif '+(cls||'')+'" data-c="'+i+'"><i>'+P('card.informant').charAt(0)+'</i><span style="font-size:20px">'+P('card.informant')+'</span></button>')}
+function watchText(why){return ({nominating:X('Le {@leader} choisit {@second.a}.'),intent:'Rien n’est encore décidé : la table a la parole.',deciding:X('Le {@leader} et le {@second} décident en silence.'),omerta:F('power.veto.ask',{p:X('Le {@second}')})+'. Donne ton avis à la table.',power:X('Le {@leader} utilise un pouvoir.'),reveal:'Les votes s’affichent à la télé.',explain:'Une carte vient d’être posée. Regarde la télé.',exile:'Regarde la télé.',claim:'Un joueur reprend sa place. Regarde la télé.'})[why]||'Regarde la télé.'}
+function powerText(p){var k={FILATURE:'filature',SUCCESSION:'succession',EXECUTION:'execution'}[p];return [P('power.'+k),P('power.'+k+'.phone'),P('power.'+k+'.button')]}
+function leaderBadge(){return U(X('TU ES {@leader}'))}
+function secondBadge(){return U(X('TU ES {@second}'))}
+
+function render(){var s=S,h='';$('pop').style.display='none';
+ switch(s.screen){
+ case 'lobby':h=head()+'<h1 class="serif" style="margin-top:30px">Tu es à table.</h1><div class="note">'+s.players.length+' joueurs assis. La partie démarre depuis la télé'+(s.canStart?'.':', à partir de 5 joueurs.')+'</div><div class="list">'+s.players.map(function(p){return '<div class="place serif" style="transform:rotate('+(Math.random()*2-1).toFixed(1)+'deg)">'+esc(p.name)+'</div>'}).join('')+'</div>';break;
+ case 'card':
+  if(!flip)h=head()+'<div class="note">Ta carte est sur la table. Assure-toi que personne ne regarde ton écran.</div><button class="role" id="fl"><div class="mono"><div class="band">'+P('card.back')+'</div><div class="serif" style="font-size:110px;color:var(--accent);line-height:1">'+P('card.back.letter')+'</div></div><div style="font-size:17px;font-weight:700;letter-spacing:2px">TOUCHE POUR RETOURNER</div></button>';
+  else h=head()+roleFace()+'<div class="bottom"><button class="gold" id="ok">J’ai vu, je cache ma carte</button></div>';break;
+ case 'waitCards':h=head()+'<h1 class="serif" style="margin-top:40px">Carte vue.</h1><div class="note">On attend que tout le monde ait regardé sa carte ('+s.seen+' sur '+s.players.length+').<br>Tu peux la revoir avec ton prénom, en haut, en maintenant appuyé.</div>';break;
+ case 'dark':setApp('<div class="dark">Fermez les yeux.<br>Écoutez la télé.</div>');return;
+ case 'watch':h=head(roleBadge())+'<h1 class="serif" style="margin-top:30px">Regarde la télé</h1><div class="note">'+watchText(s.why)+'</div>'+board();break;
+ case 'nominate':h=head(leaderBadge())+'<h1 class="serif">'+X('Propose {@second.a}')+'</h1><div class="note">'+(s.decisive?X('<b>Choix décisif :</b> 3 cartes {@card.informant} sont posées. La télé annoncera ton choix et la table en discutera avant que tu confirmes.'):'La table votera ensuite pour ou contre.')+'</div>'+pickList(s.choices)+'<div class="bottom"><button class="gold" id="go" '+(sel<0?'disabled':'')+'>'+(sel<0?'Choisis un joueur':(s.decisive?'Annoncer ':'Proposer ')+nm(sel)+X(' comme {@second}'))+'</button></div>';break;
+ case 'confirm':{var k=s.kind,w={NOMINATE:X('comme {@second}'),SUCCESSION:X('comme prochain {@leader}'),EXECUTION:P('exile.gone')}[k];
+  if(sel<0)sel=s.target;
+  h=head(leaderBadge())+'<div class="kicker">'+(k=='NOMINATE'?P('second'):k=='SUCCESSION'?P('power.succession'):P('power.execution'))+' · étape 2 sur 2</div><h1 class="serif">La table discute de ton choix</h1><div class="note">La télé annonce ce que tu envisages. Écoute la table, puis décide. Tu peux encore changer.</div>'+pickList(s.choices)+'<div class="bottom"><button class="gold" id="go">'+(sel==s.target?'Confirmer : '+nm(sel)+' '+w:'Annoncer '+nm(sel)+' à la place')+'</button></div>';break}
+ case 'vote':{var open=s.opensIn==0;
+  h=head(open?'VOTE SECRET':'VOTE · PAS ENCORE')+'<h1 class="serif">'+nm(s.nominee)+X(' comme {@second} ?')+'</h1><div class="note">Proposé par '+nm(s.consigliere)+'.'+(s.lastChance?' <b>Dernière chance</b> : si ce vote échoue, la pioche décide.':'')+(open?'':' Pose ton téléphone et <b>parle avec la table</b>.')+'</div><div class="votes"><button class="vbtn yes serif'+(s.myVote==1?' mine':'')+'" id="y" '+(open?'':'disabled')+'>Oui</button><button class="vbtn no serif'+(s.myVote==2?' mine':'')+'" id="n" '+(open?'':'disabled')+'>Non</button></div><div class="note" style="text-align:center">'+(open?(s.myVote?'Vote enregistré. Tu peux changer d’avis jusqu’au dernier vote.':'Tu peux changer d’avis jusqu’au dernier vote.'):(s.opensIn<0?'Le vote s’ouvre quand la table est prête (OK sur la télé).':'Le vote s’ouvre dans '+fmt(s.opensIn)+'.'))+'</div>';break}
+ case 'discard':h=head(leaderBadge())+'<h1 class="serif">Tu as pioché 3 cartes</h1><div class="note">Écarte-en une en secret. '+X('Le {@second} choisira parmi les deux autres.')+' <b>Silence</b> pendant ce temps.</div><div class="cards">'+s.hand.map(function(c,i){return cardHtml(c,i,i==sel?'sel':'')}).join('')+'</div><div class="note" style="text-align:center">'+(sel<0?'Touche une carte pour l’écarter.':'Carte écartée : touche-la à nouveau pour changer.')+'</div><div class="bottom"><button class="gold" id="go" '+(sel<0?'disabled':'')+'>'+X('Passer les 2 autres au {@second}')+'</button></div>';break;
+ case 'enact':h=head(secondBadge())+'<h1 class="serif">Garde une carte</h1><div class="note">'+nm(s.consigliere)+' t’a passé ces deux cartes. Celle que tu gardes sera posée sur le plateau.</div><div class="cards">'+s.hand.map(function(c,i){return cardHtml(c,i,i==sel?'keep':'')}).join('')+'</div><div class="bottom"><button class="gold" id="go" '+(sel<0?'disabled':'')+'>Poser la carte choisie</button>'+(s.omerta?'<button class="ghost" id="om">'+P('power.veto.button')+'</button><div class="note">'+X('Aucune ne te plaît ? Si le {@leader} accepte, les deux cartes disparaissent et ça compte comme un refus.')+'</div>':'')+'</div>';break;
+ case 'omertaAnswer':h=head(leaderBadge())+'<div class="kicker">'+X('Le {@second} demande')+'</div><h1 class="serif" style="color:var(--accent);font-size:42px">'+P('power.veto.the')+'</h1><div class="note">'+nm(s.nominee)+' ne veut d’aucune des deux cartes et propose d’enterrer l’affaire.<br><b>Si tu acceptes :</b> les deux cartes sont détruites sans être montrées, et ça compte comme un refus.<br><b>Si tu refuses :</b> '+nm(s.nominee)+' doit poser une des deux cartes.</div><div class="bottom"><button class="gold" id="ya">Accepter</button><button class="ghost" id="na">Refuser</button></div>';break;
+ case 'power':{var p=powerText(s.power);h=head(leaderBadge())+'<div class="kicker">Pouvoir</div><h1 class="serif" style="color:var(--accent);font-size:38px">'+p[0]+'</h1><div class="note">'+p[1]+'</div>'+pickList(s.choices)+'<div class="bottom"><button class="gold" id="go" '+(sel<0?'disabled':'')+'>'+(sel<0?'Choisis un joueur':p[2]+' '+nm(sel))+'</button></div>';break}
+ case 'peek':h=head(leaderBadge())+'<div class="kicker">Pouvoir</div><h1 class="serif" style="color:var(--accent);font-size:38px">'+P('power.renseignement')+'</h1><div class="note">'+P('power.renseignement.phone')+'</div><div class="cards">'+s.hand.map(function(c,i){return '<div style="display:flex;flex-direction:column;align-items:center;gap:6px">'+cardHtml(c,i)+'<span class="note">'+(i+1)+(i?'e':'re')+'</span></div>'}).join('')+'</div><div class="note">Mémorise-les. Personne d’autre ne les a vues : tu peux dire la vérité… ou pas.</div><div class="bottom"><button class="gold" id="go">J’ai bien vu, je ferme</button></div>';break;
+ case 'followResult':h=head(leaderBadge())+'<div class="kraft"><div class="type" style="font-size:15px;color:#6B4A20">'+P('power.filature.report')+' · '+nm(s.target).toUpperCase()+'</div><div class="type" style="font-size:16px;line-height:1.5">'+(s.informantSide?P('power.filature.found'):P('power.filature.clean'))+'</div><div style="display:flex;align-items:center;gap:16px">'+cardHtml(s.informantSide?'I':'F',0)+'<div class="serif" style="font-size:28px;line-height:1.1">C’est<br>'+(s.informantSide?P('side.informant'):P('side.family'))+'.</div></div></div><div class="note">Toi seul le sais. Tu peux le dire à la table… ou mentir.</div><div class="bottom"><button class="gold" id="go">Refermer le rapport</button></div>';break;
+ case 'exiled':setApp('<div style="min-height:100vh;min-height:100dvh;margin:-22px -20px -26px;padding:28px 24px;background:'+(ART=='mafia'?'#F2D9A8':'var(--paper)')+';color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center"><div style="align-self:stretch;display:flex;justify-content:space-between;font-size:15px;color:#6B4A20"><span class="serif">'+P('title')+'</span><span>'+esc(s.name)+'</span></div>'+(ART=='mafia'?'<svg width="220" height="220" viewBox="0 0 220 220" style="margin-top:30px"><circle cx="110" cy="120" r="70" fill="#F0A55A"/><rect x="0" y="160" width="220" height="60" fill="#E0B878"/><path d="M34 186V158Q34 140 50 140Q66 140 66 158V186Z" fill="#8E8A84" stroke="#6E6A64" stroke-width="2"/><text x="50" y="166" text-anchor="middle" font-family="Courier New,monospace" font-size="11" fill="#3A3632">RIP</text><path d="M112 186C110 150 114 110 126 78" stroke="#5A3A1E" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M126 78C100 60 70 66 56 86C82 78 104 80 126 78Z" fill="#3E6B3A"/><path d="M126 78C150 54 182 58 196 78C172 72 150 74 126 78Z" fill="#4F7F48"/><path d="M126 78C120 48 136 30 160 32C144 44 134 60 126 78Z" fill="#3E6B3A"/><path d="M126 78C150 84 166 104 166 124C152 104 140 92 126 78Z" fill="#4F7F48"/></svg>':IMGS.indexOf('exile')>=0?'<div style="width:100%;height:220px;margin-top:20px;border-radius:12px;background:url(/f/img/exile) center/cover"></div>':'')+'<div class="serif" style="font-size:40px;line-height:1.1">'+P('exile.phone')+'</div><div style="font-size:17px;line-height:1.5;max-width:300px">'+P('exile.phone.sub')+'</div><div style="margin-top:auto;border-top:2px dashed #A8854A;padding-top:14px;font-size:15px;line-height:1.45">Tu ne votes plus et tu ne parles plus.<br>Garde ton rôle secret jusqu’à la fin.</div></div>');return;
+ case 'over':if(!OV)OV=Date.now();if(Date.now()-OV<6000){setApp(head()+'<div class="spin" style="margin-top:120px"></div><h1 class="serif" style="text-align:center">Regarde la télé…</h1><div class="note" style="text-align:center">Le verdict tombe dans quelques secondes.</div>');setTimeout(render,600);return}
+ {var inf=s.outcome=='INFORMANT_CARDS'||s.outcome=='CHIEF_ELECTED';var mine=s.role=='FAMILY'?!inf:inf;
+  h=head()+'<div class="kicker">Fin de partie</div><h1 class="serif" style="color:var(--accent);font-size:40px">'+(inf?P('end.informant'):P('end.family'))+'</h1><div class="note"><b>'+(mine?'Ton camp a gagné.':'Ton camp a perdu.')+'</b> Regarde la télé pour les rôles de chacun.</div><div class="list">'+s.roles.map(function(r,i){return '<div class="place serif">'+nm(i)+'<small>'+ROLE[r].toUpperCase()+'</small></div>'}).join('')+'</div>';break}
+ default:h=head()+'<div class="note">Regarde la télé.</div>'}
+ setApp(h);bindPeek();bindPick();bindScreen()}
+
+function roleBadge(){return S.consigliere==S.seat?leaderBadge():S.nominee==S.seat?secondBadge():''}
+function board(){return '<div class="note" style="margin-top:auto;text-align:center">'+P('board.family')+' '+S.family+' / 5 · '+P('board.informant')+' '+S.informant+' / 6 · Refus '+S.refusals+' / 3</div>'}
+function roleFace(){var r=S.role,inf=r!='FAMILY';
+ if(!inf)return '<button class="face FAMILY" id="fl"><span class="kicker" style="color:#6B5636">Ton rôle</span><span class="serif" style="font-size:54px;line-height:1">'+ROLE.FAMILY+'</span><span style="font-size:17px;line-height:1.45">'+P('role.family.goal')+'</span></button>';
+ var goal=r=='CHIEF'?P('role.chief.goal'):P('role.informant.goal');
+ return '<button class="face INF" id="fl">'+(ART=='mafia'?'<span class="stamp">CONFIDENTIEL</span>':'')+'<span class="kicker" style="color:#6B4A20">Ton rôle</span><span class="serif" style="font-size:'+(r=='CHIEF'?40:56)+'px;line-height:1">'+ROLE[r]+'</span><span style="font-size:17px;line-height:1.45">'+goal+'</span><span style="border-top:2px solid #A8854A;padding-top:12px;font-size:15px">'+allyText()+'</span></button>'}
+function fmt(n){return Math.floor(n/60)+':'+('0'+n%60).slice(-2)}
+function bindScreen(){var s=S;
+ if(s.screen=='card'){var f=$('fl');if(f)f.onclick=function(){flip=!flip;render()};var o=$('ok');if(o)o.onclick=function(){flip=false;act('seen')}}
+ if($('go'))$('go').onclick=function(){
+  if(s.screen=='nominate'||s.screen=='power'){if(sel>=0)act(s.screen=='power'&&s.power=='FILATURE'?'follow':'choose',sel)}
+  else if(s.screen=='confirm'){if(sel==s.target)act('confirm');else act('choose',sel)}
+  else if(s.screen=='discard'){if(sel>=0)act('discard',sel)}
+  else if(s.screen=='enact'){if(sel>=0)act('enact',sel)}
+  else if(s.screen=='peek')act('peekDone');
+  else if(s.screen=='followResult')act('closeResult')};
+ [].forEach.call(document.querySelectorAll('.card[data-c]'),function(b){if(s.screen=='discard'||s.screen=='enact')b.onclick=function(){var i=+b.dataset.c;sel=sel==i?-1:i;render()}});
+ if($('y'))$('y').onclick=function(){act('vote',1)};if($('n'))$('n').onclick=function(){act('vote',0)};
+ if($('om'))$('om').onclick=function(){act('omerta')};
+ if($('ya'))$('ya').onclick=function(){act('omertaAnswer',1)};if($('na'))$('na').onclick=function(){act('omertaAnswer',0)};
+}
+</script>
+</body>
+</html>

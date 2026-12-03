@@ -18,6 +18,7 @@ import app.pochette.tv.spotify.SpotifyClient;
 import app.pochette.tv.theme.ThemePreview;
 import app.pochette.tv.theme.Themes;
 import app.pochette.tv.ui.GuideView;
+import app.pochette.tv.ui.WifiBigView;
 import app.pochette.tv.ui.InfoView;
 import app.pochette.tv.ui.MenuOverlay;
 import app.pochette.tv.ui.NowPlayingView;
@@ -60,6 +61,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         view.setVinylStyle(prefs.vinylStyle());
         view.setNoLyricsStyle(prefs.noLyricsStyle());
         view.setClockEnabled(prefs.showClock());
+        view.setWifi(prefs.wifiShow(), prefs.wifiPayload(), prefs.wifiSsid());
         view.setBurnIn(prefs.burnIn());
         menu = new MenuOverlay(this, this);
         menu.setTransparency(prefs.menuTransparency());
@@ -103,16 +105,31 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         partyView = new PartyView(this);
         partyView.setHost(new PartyView.Host() { @Override public void partyClosed() { backEaten = true; } });
         root.addView(partyView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        consiglieriView = new app.pochette.tv.party.ConsiglieriView(this);
+        consiglieriView.setHost(new app.pochette.tv.party.ConsiglieriView.Host() {
+            @Override public void consiglieriClosed() { backEaten = true; }
+            @Override public void consiglieriDealt() { games.consiglieriMusic(); }
+            @Override public void consiglieriSound(String url, Runnable fallback) {
+                final Runnable onTv = fallback;
+                if (poller != null) poller.clip(url, new Runnable() { @Override public void run() { new Thread(onTv, "consiglieri-beep").start(); } }, prefs.gameRooms());
+                else new Thread(fallback, "consiglieri-beep").start();
+            }
+        });
+        root.addView(consiglieriView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         infoView = new InfoView(this);
         root.addView(infoView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        wifiBig = new WifiBigView(this);
         guideView = new GuideView(this);
         guideView.setHost(new GuideView.Host() {
             @Override public void guideClosed() { backEaten = true; guideClosedAt = android.os.SystemClock.uptimeMillis(); menu.invalidate(); view.invalidate(); }
         });
         root.addView(guideView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        root.addView(wifiBig, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         amb = new AmbianceMenu(this);
         fav = new FavMenu(this);
         games = new GamesMenu(this, gameView, partyView, shareView);
+        games.setConsiglieri(consiglieriView);
+        games.setGuide(guideView);
         roomsMenu = new RoomsMenu(this);
         settings = new SettingsMenu(this, spotifyView, shareView, guideView);
         view.setShortcuts(amb.list());
@@ -140,6 +157,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         poller = new Poller(prefs, 1000, this);
         poller.start();
         games.keepQueue();
+        if (consiglieriView != null) consiglieriView.wake();   // back from HOME: the phones find the table again
         weatherRefresh(false);
     }
 
@@ -233,6 +251,10 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         if (spotifyView != null && spotifyView.active()) spotifyView.close(false);
         if (infoView != null && infoView.active()) infoView.close();
         if (partyView != null && partyView.active()) partyView.close();
+        if (consiglieriView != null && consiglieriView.active()) {
+            consiglieriView.pause();                           // saved, port freed; the game stays on screen
+            prefs.setGameInt("cport", consiglieriView.port());
+        }
         settings.shutdown();
         if (poller != null) poller.stop();
         poller = null;
@@ -326,8 +348,21 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     }
 
     @Override public boolean onKeyDown(int code, KeyEvent e) {
+        if (consiglieriView != null && consiglieriView.active()) {      // the game owns the remote, even over a dimmed screen
+            view.touch();
+            if (e.getRepeatCount() == 0) { consiglieriView.handleKey(code); if (code == KeyEvent.KEYCODE_BACK) backEaten = true; }
+            return true;
+        }
         if (view.isSleeping() || view.isCalm()) { view.touch(); menu.invalidate(); return true; }   // the first key only wakes the screen or leaves the calm ambiance view
         view.touch();
+        if (wifiBig != null && wifiBig.active()) {                    // the big Wi-Fi QR code: OK or Back hides it
+            if (e.getRepeatCount() == 0 && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER || code == KeyEvent.KEYCODE_BACK)) {
+                wifiBig.close();
+                if (code == KeyEvent.KEYCODE_BACK) backEaten = true;
+                wifiClosedAt = android.os.SystemClock.uptimeMillis();
+            }
+            return true;
+        }
         if (guideView != null && guideView.active()) {
             if (e.getRepeatCount() == 0) guideView.handleKey(code);
             return true;
@@ -435,6 +470,8 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     }
 
     @Override public boolean onKeyUp(int code, KeyEvent e) {
+        if (consiglieriView != null && consiglieriView.active()) return true;
+        if (wifiBig != null && (wifiBig.active() || android.os.SystemClock.uptimeMillis() - wifiClosedAt < 500)) return true;
         if (infoView != null && infoView.active()) return true;
         if (spotifyView != null && spotifyView.active()) return true;
         if (games.gameActive()) return true;
@@ -484,8 +521,11 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
 
     private VideoBg videoBg;
     private PartyView partyView;
+    private app.pochette.tv.party.ConsiglieriView consiglieriView;
     private ShareView shareView;
     private GuideView guideView;
+    private WifiBigView wifiBig;
+    private long wifiClosedAt;
     private long guideClosedAt;
     private AmbianceMenu amb;
     private FavMenu fav;
@@ -508,6 +548,11 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     @Override public String gameTitle() { return games.title(); }
     @Override public List<MenuOverlay.Card> gameCards() { return games.cards(); }
     @Override public void gamePick(int index) { games.pick(index); }
+    @Override public String gameGridTitle() { return games.gridTitle(); }
+    @Override public String gameGridSub() { return games.gridSub(); }
+    @Override public String[] wifiInMenu() { return prefs.wifiShow() == 1 && prefs.wifiPayload().length() > 0 ? new String[]{prefs.wifiPayload(), prefs.wifiSsid()} : null; }
+    @Override public void showWifi() { wifiBig.open(prefs.wifiPayload(), prefs.wifiSsid()); }
+    @Override public android.graphics.Typeface gameFont(int which) { return consiglieriView == null ? null : which == 0 ? consiglieriView.serif() : consiglieriView.lutinsTitle(); }
 
     @Override public void onOpen(int section) {
         if (section == MenuOverlay.SEC_FAV) fav.open();

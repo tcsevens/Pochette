@@ -1,0 +1,458 @@
+{
+  "format": 1,
+  "id": "lutins",
+  "version": 1,
+  "name": "Lutins & Leprechauns",
+  "author": "Pochette",
+  "audience": "family",
+  "colors": {
+    "bg": "#0E1A2C",
+    "bg2": "#1A2C46",
+    "runner": "#174A2F",
+    "band": "#C8323B",
+    "text": "#FFF6E6",
+    "paper": "#FFF6E6",
+    "kraft": "#B8F0A0",
+    "stamp": "#2E8B57",
+    "metal": "#F2C84B",
+    "accent": "#F2C84B",
+    "muted": "#CFE2F3",
+    "good": "#C8323B",
+    "bad": "#2E8B57",
+    "ink": "#2A1A10",
+    "alert": "#F2A13A"
+  },
+  "fonts": {
+    "title": "lutins_title",
+    "type": "sans"
+  },
+  "texts": {
+    "title": {
+      "fr": "Lutins & Leprechauns",
+      "en": "Elves & Leprechauns",
+      "es": "Duendes y Leprechauns"
+    },
+    "story": {
+      "fr": "Le Père Noël a glissé dans l'escalier de l'atelier. Glissé… ou poussé ? Jaloux que Noël leur vole la vedette, des leprechauns ont quitté le mois de mars et se cachent parmi les lutins pour empêcher Noël.",
+      "en": "Santa slipped on the workshop stairs. Slipped… or pushed? Jealous that Christmas steals their spotlight, leprechauns have left March behind and are hiding among the elves to stop Christmas.",
+      "es": "Papá Noel resbaló en la escalera del taller. ¿Resbaló… o lo empujaron? Celosos de que la Navidad les robe protagonismo, unos leprechauns dejaron marzo y se esconden entre los duendes para impedir la Navidad."
+    },
+    "welcome": {
+      "fr": "Bienvenue à l'atelier !",
+      "en": "Welcome to the workshop!",
+      "es": "¡Bienvenido al taller!"
+    },
+    "role.family": {
+      "fr": "Lutin",
+      "en": "Elf",
+      "es": "Duende"
+    },
+    "role.informant": {
+      "fr": "Leprechaun",
+      "en": "Leprechaun",
+      "es": "Leprechaun"
+    },
+    "role.chief": {
+      "fr": "Grand Leprechaun",
+      "en": "Great Leprechaun",
+      "es": "Gran Leprechaun"
+    },
+    "role.family.goal": {
+      "fr": "Fais partir 5 cadeaux, ou envoie le Grand Leprechaun au pôle Sud. Méfie-toi : un lutin n'est pas toujours un lutin.",
+      "en": "Send 5 presents, or send the Great Leprechaun to the South Pole. Careful: an elf is not always an elf.",
+      "es": "Envía 5 regalos, o manda al Gran Leprechaun al Polo Sur. Cuidado: un duende no siempre es un duende."
+    },
+    "role.informant.goal": {
+      "fr": "Tu te caches parmi les lutins. Fais partir 6 paquets farceurs, ou fais élire le Grand Leprechaun Meneur des rennes après 3 paquets farceurs.",
+      "en": "You are hiding among the elves. Send 6 prank parcels, or get the Great Leprechaun elected Reindeer Driver after 3 prank parcels.",
+      "es": "Te escondes entre los duendes. Envía 6 paquetes bromistas, o haz elegir Guía de los renos al Gran Leprechaun tras 3 paquetes bromistas."
+    },
+    "role.chief.goal": {
+      "fr": "C'est toi qui as poussé le Père Noël. Fais partir 6 paquets farceurs, ou deviens Meneur des rennes après 3 paquets farceurs.",
+      "en": "You are the one who pushed Santa. Send 6 prank parcels, or become Reindeer Driver after 3 prank parcels.",
+      "es": "Tú empujaste a Papá Noel. Envía 6 paquetes bromistas, o conviértete en Guía de los renos tras 3 paquetes bromistas."
+    },
+    "side.family": {
+      "fr": "un Lutin",
+      "en": "an Elf",
+      "es": "un Duende"
+    },
+    "side.informant": {
+      "fr": "un Leprechaun",
+      "en": "a Leprechaun",
+      "es": "un Leprechaun"
+    },
+    "leader": {
+      "fr": "Chef d'atelier",
+      "en": "Workshop Chief",
+      "es": "Jefe de taller"
+    },
+    "leader.a": {
+      "fr": "un Chef d'atelier",
+      "en": "a Workshop Chief",
+      "es": "un Jefe de taller"
+    },
+    "second": {
+      "fr": "Meneur des rennes",
+      "en": "Reindeer Driver",
+      "es": "Guía de los renos"
+    },
+    "second.a": {
+      "fr": "un Meneur des rennes",
+      "en": "a Reindeer Driver",
+      "es": "un Guía de los renos"
+    },
+    "role.chief.the": {
+      "fr": "le Grand Leprechaun",
+      "en": "the Great Leprechaun",
+      "es": "el Gran Leprechaun"
+    },
+    "decisive.warning": {
+      "fr": "3 paquets farceurs sont partis : si {t} est le Grand Leprechaun, Noël sera tout vert.",
+      "en": "3 prank parcels have gone out: if {t} is the Great Leprechaun, Christmas will be all green.",
+      "es": "Han salido 3 paquetes bromistas: si {t} es el Gran Leprechaun, la Navidad será verde."
+    },
+    "card.family": {
+      "fr": "Cadeau",
+      "en": "Present",
+      "es": "Regalo"
+    },
+    "card.informant": {
+      "fr": "Paquet farceur",
+      "en": "Prank parcel",
+      "es": "Paquete bromista"
+    },
+    "card.family.motto": {
+      "fr": "Fait avec amour",
+      "en": "Made with love",
+      "es": "Hecho con cariño"
+    },
+    "card.informant.motto": {
+      "fr": "Surprise !",
+      "en": "Surprise!",
+      "es": "¡Sorpresa!"
+    },
+    "lobby.card": {
+      "fr": "Réservé",
+      "en": "Reserved",
+      "es": "Reservado"
+    },
+    "card.back": {
+      "fr": "NE PAS OUVRIR",
+      "en": "DO NOT OPEN",
+      "es": "NO ABRIR"
+    },
+    "card.back.letter": {
+      "fr": "★",
+      "en": "★",
+      "es": "★"
+    },
+    "board.family": {
+      "fr": "Les lutins",
+      "en": "The elves",
+      "es": "Los duendes"
+    },
+    "board.informant": {
+      "fr": "Les leprechauns",
+      "en": "The leprechauns",
+      "es": "Los leprechauns"
+    },
+    "board.family.win": {
+      "fr": "Le traîneau décolle !",
+      "en": "The sleigh takes off!",
+      "es": "¡Despega el trineo!"
+    },
+    "board.informant.win": {
+      "fr": "Noël tout vert !",
+      "en": "A green Christmas!",
+      "es": "¡Navidad verde!"
+    },
+    "board.danger": {
+      "fr": "Grand Leprechaun Meneur des rennes = Noël tout vert",
+      "en": "Great Leprechaun as Reindeer Driver = a green Christmas",
+      "es": "Gran Leprechaun Guía de los renos = Navidad verde"
+    },
+    "ritual.close.sub": {
+      "fr": "Au bip, les leprechauns les ouvriront.",
+      "en": "At the beep, the leprechauns will open them.",
+      "es": "Al pitido, los leprechauns los abrirán."
+    },
+    "ritual.look": {
+      "fr": "Leprechauns, regardez-vous",
+      "en": "Leprechauns, look at each other",
+      "es": "Leprechauns, miraos"
+    },
+    "ritual.shut": {
+      "fr": "Leprechauns, fermez les yeux",
+      "en": "Leprechauns, close your eyes",
+      "es": "Leprechauns, cerrad los ojos"
+    },
+    "ritual.explain": {
+      "fr": "Au premier bip, les leprechauns et le Grand Leprechaun ouvrent les yeux et se reconnaissent. Quand la veilleuse s'éteint, ils referment les yeux. Aux 3 bips, tout le monde rouvre les yeux.",
+      "en": "At the first beep, the leprechauns and the Great Leprechaun open their eyes and recognise each other. When the night light goes out, they close their eyes again. At the 3 beeps, everyone opens their eyes.",
+      "es": "Al primer pitido, los leprechauns y el Gran Leprechaun abren los ojos y se reconocen. Cuando la lamparita se apaga, vuelven a cerrar los ojos. A los 3 pitidos, todos abren los ojos."
+    },
+    "ritual.explain.blind": {
+      "fr": "Au premier bip, les leprechauns ouvrent les yeux et se reconnaissent. Le Grand Leprechaun garde les yeux fermés et lève le pouce : ses complices le connaissent, lui ne les connaît pas. Quand la veilleuse s'éteint, ils referment les yeux. Aux 3 bips, tout le monde rouvre les yeux.",
+      "en": "At the first beep, the leprechauns open their eyes and recognise each other. The Great Leprechaun keeps his eyes closed and raises a thumb: his accomplices know him, he doesn't know them. When the night light goes out, they close their eyes again. At the 3 beeps, everyone opens their eyes.",
+      "es": "Al primer pitido, los leprechauns abren los ojos y se reconocen. El Gran Leprechaun mantiene los ojos cerrados y levanta el pulgar: sus cómplices lo conocen, él no los conoce. Cuando la lamparita se apaga, cierran los ojos. A los 3 pitidos, todos abren los ojos."
+    },
+    "ritual.blind.hint": {
+      "fr": "Grand Leprechaun : yeux fermés, pouce levé",
+      "en": "Great Leprechaun: eyes closed, thumb up",
+      "es": "Gran Leprechaun: ojos cerrados, pulgar arriba"
+    },
+    "power.filature": {
+      "fr": "Espionnage",
+      "en": "Spying",
+      "es": "Espionaje"
+    },
+    "power.filature.board": {
+      "fr": "voir le camp d'un joueur",
+      "en": "see a player's side",
+      "es": "ver el bando de un jugador"
+    },
+    "power.filature.phone": {
+      "fr": "Choisis un joueur à espionner par le trou de la serrure. Tu verras en secret s'il est un Lutin ou un Leprechaun.",
+      "en": "Choose a player to spy on through the keyhole. You will secretly see whether they are an Elf or a Leprechaun.",
+      "es": "Elige a quién espiar por el ojo de la cerradura. Verás en secreto si es un Duende o un Leprechaun."
+    },
+    "power.filature.button": {
+      "fr": "Espionner",
+      "en": "Spy",
+      "es": "Espiar"
+    },
+    "power.filature.tv": {
+      "fr": "Espionnage : {c} regarde par le trou de la serrure",
+      "en": "Spying: {c} peeks through the keyhole",
+      "es": "Espionaje: {c} mira por el ojo de la cerradura"
+    },
+    "power.filature.report": {
+      "fr": "PAR LE TROU DE LA SERRURE",
+      "en": "THROUGH THE KEYHOLE",
+      "es": "POR EL OJO DE LA CERRADURA"
+    },
+    "power.filature.found": {
+      "fr": "Il compte des pièces d'or en sifflotant une gigue irlandaise.",
+      "en": "Counting gold coins while whistling an Irish jig.",
+      "es": "Cuenta monedas de oro silbando una giga irlandesa."
+    },
+    "power.filature.clean": {
+      "fr": "Il emballe des cadeaux en chantant faux. Rien de louche.",
+      "en": "Wrapping presents and singing off-key. Nothing fishy.",
+      "es": "Envuelve regalos cantando desafinado. Nada raro."
+    },
+    "power.renseignement": {
+      "fr": "Liste au Père Noël",
+      "en": "Santa's list",
+      "es": "Lista de Papá Noel"
+    },
+    "power.renseignement.board": {
+      "fr": "voir les 3 prochaines cartes",
+      "en": "see the next 3 cards",
+      "es": "ver las 3 próximas cartas"
+    },
+    "power.renseignement.phone": {
+      "fr": "Tu as jeté un œil à la liste du Père Noël : voici les 3 prochaines cartes de la pioche, dans l'ordre.",
+      "en": "You peeked at Santa's list: here are the next 3 cards of the draw pile, in order.",
+      "es": "Has echado un vistazo a la lista de Papá Noel: estas son las 3 próximas cartas del mazo, en orden."
+    },
+    "power.renseignement.tv": {
+      "fr": "Liste au Père Noël : {c} regarde les 3 prochaines cartes",
+      "en": "Santa's list: {c} looks at the next 3 cards",
+      "es": "Lista: {c} mira las 3 próximas cartas"
+    },
+    "power.succession": {
+      "fr": "Promotion",
+      "en": "Promotion",
+      "es": "Ascenso"
+    },
+    "power.succession.board": {
+      "fr": "choisir le Chef d'atelier",
+      "en": "choose the Workshop Chief",
+      "es": "elegir al Jefe de taller"
+    },
+    "power.succession.phone": {
+      "fr": "Désigne le prochain Chef d'atelier. Ensuite, le tour de l'atelier reprend après toi.",
+      "en": "Name the next Workshop Chief. Then the workshop's turn order resumes after you.",
+      "es": "Nombra al próximo Jefe de taller. Después, el turno del taller sigue a partir de ti."
+    },
+    "power.succession.button": {
+      "fr": "Promouvoir",
+      "en": "Promote",
+      "es": "Ascender"
+    },
+    "power.succession.tv": {
+      "fr": "Promotion : {c} choisit le prochain Chef d'atelier",
+      "en": "Promotion: {c} chooses the next Workshop Chief",
+      "es": "Ascenso: {c} elige al próximo Jefe de taller"
+    },
+    "power.succession.intent": {
+      "fr": "{c} envisage de promouvoir {t} Chef d'atelier",
+      "en": "{c} is thinking of promoting {t} to Workshop Chief",
+      "es": "{c} piensa ascender a {t} a Jefe de taller"
+    },
+    "power.execution": {
+      "fr": "Pôle Sud",
+      "en": "South Pole",
+      "es": "Polo Sur"
+    },
+    "power.execution.board": {
+      "fr": "éliminer un joueur",
+      "en": "eliminate a player",
+      "es": "eliminar a un jugador"
+    },
+    "power.execution.phone": {
+      "fr": "Choisis qui part au pôle Sud. Il ne votera plus, ne parlera plus et ne pourra plus être élu.",
+      "en": "Choose who goes to the South Pole. They will no longer vote, speak or be elected.",
+      "es": "Elige quién se va al Polo Sur. Ya no votará, no hablará ni podrá ser elegido."
+    },
+    "power.execution.button": {
+      "fr": "Envoyer au pôle Sud :",
+      "en": "Send to the South Pole:",
+      "es": "Mandar al Polo Sur:"
+    },
+    "power.execution.tv": {
+      "fr": "Pôle Sud : {c} choisit qui part garder les pingouins",
+      "en": "South Pole: {c} chooses who goes to mind the penguins",
+      "es": "Polo Sur: {c} elige quién va a cuidar pingüinos"
+    },
+    "power.execution.intent": {
+      "fr": "{c} envisage d'envoyer {t} au pôle Sud",
+      "en": "{c} is thinking of sending {t} to the South Pole",
+      "es": "{c} piensa mandar a {t} al Polo Sur"
+    },
+    "power.veto": {
+      "fr": "Retour à l'envoyeur",
+      "en": "Return to sender",
+      "es": "Devolución"
+    },
+    "power.veto.the": {
+      "fr": "Le retour à l'envoyeur",
+      "en": "The return to sender",
+      "es": "La devolución"
+    },
+    "power.veto.button": {
+      "fr": "Retour à l'envoyeur",
+      "en": "Return to sender",
+      "es": "Devolver al remitente"
+    },
+    "power.veto.ask": {
+      "fr": "{p} demande le retour à l'envoyeur",
+      "en": "{p} asks for a return to sender",
+      "es": "{p} pide devolver al remitente"
+    },
+    "power.veto.explain": {
+      "fr": "Si {c} accepte, les deux cartes repartent à l'envoyeur et les rennes s'impatientent un peu plus. Les autres peuvent donner leur avis ; {c} et {p} restent muets.",
+      "en": "If {c} agrees, both cards go back to the sender and the reindeer grow a little more impatient. The others may give their opinion; {c} and {p} stay silent.",
+      "es": "Si {c} acepta, las dos cartas vuelven al remitente y los renos se impacientan un poco más. Los demás pueden opinar; {c} y {p} se callan."
+    },
+    "exile.title": {
+      "fr": "{n} part au pôle Sud",
+      "en": "{n} goes to the South Pole",
+      "es": "{n} se va al Polo Sur"
+    },
+    "exile.again": {
+      "fr": "{n} a rejoint {others} au pôle Sud",
+      "en": "{n} joined {others} at the South Pole",
+      "es": "{n} se unió a {others} en el Polo Sur"
+    },
+    "exile.sub": {
+      "fr": "{n} garde les pingouins, paraît-il.",
+      "en": "{n} is minding the penguins, they say.",
+      "es": "{n} cuida pingüinos, dicen."
+    },
+    "exile.again.sub": {
+      "fr": "Ils gardent les pingouins ensemble, paraît-il.",
+      "en": "They are minding the penguins together, they say.",
+      "es": "Cuidan pingüinos juntos, dicen."
+    },
+    "exile.gone": {
+      "fr": "au pôle Sud",
+      "en": "South Pole",
+      "es": "en el Polo Sur"
+    },
+    "exile.phone": {
+      "fr": "Tu pars au pôle Sud.",
+      "en": "You go to the South Pole.",
+      "es": "Te vas al Polo Sur."
+    },
+    "exile.phone.sub": {
+      "fr": "Tu gardes les pingouins, paraît-il.",
+      "en": "You are minding the penguins, they say.",
+      "es": "Cuidas pingüinos, dicen."
+    },
+    "end.family": {
+      "fr": "Noël est sauvé !",
+      "en": "Christmas is saved!",
+      "es": "¡La Navidad está salvada!"
+    },
+    "end.informant": {
+      "fr": "Cette année, Noël sera tout vert !",
+      "en": "This year, Christmas will be all green!",
+      "es": "¡Este año, la Navidad será verde!"
+    },
+    "end.family.cards": {
+      "fr": "5 cadeaux sont partis : le traîneau décolle.",
+      "en": "5 presents went out: the sleigh takes off.",
+      "es": "Salieron 5 regalos: el trineo despega."
+    },
+    "end.chief.executed": {
+      "fr": "C'était lui qui avait poussé le Père Noël !",
+      "en": "He was the one who pushed Santa!",
+      "es": "¡Él fue quien empujó a Papá Noel!"
+    },
+    "end.informant.cards": {
+      "fr": "6 paquets farceurs sont partis.",
+      "en": "6 prank parcels went out.",
+      "es": "Salieron 6 paquetes bromistas."
+    },
+    "end.chief.elected": {
+      "fr": "Le Grand Leprechaun mène les rennes !",
+      "en": "The Great Leprechaun drives the reindeer!",
+      "es": "¡El Gran Leprechaun guía los renos!"
+    }
+  },
+  "questions": [
+    {
+      "fr": "{c}, pourquoi {p} ?",
+      "en": "{c}, why {p}?",
+      "es": "{c}, ¿por qué {p}?"
+    },
+    {
+      "fr": "{p}, qui a l'air de compter des pièces d'or ?",
+      "en": "{p}, who looks like they're counting gold coins?",
+      "es": "{p}, ¿quién parece estar contando monedas de oro?"
+    },
+    {
+      "fr": "Qui a voté contre au dernier tour, et pourquoi ?",
+      "en": "Who voted against last round, and why?",
+      "es": "¿Quién votó en contra la última vez, y por qué?"
+    },
+    {
+      "fr": "Quelqu'un a-t-il menti sur ses paquets ?",
+      "en": "Did someone lie about their parcels?",
+      "es": "¿Alguien mintió sobre sus paquetes?"
+    },
+    {
+      "fr": "{p}, qu'aurais-tu fait à la place de {c} ?",
+      "en": "{p}, what would you have done in {c}'s place?",
+      "es": "{p}, ¿qué habrías hecho en el lugar de {c}?"
+    },
+    {
+      "fr": "Qui n'a encore rien dit ce soir ?",
+      "en": "Who hasn't said anything tonight?",
+      "es": "¿Quién no ha dicho nada esta noche?"
+    },
+    {
+      "fr": "Qui était dans l'escalier quand le Père Noël a glissé ?",
+      "en": "Who was on the stairs when Santa slipped?",
+      "es": "¿Quién estaba en la escalera cuando resbaló Papá Noel?"
+    },
+    {
+      "fr": "Qui a un faible pour le vert ?",
+      "en": "Who has a soft spot for green?",
+      "es": "¿Quién tiene debilidad por el verde?"
+    }
+  ]
+}

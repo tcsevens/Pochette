@@ -199,6 +199,40 @@ public final class Poller {
         });
     }
 
+    /**
+     * Plays a short sound file (http URL on the local network) on each room of the playing group, over the music:
+     * the speaker lowers the music during the clip. {@code fallback} runs on a worker thread when it cannot.
+     */
+    public void clip(final String url, final Runnable fallback) { clip(url, fallback, null); }
+
+    /** Same, on the rooms given (UUIDs) instead of the playing group; null or empty = the playing group. No grouping needed. */
+    public void clip(final String url, final Runnable fallback, List<String> roomUuids) {
+        final String ip = currentIp;
+        List<SonosClient.Room> chosen = new ArrayList<SonosClient.Room>();
+        SonosClient.Topology t = topo;
+        if (roomUuids != null && t != null) for (String u : roomUuids) { SonosClient.Room r = t.byUuid.get(u); if (r != null) chosen.add(r); }
+        final List<SonosClient.Room> rooms = chosen.isEmpty() ? groupRooms() : chosen;
+        cmd.execute(new Runnable() {
+            @Override public void run() {
+                try {
+                    if (ip == null || rooms.isEmpty()) throw new Exception("no speaker");
+                    String hh = SonosWs.household(ip);
+                    for (SonosClient.Room r : rooms) {
+                        org.json.JSONObject b = new org.json.JSONObject();
+                        b.put("name", "Pochette");
+                        b.put("appId", "app.pochette.tv");
+                        b.put("streamUrl", url);
+                        b.put("priority", "HIGH");
+                        SonosWs.call(r.ip, "audioClip:1", "loadAudioClip", hh, null, r.uuid, b);
+                    }
+                } catch (Exception e) {
+                    app.pochette.tv.core.Journal.w("Consiglieri", "clip: " + e.getMessage());
+                    if (fallback != null) fallback.run();
+                }
+            }
+        });
+    }
+
     public void toggleMute() {
         final String ip = currentIp;
         if (ip == null) return;

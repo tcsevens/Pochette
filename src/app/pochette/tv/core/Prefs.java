@@ -18,6 +18,12 @@ public final class Prefs {
     public String wifiSsid() { return p.getString("wifi_ssid", ""); }
     public String wifiPass() { return p.getString("wifi_pass", ""); }
     public void wifi(String ssid, String pass) { p.edit().putString("wifi_ssid", ssid).putString("wifi_pass", pass).apply(); }
+    /** Where the guest Wi-Fi QR code stays on screen: 0 nowhere, 1 in the menu, 2 bottom-left corner, 3 bottom-right corner. */
+    public int wifiShow() { int v = p.getInt("wifi_show", 0); return v > 3 ? 0 : v; }   // 0 hidden, 1 menu button, 2 bottom left, 3 bottom right
+    public void wifiShow(int v) { p.edit().putInt("wifi_show", v).apply(); }
+    /** QR payload of the guest Wi-Fi when it is set up, else "". */
+    public String wifiPayload() { return wifiSsid().length() > 0 ? WifiQr.payload(wifiSsid(), wifiPass()) : ""; }
+
     public boolean wifiOffer() { return p.getBoolean("wifi_offer", true); }
     public void wifiOffer(boolean v) { p.edit().putBoolean("wifi_offer", v).apply(); }
     /** The QR payload to join the guest network, or "" when none is set up or offering is off. */
@@ -171,6 +177,32 @@ public final class Prefs {
     public void setGameInt(String k, int v) { p.edit().putInt("g_" + k, v).apply(); }
     public String gameFav() { return p.getString("g_fav", ""); }
     public void gameFav(String v) { p.edit().putString("g_fav", v).apply(); }
+    /** Ambiance favourite of « Les Consiglieri » ("" = no music). One per pack, Mafia only for now. */
+    public String consiglieriFav() { return p.getString("g_cfav", ""); }
+    public void consiglieriFav(String v) { p.edit().putString("g_cfav", v).apply(); }
+
+    /** Playlist of one game ("m0".."m2" music games, "t_ID" a theme of The Infiltrators); "" = none chosen. */
+    public String fav(String game) {
+        if (p.contains("g_fav_" + game)) return p.getString("g_fav_" + game, "");
+        return game.equals("t_mafia") ? consiglieriFav() : "";      // the Mafia had its own before; the others start empty
+    }
+    /** Order of the theme tiles of The Infiltrators: theme ids, comma separated. */
+    public String themeOrder() { return p.getString("g_torder", ""); }
+    public void themeOrder(String v) { p.edit().putString("g_torder", v).apply(); }
+
+    public void fav(String game, String v) { p.edit().putString("g_fav_" + game, v).apply(); }
+
+    /** Rooms where the games play (music and beeps), room UUIDs; empty = the rooms already playing. Shared by every game. */
+    public java.util.List<String> gameRooms() {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        for (String u : p.getString("g_rooms", "").split(",")) if (u.length() > 0) out.add(u);
+        return out;
+    }
+    public void gameRooms(java.util.List<String> v) {
+        StringBuilder b = new StringBuilder();
+        for (String u : v) { if (b.length() > 0) b.append(','); b.append(u); }
+        p.edit().putString("g_rooms", b.toString()).apply();
+    }
 
     /** 0 = follow the system, 1 = French, 2 = English, 3 = Spanish. */
     public int lang() { return p.getInt("lang", 0); }

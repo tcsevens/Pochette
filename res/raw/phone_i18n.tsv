@@ -1,0 +1,92 @@
+# The Infiltrators phone page (consiglieri_phone.html): French fragment<TAB>English<TAB>Spanish.
+# Applied at runtime by WebI18n, longest fragment first. Theme words come from the theme itself ({@leader}...).
+<html lang="fr">	<html lang="en">	<html lang="es">
+<title>Les Consiglieri</title>	<title>The Infiltrators</title>	<title>Los Infiltrados</title>
+Revoir mon rôle (maintenir appuyé)	See my role again (press and hold)	Ver mi rol (mantén pulsado)
+Tes complices te connaissent. Toi, tu ne les connais pas.	Your accomplices know you. You don’t know them.	Tus cómplices te conocen. Tú no los conoces.
+Tes complices : ceux que tu as vus pendant le rituel.	Your accomplices: the ones you saw during the ritual.	Tus cómplices: los que viste durante el ritual.
+>Ton rôle<	>Your role<	>Tu rol<
+Écris ton prénom sur ton carton de place. Il s’affichera à la télé.	Write your name on your place card. It will show on the TV.	Escribe tu nombre en tu tarjeta. Aparecerá en la tele.
+>Ton prénom<	>Your name<	>Tu nombre<
+>S’asseoir à la table<	>Take a seat<	>Sentarse a la mesa<
+Ce prénom est déjà pris, ou la table est pleine.	That name is taken, or the table is full.	Ese nombre ya está cogido, o la mesa está llena.
+>Partie en cours<	>Game in progress<	>Partida en curso<
+>Qui es-tu ?<	>Who are you?<	>¿Quién eres?<
+Choisis ta place. La télé demandera à la table de confirmer.	Pick your seat. The TV will ask the table to confirm.	Elige tu sitio. La tele pedirá a la mesa que lo confirme.
+'CONNECTÉ':'DÉCONNECTÉ'	'CONNECTED':'DISCONNECTED'	'CONECTADO':'DESCONECTADO'
+'Choisis ton nom':'Je suis '	'Choose your name':'I am '	'Elige tu nombre':'Soy '
+>Regarde la télé</h1>	>Watch the TV</h1>	>Mira la tele</h1>
+La table doit confirmer que tu es bien <b>	The table must confirm that you really are <b>	La mesa debe confirmar que de verdad eres <b>
+</b>. Dès que c’est fait, tu retrouves ta carte et la partie.	</b>. Once done, you get your card and the game back.	</b>. En cuanto lo haga, recuperas tu carta y la partida.
+Ce n’est pas moi, revenir	That’s not me, go back	No soy yo, volver
+>La table revient…<	>The table is coming back…<	>La mesa vuelve…<
+La télé ne répond plus. Ne ferme pas cette page : on se reconnecte tout seul.	The TV isn’t answering. Don’t close this page: it will reconnect by itself.	La tele no responde. No cierres esta página: se reconecta sola.
+X('Le {@leader} choisit {@second.a}.')	X('The {@leader} is choosing {@second.a}.')	X('El {@leader} elige {@second.a}.')
+'Rien n’est encore décidé : la table a la parole.'	'Nothing is decided yet: the table has the floor.'	'Aún no hay nada decidido: la mesa tiene la palabra.'
+X('Le {@leader} et le {@second} décident en silence.')	X('The {@leader} and the {@second} decide in silence.')	X('El {@leader} y el {@second} deciden en silencio.')
+{p:X('Le {@second}')})+'. Donne ton avis à la table.'	{p:X('The {@second}')})+'. Tell the table what you think.'	{p:X('El {@second}')})+'. Da tu opinión a la mesa.'
+X('Le {@leader} utilise un pouvoir.')	X('The {@leader} is using a power.')	X('El {@leader} usa un poder.')
+'Les votes s’affichent à la télé.'	'The votes are on the TV.'	'Los votos aparecen en la tele.'
+'Une carte vient d’être posée. Regarde la télé.'	'A card has just been played. Watch the TV.'	'Se acaba de poner una carta. Mira la tele.'
+'Un joueur reprend sa place. Regarde la télé.'	'A player is taking their seat back. Watch the TV.'	'Un jugador recupera su sitio. Mira la tele.'
+'Regarde la télé.'	'Watch the TV.'	'Mira la tele.'
+>Regarde la télé.<	>Watch the TV.<	>Mira la tele.<
+X('TU ES {@leader}')	X('YOU ARE THE {@leader}')	X('ERES EL {@leader}')
+X('TU ES {@second}')	X('YOU ARE THE {@second}')	X('ERES EL {@second}')
+>Tu es à table.<	>You’re at the table.<	>Estás en la mesa.<
+' joueurs assis. La partie démarre depuis la télé'+(s.canStart?'.':', à partir de 5 joueurs.')	' players seated. The game starts from the TV'+(s.canStart?'.':', from 5 players.')	' jugadores sentados. La partida empieza desde la tele'+(s.canStart?'.':', a partir de 5 jugadores.')
+Ta carte est sur la table. Assure-toi que personne ne regarde ton écran.	Your card is on the table. Make sure nobody is looking at your screen.	Tu carta está en la mesa. Asegúrate de que nadie mira tu pantalla.
+TOUCHE POUR RETOURNER	TAP TO TURN OVER	TOCA PARA DAR LA VUELTA
+J’ai vu, je cache ma carte	Seen it, hide my card	Ya la vi, ocultar mi carta
+>Carte vue.<	>Card seen.<	>Carta vista.<
+On attend que tout le monde ait regardé sa carte ('+s.seen+' sur '+s.players.length+').<br>Tu peux la revoir avec ton prénom, en haut, en maintenant appuyé.	Waiting for everyone to look at their card ('+s.seen+' of '+s.players.length+').<br>You can see it again by pressing and holding your name at the top.	Esperando a que todos hayan mirado su carta ('+s.seen+' de '+s.players.length+').<br>Puedes volver a verla manteniendo pulsado tu nombre, arriba.
+Fermez les yeux.<br>Écoutez la télé.	Close your eyes.<br>Listen to the TV.	Cerrad los ojos.<br>Escuchad la tele.
+X('Propose {@second.a}')	X('Propose {@second.a}')	X('Propón {@second.a}')
+<b>Choix décisif :</b> 3 cartes {@card.informant} sont posées. La télé annoncera ton choix et la table en discutera avant que tu confirmes.	<b>Decisive choice:</b> 3 {@card.informant} cards are on the board. The TV will announce your choice and the table will discuss it before you confirm.	<b>Elección decisiva:</b> hay 3 cartas {@card.informant} en el tablero. La tele anunciará tu elección y la mesa la discutirá antes de que confirmes.
+'La table votera ensuite pour ou contre.'	'The table will then vote for or against.'	'Después la mesa votará a favor o en contra.'
+'Choisis un joueur'	'Choose a player'	'Elige un jugador'
+(s.decisive?'Annoncer ':'Proposer ')+nm(sel)+X(' comme {@second}')	(s.decisive?'Announce ':'Propose ')+nm(sel)+X(' as {@second}')	(s.decisive?'Anunciar a ':'Proponer a ')+nm(sel)+X(' como {@second}')
+X('comme {@second}')	X('as {@second}')	X('como {@second}')
+X('comme prochain {@leader}')	X('as next {@leader}')	X('como próximo {@leader}')
+ · étape 2 sur 2<	 · step 2 of 2<	 · paso 2 de 2<
+>La table discute de ton choix<	>The table is discussing your choice<	>La mesa discute tu elección<
+La télé annonce ce que tu envisages. Écoute la table, puis décide. Tu peux encore changer.	The TV announces what you’re considering. Listen to the table, then decide. You can still change.	La tele anuncia lo que estás pensando. Escucha a la mesa y decide. Aún puedes cambiar.
+'Confirmer : '+nm(sel)+' '+w:'Annoncer '+nm(sel)+' à la place'	'Confirm: '+nm(sel)+' '+w:'Announce '+nm(sel)+' instead'	'Confirmar: '+nm(sel)+' '+w:'Anunciar a '+nm(sel)+' en su lugar'
+'VOTE SECRET':'VOTE · PAS ENCORE'	'SECRET VOTE':'VOTE · NOT YET'	'VOTO SECRETO':'VOTO · TODAVÍA NO'
+<h1 class="serif">'+nm(s.nominee)+X(' comme {@second} ?')	<h1 class="serif">'+nm(s.nominee)+X(' as {@second}?')	<h1 class="serif">¿'+nm(s.nominee)+X(' como {@second}?')
+>Proposé par '	>Proposed by '	>Propuesto por '
+' <b>Dernière chance</b> : si ce vote échoue, la pioche décide.'	' <b>Last chance</b>: if this vote fails, the deck decides.'	' <b>Última oportunidad</b>: si esta votación falla, decide el mazo.'
+' Pose ton téléphone et <b>parle avec la table</b>.'	' Put your phone down and <b>talk with the table</b>.'	' Deja el teléfono y <b>habla con la mesa</b>.'
+>Oui</button>	>Yes</button>	>Sí</button>
+>Non</button>	>No</button>	>No</button>
+'Vote enregistré. Tu peux changer d’avis jusqu’au dernier vote.':'Tu peux changer d’avis jusqu’au dernier vote.'	'Vote saved. You can change your mind until the last vote.':'You can change your mind until the last vote.'	'Voto registrado. Puedes cambiar de opinión hasta el último voto.':'Puedes cambiar de opinión hasta el último voto.'
+'Le vote s’ouvre quand la table est prête (OK sur la télé).':'Le vote s’ouvre dans '	'The vote opens when the table is ready (OK on the TV).':'The vote opens in '	'La votación se abre cuando la mesa esté lista (OK en la tele).':'La votación se abre en '
+>Tu as pioché 3 cartes<	>You drew 3 cards<	>Has robado 3 cartas<
+Écarte-en une en secret. '+X('Le {@second} choisira parmi les deux autres.')+' <b>Silence</b> pendant ce temps.	Discard one in secret. '+X('The {@second} will choose from the other two.')+' <b>Silence</b> meanwhile.	Descarta una en secreto. '+X('El {@second} elegirá entre las otras dos.')+' <b>Silencio</b> mientras tanto.
+'Touche une carte pour l’écarter.':'Carte écartée : touche-la à nouveau pour changer.'	'Tap a card to discard it.':'Card discarded: tap it again to change.'	'Toca una carta para descartarla.':'Carta descartada: tócala otra vez para cambiar.'
+X('Passer les 2 autres au {@second}')	X('Pass the other 2 to the {@second}')	X('Pasar las otras 2 al {@second}')
+>Garde une carte<	>Keep one card<	>Quédate una carta<
+ t’a passé ces deux cartes. Celle que tu gardes sera posée sur le plateau.	 passed you these two cards. The one you keep goes on the board.	 te ha pasado estas dos cartas. La que te quedes irá al tablero.
+>Poser la carte choisie<	>Play the chosen card<	>Poner la carta elegida<
+X('Aucune ne te plaît ? Si le {@leader} accepte, les deux cartes disparaissent et ça compte comme un refus.')	X('Like neither? If the {@leader} agrees, both cards vanish and it counts as a refusal.')	X('¿No te gusta ninguna? Si el {@leader} acepta, las dos cartas desaparecen y cuenta como un rechazo.')
+X('Le {@second} demande')	X('The {@second} asks for')	X('El {@second} pide')
+' ne veut d’aucune des deux cartes et propose d’enterrer l’affaire.<br><b>Si tu acceptes :</b> les deux cartes sont détruites sans être montrées, et ça compte comme un refus.<br><b>Si tu refuses :</b> '	' wants neither card and suggests burying the matter.<br><b>If you accept:</b> both cards are destroyed unseen, and it counts as a refusal.<br><b>If you refuse:</b> '	' no quiere ninguna de las dos cartas y propone enterrar el asunto.<br><b>Si aceptas:</b> las dos cartas se destruyen sin mostrarse, y cuenta como un rechazo.<br><b>Si te niegas:</b> '
+ doit poser une des deux cartes.	 must play one of the two cards.	 debe poner una de las dos cartas.
+>Accepter</button>	>Accept</button>	>Aceptar</button>
+>Refuser</button>	>Refuse</button>	>Rechazar</button>
+>Pouvoir<	>Power<	>Poder<
+(i+1)+(i?'e':'re')	(i+1)+(['st','nd','rd'][i]||'th')	(i+1)+'.ª'
+Mémorise-les. Personne d’autre ne les a vues : tu peux dire la vérité… ou pas.	Remember them. Nobody else has seen them: you can tell the truth… or not.	Memorízalas. Nadie más las ha visto: puedes decir la verdad… o no.
+J’ai bien vu, je ferme	Got it, close	Visto, cerrar
+>C’est<br>	>It’s<br>	>Es<br>
+Toi seul le sais. Tu peux le dire à la table… ou mentir.	Only you know. You can tell the table… or lie.	Solo tú lo sabes. Puedes decírselo a la mesa… o mentir.
+Refermer le rapport	Close the report	Cerrar el informe
+Tu ne votes plus et tu ne parles plus.<br>Garde ton rôle secret jusqu’à la fin.	You no longer vote or speak.<br>Keep your role secret until the end.	Ya no votas ni hablas.<br>Guarda tu rol en secreto hasta el final.
+>Regarde la télé…<	>Watch the TV…<	>Mira la tele…<
+Le verdict tombe dans quelques secondes.	The verdict is coming in a few seconds.	El veredicto llega en unos segundos.
+>Fin de partie<	>Game over<	>Fin de la partida<
+'Ton camp a gagné.':'Ton camp a perdu.'	'Your side won.':'Your side lost.'	'Tu bando ha ganado.':'Tu bando ha perdido.'
+</b> Regarde la télé pour les rôles de chacun.	</b> Watch the TV for everyone’s role.	</b> Mira la tele para ver el rol de cada uno.
+>CHOISI<	>CHOSEN<	>ELEGIDO<
+' / 6 · Refus '	' / 6 · Refusals '	' / 6 · Rechazos '
+>CONFIDENTIEL<	>CLASSIFIED<	>CONFIDENCIAL<

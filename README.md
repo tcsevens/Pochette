@@ -7,7 +7,7 @@ It talks straight to your speakers on the local network. No account, no cloud. P
 Tested on a Google TV Chromecast; interface in English, French and Spanish.
 
 ## Features
-- **Guest Wi-Fi QR**: optional first step of the invitation screen (set the network once from your phone in Settings › Advanced › Guests).
+- **Guest Wi-Fi QR**: optional first step of the invitation screen (set the network once from your phone in Settings › Advanced › Guests). Display › Guest Wi-Fi QR can also keep it in a corner of the screen, or as a small button in the menu that shows it full size.
 - **Five display styles**: classic, illustrated (record, radio), lyrics, clean (the cover alone) and wallpaper only. Up/Down switches style.
 - **Synced lyrics** from [LRCLIB](https://lrclib.net) (optional, can be turned off).
 - **Ambiances**: one OK starts a Sonos favourite (playlist), the rooms, the volume and a wallpaper (looping video or drawn scene), with an optional wake-up volume ramp and sleep timer. Back during playback opens the ambiance home.
@@ -18,11 +18,32 @@ Tested on a Google TV Chromecast; interface in English, French and Spanish.
 - **Reorder ambiances**: pick one up with OK, move it with the arrows.
 - **Guide**: a short in-app tour of the remote control and the menu (Settings › Guide).
 - **Favourites**: play a Sonos favourite or playlist in the rooms already playing, without touching volume, rooms or wallpaper.
-- **Games with the TV as game master**: blind test (with a blinking winner podium), musical chairs, finish-the-lyrics, quiz with tick-box categories (general culture, France, Québec, geek, pop; French, English and Spanish), guess-the-word and draw-and-guess. Phones join by QR code on the same Wi-Fi.
+- **Games with the TV as game master**: blind test (with a blinking winner podium), musical chairs, finish-the-lyrics, quiz with tick-box categories (general culture, France, Québec, geek, pop; French, English and Spanish), guess-the-word, draw-and-guess, and **The Infiltrators**, a hidden-role game with themes (see below). Phones join by QR code on the same Wi-Fi.
 - **Your own wallpapers**: send up to three videos (MP4/MOV or MKV, H.264 or HEVC, 720p to 4K) from your phone and name them.
 - **Report a bug**: Settings › Advanced › "Log and report a bug…" shows a QR code. On your phone you get a report with the last journal lines (home identifiers such as IP addresses and Sonos IDs are masked), with a Copy button and a "Send by e-mail" button to pochette.support@gmail.com. Nothing is sent unless you send it yourself.
 - **Shared queue** (optional, needs Spotify): guests add a song from their phone.
 - **Up next**, rooms picker, screensaver mode, clock when idle, and a menu drawn by the app (it warns you if the TV's system click sounds are on, and how to turn them off).
+
+## The Infiltrators (hidden-role game)
+A social deduction game for 5 to 10 players, in the spirit of Secret Hitler and Werewolf. The TV is the board and the game master; each player uses their phone (QR code, same Wi-Fi) to see their secret role and to vote.
+
+**Sides.** Most players are loyal. The traitors are fewer, know each other, and hide a leader. Roles are dealt in secret on the phones, then an eyes-closed ritual lets the traitors recognise each other (with 7 or more players, the traitors' leader keeps their eyes shut).
+
+**A round.**
+1. The leader of the round proposes a second for this round.
+2. The table talks, then everyone votes Yes or No on their phone. The votes are shown together on the TV.
+3. If the vote fails, the leadership moves on. After 3 failed votes in a row, the top card of the deck is played.
+4. If it passes, the leader draws 3 cards, discards one in secret and passes two to the second, who plays one. Nobody may show their cards: you can tell the truth… or lie.
+
+**Powers.** Some traitor spaces give the leader a power: look at a player's side, see the next 3 cards, choose the next leader, or eliminate a player. Once 5 traitor cards are down, the pair can agree on a joint refusal (veto) to destroy both cards.
+
+**Winning.**
+- The loyal side wins with 5 loyal cards played, or by eliminating the traitors' leader.
+- The traitors win with 6 traitor cards played, or if their leader is elected second once 3 traitor cards are down.
+
+**Themes.** Two themes come with the app: *The Consiglieri* (1950s mafia) and *Elves & Leprechauns* (family, Christmas). A theme changes the names, texts, colours, fonts and pictures, never the rules. Games › The Infiltrators › Themes shows a QR code: on a phone or a computer you can import or export `.infiltrators` files, and create your own theme by hand or with the help of an AI (ChatGPT, Claude, Gemini) that writes the texts and the image prompts. Themes stay on the TV.
+
+The Infiltrators uses the mechanics of [Secret Hitler](https://www.secrethitler.com) by Mike Boxleiter, Tommy Maranges, Max Temkin and Mac Schubert (Goat, Wolf & Cabbage), shared by its authors under CC BY-NC-SA 4.0. The rules were rewritten from scratch and the themes, texts and pictures are original. Not affiliated with or endorsed by the authors of Secret Hitler.
 
 ## Install
 Download `Pochette.apk` from the Releases page and install it on the TV.

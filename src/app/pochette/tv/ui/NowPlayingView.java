@@ -224,6 +224,11 @@ public class NowPlayingView extends View {
 
     public void setClockEnabled(boolean b) { clockEnabled = b; invalidate(); }
 
+    private int wifiPos;
+    private String wifiPayload = "", wifiSsid = "";
+    /** The guest Wi-Fi QR code in a bottom corner (2 left, 3 right), or not (other values). */
+    public void setWifi(int pos, String payload, String ssid) { wifiPos = pos; wifiPayload = payload; wifiSsid = ssid; invalidate(); }
+
     // ---- weather mode
     private final WeatherCard weatherCard = new WeatherCard();
     private final TimerPill timerPill = new TimerPill();
@@ -708,6 +713,11 @@ public class NowPlayingView extends View {
             c.drawText(clockFmt.format(new Date()), W * 0.985f, H * 0.075f, tp);
         }
         if (weatherCardShown()) weatherCard.draw(c, tp, light, regular, W, H, wxF);
+        if ((wifiPos == 2 || wifiPos == 3) && wifiPayload.length() > 0) {   // guests scan it to join the Wi-Fi
+            float s = H / 1080f, qs = 150f * s, w = qs + 20f * s;
+            float x = wifiPos == 2 ? W * 0.025f : W * 0.975f - w, y = H * 0.965f - WifiCard.height(qs, s);
+            WifiCard.draw(c, x, y, qs, wifiPayload, wifiSsid, bold, regular, s, 235);
+        }
         drawTimer(c, W, H);
         c.restore();
     }

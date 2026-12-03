@@ -28,10 +28,17 @@ final class Icons {
         switch (id) {
             case 0: p.moveTo(5, 9); p.lineTo(5, 15); p.moveTo(9, 6); p.lineTo(9, 18); p.moveTo(13, 3); p.lineTo(13, 21); p.moveTo(17, 7); p.lineTo(17, 17); p.moveTo(21, 10); p.lineTo(21, 14); break;
             case 1: p.moveTo(6, 3); p.lineTo(6, 14); p.lineTo(18, 14); p.lineTo(18, 21); p.moveTo(6, 14); p.lineTo(6, 21); p.moveTo(6, 8); p.lineTo(14, 8); break;
-            case 2: p.moveTo(4, 6); p.lineTo(20, 6); p.moveTo(4, 11); p.lineTo(16, 11); p.moveTo(4, 16); p.lineTo(20, 16); p.moveTo(4, 21); p.lineTo(11, 21); break;
+            case 2: p.moveTo(4, 3); p.lineTo(20, 3); p.moveTo(4, 8); p.lineTo(16, 8); p.moveTo(4, 13); p.lineTo(20, 13); p.moveTo(4, 18); p.lineTo(11, 18); break;   // lines kept high: the card title sits under the icon
             case 3: p.addRect(3, 3, 9, 9, Path.Direction.CW); p.addRect(15, 3, 21, 9, Path.Direction.CW); p.addRect(9, 9, 15, 15, Path.Direction.CW); p.addRect(3, 15, 9, 21, Path.Direction.CW); p.addRect(15, 15, 21, 21, Path.Direction.CW); break;
             case 4: p.moveTo(8, 8); p.lineTo(8, 5); p.lineTo(16, 5); p.lineTo(16, 11); p.lineTo(12, 13); p.lineTo(12, 16); p.moveTo(12, 19); p.lineTo(12, 21); break;
             case 5: p.addRect(3, 9, 21, 15, Path.Direction.CW); p.moveTo(6, 6); p.lineTo(18, 18); break;
+            case 9: p.moveTo(4, 18); p.quadTo(8, 4, 18, 5); p.lineTo(15, 10); p.quadTo(12, 13, 18, 18); p.close(); p.moveTo(3, 18); p.lineTo(19, 18); p.addCircle(19, 5, 1.6f, Path.Direction.CW); break;
+            case 10: p.moveTo(1.5f, 10); p.quadTo(1.5f, 6.5f, 5.5f, 6.5f); p.quadTo(9.5f, 6.5f, 12, 8.8f); p.quadTo(14.5f, 6.5f, 18.5f, 6.5f); p.quadTo(22.5f, 6.5f, 22.5f, 10);
+                     p.quadTo(22.5f, 16, 17.5f, 16.5f); p.quadTo(14, 16.5f, 12, 13.2f); p.quadTo(10, 16.5f, 6.5f, 16.5f); p.quadTo(1.5f, 16, 1.5f, 10); p.close();
+                     p.addOval(4.6f, 9.6f, 9.4f, 12.8f, Path.Direction.CW); p.addOval(14.6f, 9.6f, 19.4f, 12.8f, Path.Direction.CW); break;
+            case 11: p.moveTo(12, 5); p.lineTo(12, 19); p.moveTo(5, 12); p.lineTo(19, 12); break;
+            case 12: p.addCircle(12, 12, 9, Path.Direction.CW); p.moveTo(12, 11); p.lineTo(12, 17); p.addCircle(12, 7.6f, 0.6f, Path.Direction.CW); break;
+            case 8: p.moveTo(2, 16); p.quadTo(12, 20, 22, 16); p.moveTo(6, 16); p.lineTo(7, 8); p.quadTo(9.5f, 6, 12, 9); p.quadTo(14.5f, 6, 17, 8); p.lineTo(18, 16); p.moveTo(6.5f, 13); p.lineTo(17.5f, 13); break;
             case 7: p.addCircle(8, 17, 3, Path.Direction.CW); p.moveTo(11, 17); p.lineTo(11, 5); p.lineTo(19, 7); p.moveTo(17, 13); p.lineTo(17, 21); p.moveTo(13, 17); p.lineTo(21, 17); break;
             default: p.moveTo(4, 20); p.lineTo(6, 14); p.lineTo(16, 4); p.lineTo(20, 8); p.lineTo(10, 18); p.lineTo(4, 20); p.moveTo(14, 6); p.lineTo(18, 10); break;
         }

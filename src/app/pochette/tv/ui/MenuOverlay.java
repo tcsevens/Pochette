@@ -40,6 +40,16 @@ public class MenuOverlay extends View {
         public String name, sub;
         public int theme;
         public int c0, c1, icon = -1;     // game cards: own colours and pictogram
+        /** A card as wide as the whole row (The Infiltrators), or a small round « i » in the bottom right corner. */
+        public boolean wide, mini;
+        /** Illustrated theme tile of The Infiltrators (InfiltratorsTile.ART_*), 0 for a plain card. */
+        public int art;
+        public Card wide() { wide = true; return this; }
+        public Card mini() { mini = true; return this; }
+        /** A small text button in the bottom right row (left of the « i »). */
+        public boolean pill;
+        public Card pill() { mini = true; pill = true; return this; }
+        public Card art(int a) { art = a; return this; }
         public Card(String name, String sub, int theme) { this.name = name; this.sub = sub; this.theme = theme; }
         public Card(String name, String sub, int c0, int c1, int icon) { this.name = name; this.sub = sub; this.theme = -2; this.c0 = c0; this.c1 = c1; this.icon = icon; }
     }
@@ -117,6 +127,15 @@ public class MenuOverlay extends View {
         boolean gameGrid();
         /** Name of the game being set up, or null. */
         String gameTitle();
+        /** Title and line under it for the games grid when a folder of games is open (null: the normal « Jeux »). */
+        String gameGridTitle();
+        String gameGridSub();
+        /** Guest Wi-Fi button at the bottom of the menu: {QR payload, network name}, or null. */
+        String[] wifiInMenu();
+        /** Shows the guest Wi-Fi QR code full size (OK hides it). */
+        void showWifi();
+        /** Title fonts of The Infiltrators tiles: 0 Les Consiglieri, 1 Lutins &amp; Leprechauns; null if missing. */
+        Typeface gameFont(int which);
         void gamePick(int index);
         void cardLaunch(int index);
         void cardEdit(int index);
@@ -145,6 +164,7 @@ public class MenuOverlay extends View {
     private final Host host;
     private boolean visible;
     private int zone = Z_TRANSPORT, tIdx = 1, railIdx = SEC_AMB, rowIdx;
+    private boolean wifiFocus;       // on the rail: the small Wi-Fi button under the sections
     private int previewSection = -1;
     private int gridIdx, qIdx, gridRow0;
     private boolean okDown, okLong;
@@ -238,6 +258,61 @@ public class MenuOverlay extends View {
 
     private boolean gridNow() { return (railIdx == SEC_AMB && !host.ambRows()) || (railIdx == SEC_GAMES && host.gameGrid()); }
     private List<Card> gridCards() { return railIdx == SEC_GAMES ? host.gameCards() : host.cards(); }
+
+    // grid layout: row, first column and width (in columns) of each card; a mini card sits apart, bottom right
+    private int[] lr = new int[0], lc = new int[0], ls = new int[0];
+    private int lRows, lMini = -1;
+    private final List<Integer> minis = new ArrayList<>();
+    private void layout(List<Card> cs) {
+        int n = cs.size(), r = 0, c = 0;
+        lr = new int[n]; lc = new int[n]; ls = new int[n]; lMini = -1; minis.clear();
+        for (int i = 0; i < n; i++) {
+            Card cd = cs.get(i);
+            if (cd.mini) { if (lMini < 0) lMini = i; minis.add(i); lr[i] = -1; continue; }
+            if (cd.wide) { if (c > 0) { r++; c = 0; } lr[i] = r; lc[i] = 0; ls[i] = 3; r++; continue; }
+            lr[i] = r; lc[i] = c; ls[i] = 1;
+            if (++c == 3) { r++; c = 0; }
+        }
+        lRows = c > 0 ? r + 1 : r;
+    }
+    /** The card of that row under that column, or the row's last card when the row is shorter. */
+    private int cardAt(int row, int col) {
+        int last = -1;
+        for (int i = 0; i < lr.length; i++) {
+            if (lr[i] != row) continue;
+            if (col >= lc[i] && col < lc[i] + ls[i]) return i;
+            if (lc[i] < col) last = i;
+        }
+        return last;
+    }
+    private int lastInGrid() { for (int i = lr.length - 1; i >= 0; i--) if (lr[i] >= 0) return i; return 0; }
+    /** Moves the grid focus; false when the move leaves the grid to the left. */
+    private boolean gridMove(boolean left, boolean right, boolean up, boolean down) {
+        layout(gridCards());
+        int i = gridIdx;
+        if (minis.contains(i)) {                                   // the small buttons of the bottom row
+            int k = minis.indexOf(i);
+            if (right && k + 1 < minis.size()) gridIdx = minis.get(k + 1);
+            else if (left && k > 0) gridIdx = minis.get(k - 1);
+            else if (left || up) gridIdx = lastInGrid();
+            return true;
+        }
+        if (right) {
+            if (i + 1 < lr.length && lr[i + 1] == lr[i]) gridIdx = i + 1;
+            else if (lMini >= 0 && lr[i] == lRows - 1) gridIdx = lMini;
+        } else if (left) {
+            if (lc[i] == 0) return false;
+            gridIdx = i - 1;
+        } else if (down) {
+            int to = lr[i] + 1 < lRows ? cardAt(lr[i] + 1, lc[i]) : -1;
+            if (to >= 0) gridIdx = to;
+            else if (lMini >= 0) gridIdx = lMini;
+        } else if (up && lr[i] > 0) {
+            int to = cardAt(lr[i] - 1, lc[i]);
+            if (to >= 0) gridIdx = to;
+        }
+        return true;
+    }
 
     public void show(boolean menu) {
         visible = true;
@@ -353,6 +428,13 @@ public class MenuOverlay extends View {
         if (back) {
             if (!first) return true;
             if (zone == Z_GRID && railIdx == SEC_AMB && host.ambReorder()) { host.ambReorderBack(); gridIdx = Math.min(gridIdx, Math.max(0, gridCards().size() - 1)); invalidate(); return true; }
+            if (zone == Z_GRID && railIdx == SEC_GAMES && host.onBack(railIdx)) {   // out of a folder of games: back on its tile
+                List<Card> cs = gridCards();
+                gridIdx = 0; gridRow0 = 0;
+                for (int i = 0; i < cs.size(); i++) if (cs.get(i).wide) gridIdx = i;
+                invalidate();
+                return true;
+            }
             if (zone == Z_PANEL && host.onBack(railIdx)) {
                 rows = host.rows(railIdx);
                 chipCursor = -1;
@@ -460,17 +542,26 @@ public class MenuOverlay extends View {
                     host.cardEdit(gridIdx);
                     if (host.ambRows()) openAmbRows();
                 }
-            } else if (code == KeyEvent.KEYCODE_DPAD_RIGHT) { if (col < 2 && gridIdx + 1 < n) gridIdx++; }
-            else if (code == KeyEvent.KEYCODE_DPAD_LEFT) { if (col > 0) gridIdx--; else if (first) zone = Z_RAIL; }
-            else if (down) { if (gridIdx + 3 < n) gridIdx += 3; else if (gridIdx / 3 < (n - 1) / 3) gridIdx = n - 1; }
-            else if (up) { if (gridIdx >= 3) gridIdx -= 3; }
+            } else if (code == KeyEvent.KEYCODE_DPAD_RIGHT || code == KeyEvent.KEYCODE_DPAD_LEFT || up || down) {
+                boolean left = code == KeyEvent.KEYCODE_DPAD_LEFT;
+                if (!gridMove(left, code == KeyEvent.KEYCODE_DPAD_RIGHT, up, down) && first) zone = Z_RAIL;
+            }
             invalidate();
             return true;
         }
 
+        if (zone != Z_RAIL) wifiFocus = false;
+        if (zone == Z_RAIL && wifiFocus) {                                  // the Wi-Fi button: OK shows the QR code big
+            if (host.wifiInMenu() == null) wifiFocus = false;
+            else if (up && first) wifiFocus = false;
+            else if (ok && first) host.showWifi();
+            invalidate();
+            return true;
+        }
         if (zone == Z_RAIL) {
             if (up && railIdx > 0) { railIdx--; enterRailItem(); }
             else if (down && railIdx < SEC_NAMES.length - 1) { railIdx++; enterRailItem(); }
+            else if (down && first && host.wifiInMenu() != null) wifiFocus = true;
             else if ((toContent || ok) && first) {
                 if (railIdx == SEC_PLAY) { zone = Z_TRANSPORT; tIdx = 1; }
                 else if (gridNow()) {
@@ -541,6 +632,9 @@ public class MenuOverlay extends View {
     }
 
     /** Called by the host when the Ambiances section switched between cards and rows. */
+    /** Puts the focus on a card of the grid (a folder of games just opened). */
+    public void gridTo(int i) { gridIdx = Math.max(0, i); gridRow0 = 0; invalidate(); }
+
     public void ambChanged() {
         if (!visible) return;
         if (railIdx == SEC_GAMES) {
@@ -764,6 +858,11 @@ public class MenuOverlay extends View {
         float itemH = (expanded ? 54f : 56f) * s, gap = (expanded ? 8f : 14f) * s;
         float total = SEC_NAMES.length * itemH + (SEC_NAMES.length - 1) * gap;
         float y0 = (H - total) / 2f;
+        // bottom of the rail, from the bottom up: Spotify, the rooms, then the Wi-Fi button, with some air
+        boolean spOn = host.spotifyState() != 0;
+        float spY = H - 22f * s, roomsY = spOn ? H - 46f * s : H - 22f * s;
+        float wifiH = 56f * s, wifiTop = roomsY - 30f * s - wifiH;
+        if (expanded && host.wifiInMenu() != null) y0 = Math.min(y0, wifiTop - 28f * s - total);
         if (expanded) {
             resetTp();
             tp.setTypeface(medium); tp.setTextSize(13f * s); tp.setLetterSpacing(0.15f); tp.setColor(0x80FFFFFF);
@@ -772,7 +871,7 @@ public class MenuOverlay extends View {
         }
         for (int i = 0; i < (expanded ? SEC_NAMES.length : 0); i++) {   // the rail only shows once you step onto it
             float iy = y0 + i * (itemH + gap);
-            boolean focused = zone == Z_RAIL && i == railIdx;
+            boolean focused = zone == Z_RAIL && i == railIdx && !wifiFocus;
             boolean current = (zone == Z_PANEL || zone == Z_GRID) && i == railIdx;
             int fg = 0xBFFFFFFF;
             if (expanded) {
@@ -791,8 +890,20 @@ public class MenuOverlay extends View {
         }
 
         if (expanded) {
-            spotifyMark(c, rx + 32f * s, H - 44f * s, s, false, 255);
-            roomsMark(c, rx + 32f * s, H - 70f * s, s, false, 255);
+            String[] wf = host.wifiInMenu();
+            if (wf != null) {                                          // a small Wi-Fi button: OK shows the QR code big
+                boolean f = zone == Z_RAIL && wifiFocus;
+                float qs = 40f * s, by = wifiTop;
+                rf.set(rx + 18f * s, by, rx + rw - 18f * s, by + qs + 16f * s);
+                if (f) { fill.setColor(0xFFFFFFFF); c.drawRoundRect(rf, 14f * s, 14f * s, fill); }
+                WifiCard.square(c, rf.left + 12f * s, by + 8f * s, qs, wf[0], s, 255);
+                if (f) { fill.setStyle(Paint.Style.STROKE); fill.setStrokeWidth(1.5f * s); fill.setColor(0xFF170D12); c.drawRoundRect(new RectF(rf.left + 12f * s, by + 8f * s, rf.left + 12f * s + qs, by + 8f * s + qs), 6f * s, 6f * s, fill); fill.setStyle(Paint.Style.FILL); }
+                resetTp();
+                tp.setTypeface(f ? bold : regular); tp.setTextSize(16f * s); tp.setColor(f ? 0xFF170D12 : 0xBFFFFFFF);
+                c.drawText(T.t("Wi-Fi invité"), rf.left + 64f * s, by + 8f * s + qs / 2f + 6f * s, tp);
+            }
+            spotifyMark(c, rx + 32f * s, spY, s, false, 255);
+            roomsMark(c, rx + 32f * s, roomsY, s, false, 255);
         }
 
         // ---------------------------------------------------------- panel
@@ -846,31 +957,39 @@ public class MenuOverlay extends View {
         List<Card> cards = gridCards();
         resetTp();
         tp.setTypeface(bold); tp.setTextSize(32f * s); tp.setColor(0xFFFFFFFF);
-        c.drawText(T.t(games ? T.t("Jeux") : T.t("Ambiances")), px + pad, 80f * s, tp);
+        String folder = games ? host.gameGridTitle() : null;
+        c.drawText(folder != null ? folder : T.t(games ? T.t("Jeux") : T.t("Ambiances")), px + pad, 80f * s, tp);
         tp.setTypeface(regular); tp.setTextSize(16f * s); tp.setColor(0xA6FFFFFF);
         boolean reo = !games && host.ambReorder(), grab = reo && host.ambGrabbed();
         c.drawText(reo ? T.t("Réorganiser : choisis une ambiance, OK pour la saisir, les flèches pour la déplacer, OK pour la poser.")
+                : folder != null ? host.gameGridSub()
                 : T.t(games ? T.t("Choisis un jeu : la télé est le maître du jeu.") : T.t("Un OK : la playlist, les pièces, le volume et l'écran qui va avec.")), px + pad, 108f * s, tp);
 
         float cw = (pw - 2 * pad - 2 * gap) / 3f;
-        int rowsN = (cards.size() + 2) / 3;
+        layout(cards);
+        int rowsN = Math.max(1, lRows);
         int vis = Math.max(1, Math.min(rowsN, games ? 3 : 4));           // more rows than this scroll, so cards never get tiny
-        int row = Math.max(0, Math.min(rowsN - 1, gridIdx / 3));
+        int focusRow = gridIdx >= 0 && gridIdx < lr.length && lr[gridIdx] >= 0 ? lr[gridIdx] : rowsN - 1;
+        int row = Math.max(0, Math.min(rowsN - 1, focusRow));
         if (row < gridRow0) gridRow0 = row;
         if (row >= gridRow0 + vis) gridRow0 = row - vis + 1;
         gridRow0 = Math.max(0, Math.min(Math.max(0, rowsN - vis), gridRow0));
         float top = 136f * s, availH = H - top - 56f * s;
-        float ch = Math.min(games ? 230f * s : 196f * s, (availH - (vis - 1) * gap) / vis);
+        float ch = Math.min(folder != null ? 330f * s : games ? 230f * s : 196f * s, (availH - (vis - 1) * gap) / vis);
         if (rowsN > vis) {                                                 // scroll bar
             float bh = availH * vis / rowsN, by = top + (availH - bh) * gridRow0 / Math.max(1, rowsN - vis);
             fill.setColor(0x22FFFFFF); c.drawRect(px + pw - 22f * s, top, px + pw - 16f * s, top + availH, fill);
             fill.setColor(0x99FFFFFF); c.drawRect(px + pw - 22f * s, by, px + pw - 16f * s, by + bh, fill);
         }
-        for (int i = gridRow0 * 3; i < Math.min(cards.size(), (gridRow0 + vis) * 3); i++) {
+        if (!minis.isEmpty()) drawMinis(c, cards, px + pw - pad, H - 36f * s, s);
+        for (int i = 0; i < cards.size(); i++) {
             Card cd = cards.get(i);
-            float x = px + pad + (i % 3) * (cw + gap), y = top + (i / 3 - gridRow0) * (ch + gap);
             boolean f = zone == Z_GRID && i == gridIdx;
-            rf.set(x, y, x + cw, y + ch);
+            if (cd.mini) continue;
+            if (lr[i] < gridRow0 || lr[i] >= gridRow0 + vis) continue;
+            float x = px + pad + lc[i] * (cw + gap), y = top + (lr[i] - gridRow0) * (ch + gap);
+            float cardW = ls[i] * cw + (ls[i] - 1) * gap;
+            rf.set(x, y, x + cardW, y + ch);
             float rad = 30f * s;
             if (f) {
                 fill.setColor(grab ? 0xFFFFC857 : FOCUS);
@@ -880,6 +999,14 @@ public class MenuOverlay extends View {
                 rf.inset(3f * s, 3f * s);
                 c.drawRoundRect(rf, rad + 4f * s, rad + 4f * s, fill);
                 rf.inset(4f * s, 4f * s);
+            }
+            if (cd.wide) {
+                InfiltratorsTile.draw(c, rf, rad, titleFont(0), regular, medium);
+                continue;
+            }
+            if (cd.art > 0) {
+                InfiltratorsTile.drawTheme(c, rf, rad, cd.art, cd.name, cd.sub, cd.art == InfiltratorsTile.ART_LUTINS ? titleFont(1) : cd.art == InfiltratorsTile.ART_MAFIA ? titleFont(0) : bold, regular, cd.c0, cd.c1);
+                continue;
             }
             int fg = 0xFFFFFFFF;
             if (cd.icon >= 0) {
@@ -932,9 +1059,58 @@ public class MenuOverlay extends View {
             c.drawText(T.t("OK : lancer   ·   maintenir OK : modifier"), px + pad, H - 26f * s, tp);
         } else {
             c.drawText(reo ? (grab ? T.t("▲▼ ◀ ▶ déplacer   OK poser   Retour") : T.t("▲▼ ◀ ▶ choisir   OK saisir   Retour : terminer"))
-                    : zone == Z_GRID ? T.t("▲▼ ◀ ▶ se déplacer   OK lancer   maintenir OK : modifier   Retour") : "▶" + T.t(" ou OK pour entrer"),
+                    : zone != Z_GRID ? "▶" + T.t(" ou OK pour entrer")
+                    : folder != null ? T.t("◀ ▶ choisir un thème")
+                    : games ? T.t("▲▼ ◀ ▶ se déplacer   OK ouvrir   Retour")
+                    : T.t("▲▼ ◀ ▶ se déplacer   OK lancer   maintenir OK : modifier   Retour"),
                     px + pad, H - 26f * s, tp);
         }
+    }
+
+    private Typeface titleFont(int which) {
+        Typeface t = host.gameFont(which);
+        return t != null ? t : Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC);
+    }
+
+    /** The bottom-right row of small buttons: pills, then the « i » on the far right. */
+    private void drawMinis(Canvas c, List<Card> cards, float right, float cy, float s) {
+        float x = right;
+        for (int k = minis.size() - 1; k >= 0; k--) {
+            int i = minis.get(k);
+            Card cd = cards.get(i);
+            boolean f = zone == Z_GRID && i == gridIdx;
+            if (!cd.pill) { drawMini(c, x - 30f * s, cy, 26f * s, s, f); x -= 76f * s; continue; }
+            resetTp();
+            tp.setTypeface(medium); tp.setTextSize(24f * s);
+            float w = tp.measureText(cd.name) + 48f * s, h = 52f * s;
+            rf.set(x - w, cy - h / 2, x, cy + h / 2);
+            fill.setShader(null);
+            if (f) { fill.setColor(FOCUS); RectF o = new RectF(rf); o.inset(-6f * s, -6f * s); c.drawRoundRect(o, h, h, fill); }
+            fill.setColor(f ? 0xE6FFFFFF : 0x1FFFFFFF);
+            c.drawRoundRect(rf, h / 2, h / 2, fill);
+            tp.setColor(f ? 0xFF170D12 : 0xFFFFFFFF);
+            tp.setTextAlign(Paint.Align.CENTER);
+            c.drawText(cd.name, rf.centerX(), cy + 8f * s, tp);
+            tp.setTextAlign(Paint.Align.LEFT);
+            x -= w + 20f * s;
+        }
+    }
+
+    /** The small round « i » of a folder (credits), bottom right. */
+    private void drawMini(Canvas c, float cx, float cy, float r, float s, boolean f) {
+        fill.setShader(null);
+        if (f) {
+            fill.setColor(FOCUS); c.drawCircle(cx, cy, r + 7f * s, fill);
+            fill.setColor(0xFF120A0E); c.drawCircle(cx, cy, r + 3f * s, fill);
+        }
+        fill.setColor(f ? 0xE6FFFFFF : 0x1FFFFFFF);
+        c.drawCircle(cx, cy, r, fill);
+        resetTp();
+        tp.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC));
+        tp.setTextSize(30f * s); tp.setColor(f ? 0xFF170D12 : 0xFFFFFFFF);
+        tp.setTextAlign(Paint.Align.CENTER);
+        c.drawText("i", cx, cy + 10f * s, tp);
+        tp.setTextAlign(Paint.Align.LEFT);
     }
 
     private void drawPanel(Canvas c, int W, int H, float s, float rx, float rw) {

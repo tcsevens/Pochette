@@ -1,0 +1,459 @@
+{
+  "format": 1,
+  "id": "mafia",
+  "version": 1,
+  "name": "Les Consiglieri",
+  "author": "Pochette",
+  "audience": "adult",
+  "art": "mafia",
+  "colors": {
+    "bg": "#24120A",
+    "bg2": "#2B160D",
+    "runner": "#4A1416",
+    "band": "#7A1C22",
+    "text": "#F3E6C8",
+    "paper": "#F6F0E2",
+    "kraft": "#D9B77A",
+    "stamp": "#9E2B25",
+    "metal": "#B8924A",
+    "accent": "#E3C27A",
+    "muted": "#CDB89A",
+    "good": "#1E4A35",
+    "bad": "#A8823F",
+    "ink": "#2A1A10",
+    "alert": "#E08A2E"
+  },
+  "fonts": {
+    "title": "consiglieri_serif",
+    "type": "consiglieri_type"
+  },
+  "texts": {
+    "title": {
+      "fr": "Les Consiglieri",
+      "en": "The Consiglieri",
+      "es": "Los Consiglieri"
+    },
+    "story": {
+      "fr": "Le Parrain est mort. Qui prendra la tête de la famille ? Attention : il y a des indics à cette table. S'ils prennent le pouvoir, c'est la fin du clan.",
+      "en": "The Godfather is dead. Who will lead the family? Careful: there are snitches at this table. If they take power, it's the end of the clan.",
+      "es": "El Padrino ha muerto. ¿Quién dirigirá la familia? Cuidado: hay soplones en esta mesa. Si toman el poder, será el fin del clan."
+    },
+    "welcome": {
+      "fr": "Bienvenue dans la famille.",
+      "en": "Welcome to the family.",
+      "es": "Bienvenido a la familia."
+    },
+    "role.family": {
+      "fr": "Famille",
+      "en": "Family",
+      "es": "Familia"
+    },
+    "role.informant": {
+      "fr": "Indic",
+      "en": "Snitch",
+      "es": "Soplón"
+    },
+    "role.chief": {
+      "fr": "Roi des traîtres",
+      "en": "King of the traitors",
+      "es": "Rey de los traidores"
+    },
+    "role.family.goal": {
+      "fr": "Tu es de la famille. Fais poser 5 cartes Famille, ou envoie le Roi des traîtres à Miami. Méfie-toi de tout le monde.",
+      "en": "You are family. Get 5 Family cards played, or send the King of the traitors to Miami. Trust no one.",
+      "es": "Eres de la familia. Haz poner 5 cartas Familia, o manda al Rey de los traidores a Miami. Desconfía de todos."
+    },
+    "role.informant.goal": {
+      "fr": "Tu renseignes la police en secret. Fais poser 6 cartes Indic, ou fais élire le Roi des traîtres Parrain après 3 cartes Indic.",
+      "en": "You secretly inform the police. Get 6 Snitch cards played, or get the King of the traitors elected Godfather after 3 Snitch cards.",
+      "es": "Informas a la policía en secreto. Haz poner 6 cartas Soplón, o haz elegir Padrino al Rey de los traidores tras 3 cartas Soplón."
+    },
+    "role.chief.goal": {
+      "fr": "Tu es le Roi des traîtres. Fais poser 6 cartes Indic, ou fais-toi élire Parrain après 3 cartes Indic. Si on t'envoie à Miami, ton camp perd.",
+      "en": "You are the King of the traitors. Get 6 Snitch cards played, or get elected Godfather after 3 Snitch cards. If you are sent to Miami, your side loses.",
+      "es": "Eres el Rey de los traidores. Haz poner 6 cartas Soplón, o haz que te elijan Padrino tras 3 cartas Soplón. Si te mandan a Miami, tu bando pierde."
+    },
+    "side.family": {
+      "fr": "la Famille",
+      "en": "the Family",
+      "es": "la Familia"
+    },
+    "side.informant": {
+      "fr": "un Indic",
+      "en": "a Snitch",
+      "es": "un Soplón"
+    },
+    "leader": {
+      "fr": "Consigliere",
+      "en": "Consigliere",
+      "es": "Consigliere"
+    },
+    "leader.a": {
+      "fr": "un Consigliere",
+      "en": "a Consigliere",
+      "es": "un Consigliere"
+    },
+    "second": {
+      "fr": "Parrain",
+      "en": "Godfather",
+      "es": "Padrino"
+    },
+    "second.a": {
+      "fr": "un Parrain",
+      "en": "a Godfather",
+      "es": "un Padrino"
+    },
+    "role.chief.the": {
+      "fr": "le Roi des traîtres",
+      "en": "the King of the traitors",
+      "es": "el Rey de los traidores"
+    },
+    "decisive.warning": {
+      "fr": "3 cartes Indic sont posées : si {t} est le Roi des traîtres, le clan tombe.",
+      "en": "3 Snitch cards are played: if {t} is the King of the traitors, the clan falls.",
+      "es": "Hay 3 cartas Soplón: si {t} es el Rey de los traidores, el clan cae."
+    },
+    "card.family": {
+      "fr": "Famille",
+      "en": "Family",
+      "es": "Familia"
+    },
+    "card.informant": {
+      "fr": "Indic",
+      "en": "Snitch",
+      "es": "Soplón"
+    },
+    "card.family.motto": {
+      "fr": "Onore e rispetto",
+      "en": "Onore e rispetto",
+      "es": "Onore e rispetto"
+    },
+    "card.informant.motto": {
+      "fr": "Rien vu, rien entendu… mais tout balancé.",
+      "en": "Saw nothing, heard nothing… but told everything.",
+      "es": "No vio nada, no oyó nada… pero lo contó todo."
+    },
+    "lobby.card": {
+      "fr": "Riservato",
+      "en": "Riservato",
+      "es": "Riservato"
+    },
+    "card.back": {
+      "fr": "LA FAMIGLIA",
+      "en": "LA FAMIGLIA",
+      "es": "LA FAMIGLIA"
+    },
+    "card.back.letter": {
+      "fr": "C",
+      "en": "C",
+      "es": "C"
+    },
+    "board.family": {
+      "fr": "La Famiglia",
+      "en": "La Famiglia",
+      "es": "La Famiglia"
+    },
+    "board.informant": {
+      "fr": "Les indics",
+      "en": "The snitches",
+      "es": "Los soplones"
+    },
+    "board.family.win": {
+      "fr": "La famille règne",
+      "en": "The family rules",
+      "es": "La familia manda"
+    },
+    "board.informant.win": {
+      "fr": "Arrivederci, la Famiglia !",
+      "en": "Arrivederci, la Famiglia!",
+      "es": "¡Arrivederci, la Famiglia!"
+    },
+    "board.danger": {
+      "fr": "Roi des traîtres élu Parrain = le clan tombe",
+      "en": "King of the traitors elected Godfather = the clan falls",
+      "es": "Rey de los traidores elegido Padrino = el clan cae"
+    },
+    "ritual.close.sub": {
+      "fr": "Au bip, les indics les ouvriront.",
+      "en": "At the beep, the snitches will open them.",
+      "es": "Al pitido, los soplones los abrirán."
+    },
+    "ritual.look": {
+      "fr": "Indics, regardez-vous",
+      "en": "Snitches, look at each other",
+      "es": "Soplones, miraos"
+    },
+    "ritual.shut": {
+      "fr": "Indics, fermez les yeux",
+      "en": "Snitches, close your eyes",
+      "es": "Soplones, cerrad los ojos"
+    },
+    "ritual.explain": {
+      "fr": "Au premier bip, les indics ouvrent les yeux et se reconnaissent. Quand la bougie s'éteint, ils referment les yeux. Aux 3 bips, tout le monde rouvre les yeux.",
+      "en": "At the first beep, the snitches open their eyes and recognise each other. When the candle goes out, they close their eyes again. At the 3 beeps, everyone opens their eyes.",
+      "es": "Al primer pitido, los soplones abren los ojos y se reconocen. Cuando la vela se apaga, vuelven a cerrar los ojos. A los 3 pitidos, todos abren los ojos."
+    },
+    "ritual.explain.blind": {
+      "fr": "Au premier bip, les indics ouvrent les yeux et se reconnaissent. Le Roi des traîtres garde les yeux fermés et lève le pouce : ses indics le connaissent, lui ne les connaît pas. Quand la bougie s'éteint, les indics referment les yeux. Aux 3 bips, tout le monde rouvre les yeux.",
+      "en": "At the first beep, the snitches open their eyes and recognise each other. The King of the traitors keeps his eyes closed and raises a thumb: his snitches know him, he doesn't know them. When the candle goes out, the snitches close their eyes. At the 3 beeps, everyone opens their eyes.",
+      "es": "Al primer pitido, los soplones abren los ojos y se reconocen. El Rey de los traidores mantiene los ojos cerrados y levanta el pulgar: sus soplones lo conocen, él no los conoce. Cuando la vela se apaga, los soplones cierran los ojos. A los 3 pitidos, todos abren los ojos."
+    },
+    "ritual.blind.hint": {
+      "fr": "Roi des traîtres : yeux fermés, pouce levé",
+      "en": "King of the traitors: eyes closed, thumb up",
+      "es": "Rey de los traidores: ojos cerrados, pulgar arriba"
+    },
+    "power.filature": {
+      "fr": "Filature",
+      "en": "Tailing",
+      "es": "Seguimiento"
+    },
+    "power.filature.board": {
+      "fr": "voir le camp d'un joueur",
+      "en": "see a player's side",
+      "es": "ver el bando de un jugador"
+    },
+    "power.filature.phone": {
+      "fr": "Choisis un joueur à faire suivre. Tu verras en secret s'il est de la Famille ou un Indic.",
+      "en": "Choose a player to have tailed. You will secretly see whether they are Family or a Snitch.",
+      "es": "Elige a quién hacer seguir. Verás en secreto si es de la Familia o un Soplón."
+    },
+    "power.filature.button": {
+      "fr": "Faire suivre",
+      "en": "Have them tailed",
+      "es": "Hacer seguir"
+    },
+    "power.filature.tv": {
+      "fr": "Filature : {c} choisit qui suivre en secret",
+      "en": "Tailing: {c} chooses who to follow in secret",
+      "es": "Seguimiento: {c} elige a quién seguir en secreto"
+    },
+    "power.filature.report": {
+      "fr": "RAPPORT DE FILATURE",
+      "en": "TAILING REPORT",
+      "es": "INFORME DE SEGUIMIENTO"
+    },
+    "power.filature.found": {
+      "fr": "Suivi trois jours. Vu deux fois près du commissariat.",
+      "en": "Followed for three days. Seen twice near the police station.",
+      "es": "Seguido tres días. Visto dos veces cerca de la comisaría."
+    },
+    "power.filature.clean": {
+      "fr": "Suivi trois jours. Rien à signaler, à part un faible pour les cannoli.",
+      "en": "Followed for three days. Nothing to report, apart from a weakness for cannoli.",
+      "es": "Seguido tres días. Nada que señalar, salvo su debilidad por los cannoli."
+    },
+    "power.renseignement": {
+      "fr": "Renseignement",
+      "en": "Intel",
+      "es": "Soplo"
+    },
+    "power.renseignement.board": {
+      "fr": "voir les 3 prochaines cartes",
+      "en": "see the next 3 cards",
+      "es": "ver las 3 próximas cartas"
+    },
+    "power.renseignement.phone": {
+      "fr": "Un ami au port t'a glissé un tuyau : voici les 3 prochaines cartes de la pioche, dans l'ordre.",
+      "en": "A friend at the harbour slipped you a tip: here are the next 3 cards of the draw pile, in order.",
+      "es": "Un amigo del puerto te dio un soplo: estas son las 3 próximas cartas del mazo, en orden."
+    },
+    "power.renseignement.tv": {
+      "fr": "Renseignement : {c} regarde les 3 prochaines cartes",
+      "en": "Intel: {c} looks at the next 3 cards",
+      "es": "Soplo: {c} mira las 3 próximas cartas"
+    },
+    "power.succession": {
+      "fr": "Succession",
+      "en": "Succession",
+      "es": "Sucesión"
+    },
+    "power.succession.board": {
+      "fr": "choisir le Consigliere",
+      "en": "choose the Consigliere",
+      "es": "elegir al Consigliere"
+    },
+    "power.succession.phone": {
+      "fr": "Désigne le prochain Consigliere. Ensuite, le tour de table reprend après toi.",
+      "en": "Name the next Consigliere. Then the turn order resumes after you.",
+      "es": "Nombra al próximo Consigliere. Después, el turno sigue a partir de ti."
+    },
+    "power.succession.button": {
+      "fr": "Nommer",
+      "en": "Name",
+      "es": "Nombrar"
+    },
+    "power.succession.tv": {
+      "fr": "Succession : {c} choisit le prochain Consigliere",
+      "en": "Succession: {c} chooses the next Consigliere",
+      "es": "Sucesión: {c} elige al próximo Consigliere"
+    },
+    "power.succession.intent": {
+      "fr": "{c} envisage de nommer {t} Consigliere",
+      "en": "{c} is thinking of naming {t} Consigliere",
+      "es": "{c} piensa nombrar Consigliere a {t}"
+    },
+    "power.execution": {
+      "fr": "Exécution",
+      "en": "Execution",
+      "es": "Ejecución"
+    },
+    "power.execution.board": {
+      "fr": "éliminer un joueur",
+      "en": "eliminate a player",
+      "es": "eliminar a un jugador"
+    },
+    "power.execution.phone": {
+      "fr": "Choisis qui « part en Floride ». Il ne votera plus, ne parlera plus et ne pourra plus être élu.",
+      "en": "Choose who “goes to Florida”. They will no longer vote, speak or be elected.",
+      "es": "Elige quién «se va a Florida». Ya no votará, no hablará ni podrá ser elegido."
+    },
+    "power.execution.button": {
+      "fr": "Envoyer en Floride :",
+      "en": "Send to Florida:",
+      "es": "Mandar a Florida:"
+    },
+    "power.execution.tv": {
+      "fr": "Exécution : {c} choisit qui part à Miami",
+      "en": "Execution: {c} chooses who goes to Miami",
+      "es": "Ejecución: {c} elige quién se va a Miami"
+    },
+    "power.execution.intent": {
+      "fr": "{c} envisage d'envoyer {t} à Miami",
+      "en": "{c} is thinking of sending {t} to Miami",
+      "es": "{c} piensa mandar a {t} a Miami"
+    },
+    "power.veto": {
+      "fr": "Omertà",
+      "en": "Omertà",
+      "es": "Omertà"
+    },
+    "power.veto.the": {
+      "fr": "L'Omertà",
+      "en": "The Omertà",
+      "es": "La Omertà"
+    },
+    "power.veto.button": {
+      "fr": "Proposer l'Omertà",
+      "en": "Propose the Omertà",
+      "es": "Proponer la Omertà"
+    },
+    "power.veto.ask": {
+      "fr": "{p} demande l'Omertà",
+      "en": "{p} asks for the Omertà",
+      "es": "{p} pide la Omertà"
+    },
+    "power.veto.explain": {
+      "fr": "Si {c} accepte, les deux cartes sont enterrées et le compteur de refus avance. Les autres peuvent donner leur avis ; {c} et {p} restent muets.",
+      "en": "If {c} agrees, both cards are buried and the refusal counter moves on. The others may give their opinion; {c} and {p} stay silent.",
+      "es": "Si {c} acepta, las dos cartas se entierran y el contador de rechazos avanza. Los demás pueden opinar; {c} y {p} se callan."
+    },
+    "exile.title": {
+      "fr": "{n} est parti en Floride",
+      "en": "{n} went to Florida",
+      "es": "{n} se fue a Florida"
+    },
+    "exile.again": {
+      "fr": "{n} a rejoint {others} en Floride",
+      "en": "{n} joined {others} in Florida",
+      "es": "{n} se unió a {others} en Florida"
+    },
+    "exile.sub": {
+      "fr": "La famille dit qu'il est parti à Miami, personne n'a plus jamais entendu parler de lui…",
+      "en": "The family says he went to Miami. Nobody ever heard from him again…",
+      "es": "La familia dice que se fue a Miami. Nadie volvió a saber de él…"
+    },
+    "exile.again.sub": {
+      "fr": "Étrangement, personne n'en a plus jamais entendu parler non plus…",
+      "en": "Strangely, nobody ever heard from them again either…",
+      "es": "Curiosamente, nadie volvió a saber de ellos tampoco…"
+    },
+    "exile.gone": {
+      "fr": "à Miami",
+      "en": "in Miami",
+      "es": "en Miami"
+    },
+    "exile.phone": {
+      "fr": "Tu es parti en Floride.",
+      "en": "You went to Florida.",
+      "es": "Te fuiste a Florida."
+    },
+    "exile.phone.sub": {
+      "fr": "La famille dit qu'il est parti à Miami, personne n'a plus jamais entendu parler de lui…",
+      "en": "The family says you went to Miami. Nobody ever heard from you again…",
+      "es": "La familia dice que te fuiste a Miami. Nadie volvió a saber de ti…"
+    },
+    "end.family": {
+      "fr": "La famille règne",
+      "en": "The family rules",
+      "es": "La familia manda"
+    },
+    "end.informant": {
+      "fr": "Le clan est tombé",
+      "en": "The clan has fallen",
+      "es": "El clan ha caído"
+    },
+    "end.family.cards": {
+      "fr": "5 cartes Famille sont posées.",
+      "en": "5 Family cards are played.",
+      "es": "Hay 5 cartas Familia."
+    },
+    "end.chief.executed": {
+      "fr": "Le Roi des traîtres est parti à Miami.",
+      "en": "The King of the traitors went to Miami.",
+      "es": "El Rey de los traidores se fue a Miami."
+    },
+    "end.informant.cards": {
+      "fr": "6 cartes Indic sont posées. Arrivederci, la Famiglia !",
+      "en": "6 Snitch cards are played. Arrivederci, la Famiglia!",
+      "es": "Hay 6 cartas Soplón. ¡Arrivederci, la Famiglia!"
+    },
+    "end.chief.elected": {
+      "fr": "Le Roi des traîtres a été élu Parrain.",
+      "en": "The King of the traitors was elected Godfather.",
+      "es": "El Rey de los traidores fue elegido Padrino."
+    }
+  },
+  "questions": [
+    {
+      "fr": "{c}, pourquoi {p} ?",
+      "en": "{c}, why {p}?",
+      "es": "{c}, ¿por qué {p}?"
+    },
+    {
+      "fr": "{p}, à qui fais-tu confiance à cette table ?",
+      "en": "{p}, who do you trust at this table?",
+      "es": "{p}, ¿en quién confías en esta mesa?"
+    },
+    {
+      "fr": "Qui a voté contre au dernier tour, et pourquoi ?",
+      "en": "Who voted against last round, and why?",
+      "es": "¿Quién votó en contra la última vez, y por qué?"
+    },
+    {
+      "fr": "Quelqu'un a-t-il menti sur ses cartes ?",
+      "en": "Did someone lie about their cards?",
+      "es": "¿Alguien mintió sobre sus cartas?"
+    },
+    {
+      "fr": "{p}, qu'aurais-tu fait à la place de {c} ?",
+      "en": "{p}, what would you have done in {c}'s place?",
+      "es": "{p}, ¿qué habrías hecho en el lugar de {c}?"
+    },
+    {
+      "fr": "Qui n'a encore rien dit ce soir ?",
+      "en": "Who hasn't said anything tonight?",
+      "es": "¿Quién no ha dicho nada esta noche?"
+    },
+    {
+      "fr": "{c}, qui n'aurais-tu jamais proposé ?",
+      "en": "{c}, who would you never have proposed?",
+      "es": "{c}, ¿a quién no habrías propuesto nunca?"
+    },
+    {
+      "fr": "Qui a l'air un peu trop calme ?",
+      "en": "Who looks a little too calm?",
+      "es": "¿Quién parece demasiado tranquilo?"
+    }
+  ]
+}
