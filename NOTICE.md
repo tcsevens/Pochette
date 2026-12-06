@@ -31,9 +31,9 @@ The weather ambiance uses seven more Pixabay videos, under the same Pixabay Cont
 | Clouds | `vid_nuages.mp4` | Pixabay | [Pauline_17](https://pixabay.com/users/pauline_17-5377239/) |
 | Fog | `vid_brouillard.mp4` | Pixabay | [doktorkleinmusic](https://pixabay.com/users/doktorkleinmusic-5871510/) |
 | Rain (day) | `vid_pluie_jour.mp4` | Pixabay | Anonymous author, [video page](https://pixabay.com/videos/ai-generated-porch-rain-rainy-day-211089/) |
-| Rain (night) | `vid_pluie_nuit.mp4` | Pixabay | [Phile-Rain](https://pixabay.com/users/phile-rain-17966097/) |
+| Rain (night) | `vid_pluie_nuit.mp4` | Pixabay | [tramp963](https://pixabay.com/users/tramp963-3529620/) |
 | Storm | `vid_orage.mp4` | Pixabay | [Girl_From_Nowhere](https://pixabay.com/users/girl_from_nowhere-51917114/) |
-| Snow | `vid_neige.mp4` | Pixabay | [Nils_Vega](https://pixabay.com/users/nils_vega-16222851/) |
+| Snow | `vid_neige.mp4` | Pixabay | [Mohamed_hassan](https://pixabay.com/users/mohamed_hassan-5229782/) |
 
 The cloud and fog images (`wx_*.png`) are drawn for this project.
 
