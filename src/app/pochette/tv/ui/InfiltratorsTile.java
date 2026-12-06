@@ -35,15 +35,21 @@ final class InfiltratorsTile {
         Path round = new Path();
         round.addRoundRect(box, rr, rr, Path.Direction.CW);
         c.clipPath(round);
-        float sx = w * 0.73f;
-        fill.setShader(new RadialGradient(sx, h * 0.55f, 430f, 0x4DFFD9A0, 0x00FFE6A8, Shader.TileMode.CLAMP));   // lamp light on the suspects
+        boolean compact = w < 1100;                       // two columns wide (next to the shared queue): smaller suspects on the right
+        float sx = compact ? w - 210 : w * 0.73f, f = compact ? 0.66f : 1f;
+        fill.setShader(new RadialGradient(sx, h * 0.55f, 430f * f, 0x4DFFD9A0, 0x00FFE6A8, Shader.TileMode.CLAMP));   // lamp light on the suspects
         c.drawRect(sx - 440, 0, sx + 440, h, fill);
         fill.setShader(null);
-        float base = h - 168;
-        mafia(c, sx - 250, base + 6, 1.0f);
-        elf(c, sx - 78, base + 10, 1.0f);
-        lep(c, sx + 92, base + 6, 1.0f);
-        unknown(c, sx + 255, base + 10, 0.95f, regular);
+        float base = h - 168 + (compact ? 50 : 0);
+        mafia(c, sx - 250 * f, base + 6, f);
+        elf(c, sx - 78 * f, base + 10, f);
+        lep(c, sx + 92 * f, base + 6, f);
+        unknown(c, sx + 255 * f, base + 10, 0.95f * f, regular);
+        if (compact) {                                    // keeps the title readable over the figures
+            fill.setShader(new LinearGradient(0, 0, w * 0.75f, 0, 0xE60B0710, 0x000B0710, Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, fill);
+            fill.setShader(null);
+        }
         fill.setShader(new LinearGradient(0, h - 90, 0, h, 0x009A8AB0, 0x479A8AB0, Shader.TileMode.CLAMP));        // fog
         c.drawRect(0, h - 90, w, h, fill);
         fill.setShader(null);
@@ -58,10 +64,10 @@ final class InfiltratorsTile {
         tp.setShader(null);
         tp.setTypeface(medium); tp.setTextSize(19f); tp.setColor(0xE6E3C27A);
         spaced(c, T.t("QUI MENT À CETTE TABLE ?"), 40, 42, 6f);
-        tp.setTypeface(serif); tp.setTextSize(86f); tp.setColor(0xFFFFFFFF);
-        c.drawText("The Infiltrators", 36, 150, tp);
+        tp.setTypeface(serif); tp.setTextSize(compact ? 70f : 86f); tp.setColor(0xFFFFFFFF);
+        c.drawText("The Infiltrators", 36, compact ? 138 : 150, tp);
         tp.setTypeface(regular); tp.setTextSize(24f); tp.setColor(0xC7FFFFFF);
-        c.drawText(T.t("Les Infiltrés · bluff et rôles cachés · 5 à 10 joueurs"), 40, 204, tp);
+        c.drawText(compact ? T.t("Rôles cachés · 5 à 10 joueurs") : T.t("Les Infiltrés · bluff et rôles cachés · 5 à 10 joueurs"), 40, compact ? 190 : 204, tp);
         c.restore();
     }
 

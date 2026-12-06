@@ -34,7 +34,6 @@ public final class GamesMenu {
     /** « Réorganiser » of the folder: order, add, delete the themes. */
     public static final int ARRANGE = 13;
     private String arrangeSel;
-    private boolean delAsk;
     private app.pochette.tv.party.ThemeServer themeServer;
     /** Times the credits open by themselves when the folder opens (the first launches only). */
     private static final int CREDITS_SHOWN = 3;
@@ -118,7 +117,7 @@ public final class GamesMenu {
         }
 
         gameSel = index;
-        if (index == ARRANGE) { arrangeSel = null; delAsk = false; }
+        if (index == ARRANGE) arrangeSel = null;
         if (index < 4) prefs.setGameInt("mode", index);
         if (index < 4 || index == CONSIGLIERI || index == LUTINS || index >= USER_THEME) favorites.load();   // to check that its playlist still exists
         menu.ambChanged();
@@ -173,18 +172,15 @@ public final class GamesMenu {
         }
         if (gameSel == ARRANGE) {
             out.add(MenuOverlay.Row.button("tsrv", T.t("＋  AJOUTER UN THÈME (IMPORTER)")));
-            out.add(MenuOverlay.Row.text(T.t("Choisis un thème pour le déplacer ou le supprimer.")));
+            out.add(MenuOverlay.Row.text(T.t("OK pour saisir un thème, ▲▼ pour le déplacer, OK pour le poser. ▶ mène à la corbeille de tes thèmes.")));
             List<String> order = themeOrder();
             for (int k = 0; k < order.size(); k++) {
                 String id = order.get(k);
-                boolean sel = id.equals(arrangeSel), mineT = !app.pochette.tv.party.ThemeStore.builtIn(id);
-                out.add(MenuOverlay.Row.action("tsel:" + id, (k + 1) + ".  " + app.pochette.tv.party.ThemeStore.name(id) + (sel ? "   ◀" : "")));
-                if (!sel) continue;
-                if (k > 0) out.add(MenuOverlay.Row.button("tup", T.t("▲  Monter")));
-                if (k < order.size() - 1) out.add(MenuOverlay.Row.button("tdown", T.t("▼  Descendre")));
-                if (mineT) out.add(MenuOverlay.Row.button("tdel", delAsk ? T.t("Confirmer : supprimer de la télé") : T.t("Supprimer ce thème")));
+                MenuOverlay.Row r = MenuOverlay.Row.sortItem("tsel:" + id, app.pochette.tv.party.ThemeStore.name(id), k + 1, id.equals(arrangeSel));
+                out.add(app.pochette.tv.party.ThemeStore.builtIn(id) ? r : r.deletable());   // own themes have a bin
             }
             out.add(MenuOverlay.Row.text(T.t("Les Consiglieri et Lutins & Leprechauns sont fournis avec l'appli : on peut les déplacer, pas les supprimer.")));
+            out.add(MenuOverlay.Row.button("tdone", T.t("✓  Terminer")));
             return out;
         }
         if (gameSel == CREATE_THEME) {
@@ -253,27 +249,13 @@ public final class GamesMenu {
         if ("credok".equals(id)) {
             gameSel = -1;
             menu.ambChanged();
+        } else if ("tdone".equals(id)) {
+            gameSel = -1;
+            arrangeSel = null;
+            menu.ambChanged();
         } else if (id.startsWith("tsel:")) {
             String t = id.substring(5);
             arrangeSel = t.equals(arrangeSel) ? null : t;
-            delAsk = false;
-            menu.refresh();
-        } else if (("tup".equals(id) || "tdown".equals(id)) && arrangeSel != null) {
-            List<String> order = themeOrder();
-            int k = order.indexOf(arrangeSel), to = k + ("tup".equals(id) ? -1 : 1);
-            if (k >= 0 && to >= 0 && to < order.size()) {
-                order.add(to, order.remove(k));
-                StringBuilder b = new StringBuilder();
-                for (String o : order) b.append(b.length() > 0 ? "," : "").append(o);
-                prefs.themeOrder(b.toString());
-            }
-            menu.refresh();
-        } else if ("tdel".equals(id) && arrangeSel != null) {
-            if (!delAsk) { delAsk = true; menu.refresh(); return; }
-            app.pochette.tv.party.ThemeStore.delete(arrangeSel);
-            view.showToast(T.t("Thème supprimé"), 2500);
-            arrangeSel = null;
-            delAsk = false;
             menu.refresh();
         } else if ("tsrv".equals(id)) {
             if (themeServer == null) themeServer = new app.pochette.tv.party.ThemeServer();
@@ -501,7 +483,36 @@ public final class GamesMenu {
     }
 
     /** Back inside the section: picker or options to the grid. False when already on the grid. */
+    /** ▲▼ on the picked-up theme: moves it, returns the id of its row afterwards. */
+    public String sortMove(String id, int dir) {
+        if (!id.startsWith("tsel:")) return null;
+        String t = id.substring(5);
+        List<String> order = themeOrder();
+        int k = order.indexOf(t), to = k + dir;
+        if (k < 0 || to < 0 || to >= order.size()) return id;
+        order.add(to, order.remove(k));
+        StringBuilder b = new StringBuilder();
+        for (String o : order) b.append(b.length() > 0 ? "," : "").append(o);
+        prefs.themeOrder(b.toString());
+        return id;
+    }
+
+    /** The bin of an own theme (confirmed twice in the menu): deletes it from the TV. */
+    public String sortDelete(String id) {
+        if (!id.startsWith("tsel:")) return null;
+        String t = id.substring(5);
+        if (app.pochette.tv.party.ThemeStore.builtIn(t)) return null;
+        List<String> order = themeOrder();
+        int k = order.indexOf(t);
+        app.pochette.tv.party.ThemeStore.delete(t);
+        view.showToast(T.t("Thème supprimé"), 2500);
+        if (t.equals(arrangeSel)) arrangeSel = null;
+        order = themeOrder();
+        return order.isEmpty() ? null : "tsel:" + order.get(Math.max(0, Math.min(k, order.size() - 1)));
+    }
+
     public boolean back() {
+        if (gameSel == ARRANGE && arrangeSel != null) { arrangeSel = null; return true; }   // puts the theme down first
         if (gamePick) { gamePick = false; pickForConsiglieri = false; return true; }
         if (gameSel >= 0) { gameSel = -1; return true; }
         if (infiltrators) { infiltrators = false; return true; }

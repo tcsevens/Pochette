@@ -24,7 +24,8 @@ Tested on a Google TV Chromecast; interface in English, French and Spanish.
 - **Works with UPnP off**: if UPnP is turned off in the Sonos app, Pochette finds the speakers by mDNS and uses the local websocket API instead (cover, controls, favourites, ambiances, rooms, games). Only the "What's playing now" menu needs UPnP.
 - **New Year's Eve**: on 31 December, banners one hour and ten minutes before midnight, a countdown in the last minute, then "Happy New Year" with fireworks (can be turned off in Settings › Interface).
 - **Birthday ambiance**: type a name and an age from your phone; the ambiance starts with a "Happy birthday" screen with balloons, until you press Back.
-- **Already played**: the info page lists the last sessions' songs, with a QR code to find one on Spotify.
+- **History**: the info page (tabs Music, Artist(s), History) lists the last sessions' songs; with Spotify, OK puts one next in the queue, otherwise a QR code finds it on Spotify.
+- **Rearrange favourites**: Favourites › Rearrange, OK to pick one up, arrows to move it.
 - **Dim the screen**: Display › a slider to darken the picture at night.
 - **Shared queue** (optional, needs Spotify): guests add a song from their phone.
 - **Up next**, rooms picker, screensaver mode, clock when idle, and a menu drawn by the app (it warns you if the TV's system click sounds are on, and how to turn them off).

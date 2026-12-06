@@ -122,6 +122,24 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         root.addView(consiglieriView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         infoView = new InfoView(this);
         root.addView(infoView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        infoView.setQueuer(new InfoView.Queuer() {          // OK on a song of the history: find it on Spotify, play it next
+            @Override public boolean ready() { return poller != null && poller.spotify.enabled(); }
+            @Override public void queue(final String title, final String artist, final InfoView.Done done) {
+                final Poller p = poller;
+                new Thread(new Runnable() { @Override public void run() {
+                    boolean ok = false;
+                    try {
+                        java.util.List<app.pochette.tv.sonos.SonosClient.Item> r = p.spotify.search("track:" + title + (artist.length() > 0 ? " artist:" + artist : ""), 1);
+                        if (r.isEmpty()) r = p.spotify.search((title + " " + artist).trim(), 1);
+                        if (!r.isEmpty() && r.get(0).uri.length() > 0) {
+                            if (!p.enqueueSonos(r.get(0).uri, r.get(0).title)) p.spotify.addToQueue(r.get(0).uri);
+                            ok = true;
+                        }
+                    } catch (Exception e) { app.pochette.tv.core.Journal.w("Historique", "mise à suivre impossible : " + e); }
+                    done.result(ok);
+                } }, "history-queue").start();
+            }
+        });
         wifiBig = new WifiBigView(this);
         guideView = new GuideView(this);
         guideView.setHost(new GuideView.Host() {
@@ -590,6 +608,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
             case MenuOverlay.SEC_AMB: return amb.back();
             case MenuOverlay.SEC_GAMES: return games.back();
             case MenuOverlay.SEC_SETTINGS: return settings.back();
+            case MenuOverlay.SEC_FAV: return fav.back();
             default: return false;
         }
     }
@@ -610,6 +629,21 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
             case MenuOverlay.SEC_GAMES: games.choice(row.id, index); break;
             default: settings.choice(section, row, index);
         }
+    }
+
+    @Override public String sortMove(int section, MenuOverlay.Row row, int dir) {
+        if (row.id == null) return null;
+        if (section == MenuOverlay.SEC_FAV) return fav.sortMove(row.id, dir);
+        if (section == MenuOverlay.SEC_GAMES) return games.sortMove(row.id, dir);
+        if (section == MenuOverlay.SEC_AMB) return amb.sortMove(row.id, dir);
+        return null;
+    }
+
+    @Override public String sortDelete(int section, MenuOverlay.Row row) {
+        if (row.id == null) return null;
+        if (section == MenuOverlay.SEC_GAMES) return games.sortDelete(row.id);
+        if (section == MenuOverlay.SEC_AMB) return amb.sortDelete(row.id);
+        return null;
     }
 
     @Override public void onActivate(int section, MenuOverlay.Row row) {

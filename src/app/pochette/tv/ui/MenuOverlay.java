@@ -66,6 +66,12 @@ public class MenuOverlay extends View {
         /** Chips row drawn as a strip of preview cards instead of pills. */
         public boolean cards;
         public int dot;     // text rows: 0 none, 1 green, 2 orange, 3 grey (a small flat square before the text)
+        /** Rows of a list to rearrange: position shown before the label (0 = not such a row), and picked up. */
+        public int num;
+        public boolean grabbed;
+        /** Items of a list to rearrange that can be deleted: a bin at the end of the row (▶, then OK twice). */
+        public boolean trash;
+        public Row deletable() { trash = true; return this; }
 
         static Row make(String id, int kind, String label) {
             Row r = new Row();
@@ -79,6 +85,8 @@ public class MenuOverlay extends View {
         public static Row toggle(String id, String label, boolean on) { Row r = make(id, ROW_TOGGLE, label); r.on = on; return r; }
         public static Row slider(String id, String label, int value, int max) { Row r = make(id, ROW_SLIDER, label); r.selected = value; r.max = max; return r; }
         public static Row action(String id, String label) { return make(id, ROW_ACTION, label); }
+        /** An item of a list to rearrange: OK picks it up, ▲▼ move it, OK puts it down. */
+        public static Row sortItem(String id, String label, int num, boolean grabbed) { Row r = make(id, ROW_ACTION, label); r.num = num; r.grabbed = grabbed; return r; }
         public static Row check(String id, String label, boolean on) { Row r = make(id, ROW_CHECK, label); r.on = on; return r; }
         public static Row button(String id, String label) { return make(id, ROW_BUTTON, label); }
         public static Row text(String label) { return make(null, ROW_TEXT, label); }
@@ -149,6 +157,10 @@ public class MenuOverlay extends View {
         void ambReorderBack();
         /** Back inside a section; true when the host went one page back itself. */
         boolean onBack(int section);
+        /** Moves the picked-up item of a list to rearrange one step (dir -1 up, +1 down); the id of its row afterwards, or null. */
+        String sortMove(int section, Row row, int dir);
+        /** Deletes that item of a list to rearrange; the id of the row to put the cursor on afterwards, or null. */
+        String sortDelete(int section, Row row);
         /** Next tracks of the queue and jumping to one of them. */
         List<SonosClient.Item> upNext();
         void queueJump(int index);
@@ -269,7 +281,10 @@ public class MenuOverlay extends View {
         for (int i = 0; i < n; i++) {
             Card cd = cs.get(i);
             if (cd.mini) { if (lMini < 0) lMini = i; minis.add(i); lr[i] = -1; continue; }
-            if (cd.wide) { if (c > 0) { r++; c = 0; } lr[i] = r; lc[i] = 0; ls[i] = 3; r++; continue; }
+            if (cd.wide) {                                     // the rest of the row when two columns are free, else a whole row
+                if (c > 1) { r++; c = 0; }
+                lr[i] = r; lc[i] = c; ls[i] = 3 - c; r++; c = 0; continue;
+            }
             lr[i] = r; lc[i] = c; ls[i] = 1;
             if (++c == 3) { r++; c = 0; }
         }
@@ -336,13 +351,25 @@ public class MenuOverlay extends View {
     }
 
     /** Rebuild the rows of the open section (after a setting changed elsewhere). */
+    /** The row whose bin has the cursor (null: none), and whether it asks for the second OK. */
+    private Row trashRow;
+    private boolean trashAsk;
+
     public void refresh() {
+        trashRow = null; trashAsk = false;
         if (visible && (zone == Z_RAIL || zone == Z_PANEL || zone == Z_GRID) && railIdx != SEC_PLAY) {
             rows = host.rows(railIdx);
             if (rowIdx >= rows.size()) rowIdx = Math.max(0, rows.size() - 1);
             if (zone == Z_PANEL && (rowIdx < 0 || rowIdx >= rows.size() || !rows.get(rowIdx).focusable())) rowIdx = Math.max(0, firstFocusable());
         }
         invalidate();
+    }
+
+    /** Puts the cursor on the first of these rows that exists (after a move, the cursor stays on the same button). */
+    public void focusOn(String... ids) {
+        for (String id : ids) for (int i = 0; i < rows.size(); i++) {
+            if (id.equals(rows.get(i).id) && rows.get(i).focusable()) { rowIdx = i; invalidate(); return; }
+        }
     }
 
     private void bump() {
@@ -435,6 +462,7 @@ public class MenuOverlay extends View {
                 invalidate();
                 return true;
             }
+            if (zone == Z_PANEL && trashRow != null) { trashRow = null; trashAsk = false; invalidate(); return true; }
             if (zone == Z_PANEL && host.onBack(railIdx)) {
                 rows = host.rows(railIdx);
                 chipCursor = -1;
@@ -585,6 +613,28 @@ public class MenuOverlay extends View {
         // Z_PANEL
         if (rows.isEmpty()) { if (toEdge) zone = Z_RAIL; invalidate(); return true; }
         Row r = rows.get(Math.min(rowIdx, rows.size() - 1));
+        if (trashRow != null && trashRow == r) {                          // the bin has the cursor: OK asks, OK again deletes
+            if (ok) {
+                if (!first) return true;
+                if (!trashAsk) { trashAsk = true; invalidate(); return true; }
+                String nid = host.sortDelete(railIdx, r);
+                trashRow = null; trashAsk = false;
+                rows = host.rows(railIdx);
+                if (rowIdx >= rows.size()) rowIdx = Math.max(0, rows.size() - 1);
+                if (nid != null) focusOn(nid);
+                invalidate();
+                return true;
+            }
+            trashRow = null; trashAsk = false;
+            if (!(up || down)) { invalidate(); return true; }               // ◀ (or anything else) only leaves the bin
+        } else trashRow = null;
+        if (toContent && r.num > 0 && r.trash && !r.grabbed) { if (first) { trashRow = r; trashAsk = false; } invalidate(); return true; }
+        if ((up || down) && r.grabbed) {                                   // a picked-up item follows the arrows
+            String nid = host.sortMove(railIdx, r, up ? -1 : 1);
+            if (nid != null) { rows = host.rows(railIdx); focusOn(nid); }
+            invalidate();
+            return true;
+        }
         if (up || down) {
             chipCursor = -1;
             int i = rowIdx;
@@ -1161,7 +1211,12 @@ public class MenuOverlay extends View {
 
         resetTp();
         tp.setTypeface(regular); tp.setTextSize(17f * s); tp.setColor(0xB3FFFFFF);
-        String hint = zone == Z_PANEL ? T.t("▲▼ ◀ ▶ se déplacer   OK choisir   Retour") : "▶" + T.t(" ou OK pour entrer");
+        Row cur = zone == Z_PANEL && rowIdx >= 0 && rowIdx < rows.size() ? rows.get(rowIdx) : null;
+        String hint = cur != null && cur.grabbed ? T.t("▲▼ déplacer   OK poser")
+                : cur != null && cur == trashRow ? (trashAsk ? T.t("OK supprimer   ◀ annuler") : T.t("OK supprimer   ◀ retour"))
+                : cur != null && cur.num > 0 && cur.trash ? T.t("▲▼ choisir   OK saisir   ▶ corbeille   Retour terminer")
+                : cur != null && cur.num > 0 ? T.t("▲▼ choisir   OK saisir   Retour terminer")
+                : zone == Z_PANEL ? T.t("▲▼ ◀ ▶ se déplacer   OK choisir   Retour") : "▶" + T.t(" ou OK pour entrer");
         c.drawText(hint, px + pad, H - 26f * s, tp);
     }
 
@@ -1201,6 +1256,62 @@ public class MenuOverlay extends View {
     }
 
     /** Rounded plate behind a control; the focused one gets the gold ring. */
+    /** An item of a list to rearrange: its position, its name, a grip; gold and slightly bigger while picked up. */
+    private void drawSortRow(Canvas c, Row r, float x, float y, float cw, float h, float s, boolean focused) {
+        int ink;
+        if (r.grabbed) {
+            float g = 4f * s;
+            rf.set(x - 14f * s - g, y - 6f * s - g, x + cw + 14f * s + g, y + h + 6f * s + g);
+            fill.setColor(0xFFE8C468);
+            c.drawRoundRect(rf, 14f * s, 14f * s, fill);
+            ink = 0xFF2A1D05;
+        } else {
+            plate(c, x, y, cw, h, s, focused);
+            ink = 0xFFFFFFFF;
+        }
+        resetTp();
+        float ty = y + h / 2f + 6f * s;
+        tp.setTypeface(medium); tp.setTextSize(16f * s); tp.setTextAlign(Paint.Align.RIGHT);
+        tp.setColor(r.grabbed ? 0xB32A1D05 : 0x80FFFFFF);
+        c.drawText(String.valueOf(r.num), x + 24f * s, ty, tp);
+        tp.setTextAlign(Paint.Align.LEFT);
+        tp.setTypeface(focused ? medium : regular); tp.setTextSize(17f * s); tp.setColor(ink);
+        c.drawText(ellipsize(r.label, cw - (r.trash ? 200f : 90f) * s), x + 40f * s, ty, tp);
+        if (r.trash && !r.grabbed) { drawBin(c, r, x + cw, y + h / 2f, s, focused); return; }
+        if (!focused) return;
+        stroke.setColor(r.grabbed ? ink : 0x99FFFFFF); stroke.setStrokeWidth(2.5f * s);   // grip: three lines, or up/down arrows while held
+        float gx = x + cw - 16f * s, gy = y + h / 2f;
+        if (r.grabbed) {
+            c.drawLine(gx, gy - 11f * s, gx, gy + 11f * s, stroke);
+            c.drawLine(gx - 6f * s, gy - 5f * s, gx, gy - 11f * s, stroke); c.drawLine(gx + 6f * s, gy - 5f * s, gx, gy - 11f * s, stroke);
+            c.drawLine(gx - 6f * s, gy + 5f * s, gx, gy + 11f * s, stroke); c.drawLine(gx + 6f * s, gy + 5f * s, gx, gy + 11f * s, stroke);
+        } else for (int k = -1; k <= 1; k++) c.drawLine(gx - 9f * s, gy + k * 6f * s, gx + 9f * s, gy + k * 6f * s, stroke);
+    }
+
+    /** The bin at the end of a deletable row: faint, outlined when the row has the cursor, an orange then red button on it. */
+    private void drawBin(Canvas c, Row r, float right, float cy, float s, boolean focused) {
+        boolean on = focused && r == trashRow, ask = on && trashAsk;
+        resetTp();
+        tp.setTypeface(bold); tp.setTextSize(16f * s);
+        String word = ask ? T.t("Supprimer ?") : "";
+        float bw = 40f * s + (ask ? tp.measureText(word) + 12f * s : 0), bh = 34f * s;
+        rf.set(right + 6f * s - bw, cy - bh / 2f, right + 6f * s, cy + bh / 2f);
+        if (on) { fill.setColor(ask ? 0xFFC0392B : 0xFF8E4435); c.drawRoundRect(rf, 8f * s, 8f * s, fill); }
+        else if (focused) { stroke.setColor(0x59FFFFFF); stroke.setStrokeWidth(1.5f * s); c.drawRoundRect(rf, 8f * s, 8f * s, stroke); }
+        int ink = on ? 0xFFFFFFFF : focused ? 0xCCFFFFFF : 0x59FFFFFF;
+        float ix = rf.left + 20f * s;                                        // bin: lid, handle, body with two lines
+        stroke.setColor(ink); stroke.setStrokeWidth(2f * s); stroke.setStrokeCap(Paint.Cap.ROUND);
+        c.drawLine(ix - 8f * s, cy - 6f * s, ix + 8f * s, cy - 6f * s, stroke);
+        c.drawLine(ix - 3f * s, cy - 9f * s, ix + 3f * s, cy - 9f * s, stroke);
+        android.graphics.Path b = new android.graphics.Path();
+        b.moveTo(ix - 6f * s, cy - 6f * s); b.lineTo(ix - 5f * s, cy + 9f * s); b.lineTo(ix + 5f * s, cy + 9f * s); b.lineTo(ix + 6f * s, cy - 6f * s);
+        c.drawPath(b, stroke);
+        c.drawLine(ix - 1.8f * s, cy - 2f * s, ix - 1.5f * s, cy + 5.5f * s, stroke);
+        c.drawLine(ix + 1.8f * s, cy - 2f * s, ix + 1.5f * s, cy + 5.5f * s, stroke);
+        stroke.setStrokeCap(Paint.Cap.BUTT);
+        if (ask) { tp.setColor(0xFFFFFFFF); c.drawText(word, ix + 16f * s, cy + 6f * s, tp); }
+    }
+
     private void plate(Canvas c, float x, float y, float cw, float h, float s, boolean focused) {
         rf.set(x - 14f * s, y - 6f * s, x + cw + 14f * s, y + h + 6f * s);
         fill.setColor(0x14FFFFFF);
@@ -1296,6 +1407,7 @@ public class MenuOverlay extends View {
     }
 
     private void drawRow(Canvas c, Row r, float x, float y, float cw, float h, float s, boolean focused) {
+        if (r.num > 0) { drawSortRow(c, r, x, y, cw, h, s, focused); return; }
         if (r.kind != ROW_TEXT && r.kind != ROW_BUTTON && !(r.kind == ROW_CHIPS && r.cards)) plate(c, x, y, cw, h, s, focused);
         if (r.kind == ROW_CHIPS && r.cards) { drawCardStrip(c, r, x, y, cw, s, focused); return; }
         if (r.kind == ROW_SLIDER) {

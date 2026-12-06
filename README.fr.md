@@ -24,7 +24,8 @@ Testée sur un Chromecast Google TV ; interface en français, anglais et espagno
 - **Fonctionne sans UPnP** : si l'UPnP est désactivé dans l'appli Sonos, Pochette trouve les enceintes par mDNS et passe par l'API websocket locale (pochette, commandes, favoris, ambiances, pièces, jeux). Seul le menu « Ce qui joue en ce moment » demande l'UPnP.
 - **Nouvel An** : le 31 décembre, des bandeaux une heure et dix minutes avant minuit, un décompte dans la dernière minute, puis « Bonne année » avec un feu d'artifice (désactivable dans Réglages › Interface).
 - **Ambiance Anniversaire** : tape un prénom et un âge depuis ton téléphone ; l'ambiance démarre avec un écran « Joyeux anniversaire » et des ballons, jusqu'à ce que tu appuies sur Retour.
-- **Déjà joué** : la page d'infos liste les titres des dernières sessions, avec un QR code pour retrouver un titre sur Spotify.
+- **Historique** : la page d'infos (onglets Musique, Artiste(s), Historique) liste les titres des dernières sessions ; avec Spotify, OK met un titre à suivre, sinon un QR code le retrouve sur Spotify.
+- **Réorganiser les favoris** : Favoris › Réorganiser, OK pour saisir, les flèches pour déplacer.
 - **Assombrir l'écran** : Affichage › un curseur pour baisser l'image le soir.
 - **File d'attente partagée** (facultative, demande Spotify) : les invités ajoutent une chanson depuis leur téléphone.
 - **À suivre**, choix des pièces, mode économiseur d'écran, horloge quand rien ne joue, et un menu dessiné par l'app (elle te prévient si les sons système de la télé sont actifs, et comment les couper).

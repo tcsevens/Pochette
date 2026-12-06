@@ -146,7 +146,7 @@ public final class SettingsMenu {
                 out.add(MenuOverlay.Row.head(T.t("Interface")));
                 out.add(MenuOverlay.Row.chips("lang", T.t("Langue"), new String[]{T.t("Automatique"), "Français", "English", "Español"}, prefs.lang()));
                 out.add(MenuOverlay.Row.toggle("newyear", T.t("Décompte du Nouvel An (31 décembre)"), prefs.newYear()));
-                out.add(MenuOverlay.Row.action("histclear", T.t("Effacer l'historique « Déjà joué »")));
+                out.add(MenuOverlay.Row.action("histclear", T.t("Effacer l'historique")));
                 out.add(MenuOverlay.Row.head(T.t("Invités")));
                 out.add(MenuOverlay.Row.action("wifi", T.t("Wi-Fi des invités : ") + (prefs.wifiSsid().length() > 0 ? prefs.wifiSsid() : T.t("non configuré"))));
                 if (prefs.wifiSsid().length() > 0) {

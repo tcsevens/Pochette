@@ -19,7 +19,7 @@ public final class Prefs {
     public String wifiPass() { return p.getString("wifi_pass", ""); }
     public void wifi(String ssid, String pass) { p.edit().putString("wifi_ssid", ssid).putString("wifi_pass", pass).apply(); }
     /** Where the guest Wi-Fi QR code stays on screen: 0 nowhere, 1 in the menu, 2 bottom-left corner, 3 bottom-right corner. */
-    public int wifiShow() { int v = p.getInt("wifi_show", 0); return v > 3 ? 0 : v; }   // 0 hidden, 1 menu button, 2 bottom left, 3 bottom right
+    public int wifiShow() { int v = p.getInt("wifi_show", 1); return v > 3 ? 1 : v; }   // 0 hidden, 1 menu button (default once set up), 2 bottom left, 3 bottom right
     public void wifiShow(int v) { p.edit().putInt("wifi_show", v).apply(); }
     /** QR payload of the guest Wi-Fi when it is set up, else "". */
     public String wifiPayload() { return wifiSsid().length() > 0 ? WifiQr.payload(wifiSsid(), wifiPass()) : ""; }
@@ -199,6 +199,9 @@ public final class Prefs {
         return game.equals("t_mafia") ? consiglieriFav() : "";      // the Mafia had its own before; the others start empty
     }
     /** Order of the theme tiles of The Infiltrators: theme ids, comma separated. */
+    /** Owner's order of the Sonos favourites (keys, one per line); new favourites come last. */
+    public String favOrder() { return p.getString("fav_order", ""); }
+    public void favOrder(String v) { p.edit().putString("fav_order", v).apply(); }
     public String themeOrder() { return p.getString("g_torder", ""); }
     public void themeOrder(String v) { p.edit().putString("g_torder", v).apply(); }
 

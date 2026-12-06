@@ -58,21 +58,18 @@ public final class AmbianceMenu {
     public boolean editing() { return ambEdit >= 0 || arranging; }
 
     /** « Réorganiser » panel: order and delete the ambiances, or add one. */
-    private boolean arranging, delAsk;
+    private boolean arranging;
     private int arrangeSel = -1;
 
     private List<MenuOverlay.Row> arrangeRows() {
         List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
         out.add(MenuOverlay.Row.button("aanew", T.t("＋  NOUVELLE AMBIANCE")));
-        out.add(MenuOverlay.Row.text(T.t("Choisis une ambiance pour la déplacer ou la supprimer.")));
+        out.add(MenuOverlay.Row.text(T.t("OK pour saisir une ambiance, ▲▼ pour la déplacer, OK pour la poser. ▶ mène à la corbeille.")));
         for (int k = 0; k < ambs.size(); k++) {
-            boolean sel = k == arrangeSel;
-            out.add(MenuOverlay.Row.action("aasel:" + k, (k + 1) + ".  " + T.t(ambs.get(k).name) + (sel ? "   ◀" : "")));
-            if (!sel) continue;
-            if (k > 0) out.add(MenuOverlay.Row.button("aaup", T.t("▲  Monter")));
-            if (k < ambs.size() - 1) out.add(MenuOverlay.Row.button("aadown", T.t("▼  Descendre")));
-            out.add(MenuOverlay.Row.button("aadel", delAsk ? T.t("Confirmer : supprimer cette ambiance") : T.t("Supprimer cette ambiance")));
+            MenuOverlay.Row r = MenuOverlay.Row.sortItem("aasel:" + k, T.t(ambs.get(k).name), k + 1, k == arrangeSel);
+            out.add(ambs.get(k).preset ? r : r.deletable());              // the weather ambiance always stays
         }
+        out.add(MenuOverlay.Row.button("aadone", T.t("✓  Terminer")));
         return out;
     }
 
@@ -80,15 +77,11 @@ public final class AmbianceMenu {
         if (id.startsWith("aasel:")) {
             int k = Integer.parseInt(id.substring(6));
             arrangeSel = k == arrangeSel ? -1 : k;
-            delAsk = false;
-        } else if (("aaup".equals(id) || "aadown".equals(id)) && arrangeSel >= 0) {
-            arrangeSel = move(arrangeSel, arrangeSel + ("aaup".equals(id) ? -1 : 1));
-        } else if ("aadel".equals(id) && arrangeSel >= 0 && arrangeSel < ambs.size()) {
-            if (!delAsk) { delAsk = true; menu.refresh(); return true; }
-            ambs.remove(arrangeSel);
-            prefs.ambiances(ambs);
+        } else if ("aadone".equals(id)) {
+            arranging = false;
             arrangeSel = -1;
-            delAsk = false;
+            menu.ambChanged();
+            return true;
         } else if ("aanew".equals(id)) {
             arranging = false;
             cardEdit(ambs.size());
@@ -140,7 +133,7 @@ public final class AmbianceMenu {
         return out;
     }
     public void cardLaunch(int index) {
-        if (index == ambs.size() + 1) { arranging = true; arrangeSel = -1; delAsk = false; menu.ambChanged(); return; }
+        if (index == ambs.size() + 1) { arranging = true; arrangeSel = -1; menu.ambChanged(); return; }
         if (index >= ambs.size()) { cardEdit(index); menu.ambChanged(); return; }
         Ambiance a = ambs.get(index);
         if (a.fav.length() == 0 && !a.isWeather()) {
@@ -352,7 +345,28 @@ public final class AmbianceMenu {
     }
 
     /** Back inside the section: picker to editor, editor to cards. False when already on the cards. */
+    /** ▲▼ on the picked-up ambiance: moves it, returns the id of its row afterwards. */
+    public String sortMove(String id, int dir) {
+        if (!id.startsWith("aasel:")) return null;
+        int k = Integer.parseInt(id.substring(6));
+        arrangeSel = move(k, k + dir);
+        return "aasel:" + arrangeSel;
+    }
+
+    /** The bin of a row (confirmed twice in the menu): deletes the ambiance. */
+    public String sortDelete(String id) {
+        if (!id.startsWith("aasel:")) return null;
+        int k = Integer.parseInt(id.substring(6));
+        if (k < 0 || k >= ambs.size() || ambs.get(k).preset) return null;
+        ambs.remove(k);
+        prefs.ambiances(ambs);
+        arrangeSel = -1;
+        view.showToast(T.t("Ambiance supprimée"), 2500);
+        return "aasel:" + Math.min(k, ambs.size() - 1);
+    }
+
     public boolean back() {
+        if (arranging && arrangeSel >= 0) { arrangeSel = -1; return true; }   // puts the ambiance down first
         if (arranging) { arranging = false; return true; }
         if (ambEdit < 0) return false;
         Ambiance a = ambEdit < ambs.size() ? ambs.get(ambEdit) : null;

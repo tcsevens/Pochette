@@ -25,11 +25,33 @@ final class Favorites {
         if (env.poller() == null) return;
         env.poller().loadFavorites(new Poller.Favs() {
             @Override public void got(List<SonosClient.Item> l, String err) {
-                list = l;
+                list = l == null ? null : sorted(l);
                 error = err;
                 env.menu().refresh();
             }
         });
+    }
+
+    /** The favourites in the owner's order ("what is playing now" stays first, new ones come last). */
+    List<SonosClient.Item> sorted(List<SonosClient.Item> l) {
+        List<SonosClient.Item> out = new java.util.ArrayList<SonosClient.Item>(), rest = new java.util.ArrayList<SonosClient.Item>(l);
+        for (SonosClient.Item it : l) if (it.kind == 3) { out.add(it); rest.remove(it); }
+        for (String k : env.prefs().favOrder().split("\n")) {
+            for (int i = 0; i < rest.size(); i++) if (Ambiance.keyOf(rest.get(i)).equals(k)) { out.add(rest.remove(i)); break; }
+        }
+        out.addAll(rest);
+        return out;
+    }
+
+    /** Moves a favourite one step up or down and saves the order. */
+    void move(SonosClient.Item it, int step) {
+        if (list == null) return;
+        int k = list.indexOf(it), to = k + step;
+        if (k < 0 || to < 0 || to >= list.size() || list.get(to).kind == 3) return;
+        list.add(to, list.remove(k));
+        StringBuilder b = new StringBuilder();
+        for (SonosClient.Item f : list) if (f.kind != 3) b.append(b.length() > 0 ? "\n" : "").append(Ambiance.keyOf(f));
+        env.prefs().favOrder(b.toString());
     }
 
     /** One-line label of a favourite. */

@@ -16,7 +16,8 @@ import java.util.List;
 /**
  * Info page opened from the "i" button of the player bar: a short Wikipedia text about the song, or about the
  * artist when the song has no page, and "Already played": the songs of this evening and of the session before
- * (◀ ▶ to go from one page to the other). Flat shapes and text only.
+ * (◀ ▶ to go from one page to the other: tabs at the top, arrows on the sides and dots below show the pages).
+ * With Spotify set up, OK on an "already played" song puts it next in the queue. Flat shapes and text only.
  */
 public final class InfoView extends View {
     private static final int BG = 0xFF16102E, PANEL = 0xFF2A2150, LABEL = 0xFFB8A8F0, GOLD = 0xFFFFE9A8, BODY = 0xFFE6DEFF;
@@ -37,6 +38,14 @@ public final class InfoView extends View {
     private int scroll;           // first visible line
     private int maxScroll;
     private int gen;
+    private String msg = "";      // short feedback under the list ("added", "not found")
+    private long msgUntil;
+
+    /** Puts a song from the history next in the queue (Spotify search); null when it cannot. */
+    public interface Queuer { boolean ready(); void queue(String title, String artist, Done done); }
+    public interface Done { void result(boolean ok); }
+    private Queuer queuer;
+    public void setQueuer(Queuer q) { queuer = q; }
 
     public InfoView(Context c) {
         super(c);
@@ -92,6 +101,7 @@ public final class InfoView extends View {
             int n = count();
             if (code == KeyEvent.KEYCODE_DPAD_DOWN) { sel = Math.min(Math.max(0, n - 1), sel + 1); invalidate(); }
             else if (code == KeyEvent.KEYCODE_DPAD_UP) { sel = Math.max(0, sel - 1); invalidate(); }
+            else if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER) queueChosen();
         } else if (code == KeyEvent.KEYCODE_DPAD_DOWN) { scroll = Math.min(maxScroll, scroll + 2); invalidate(); }
         else if (code == KeyEvent.KEYCODE_DPAD_UP) { scroll = Math.max(0, scroll - 2); invalidate(); }
         if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
@@ -117,6 +127,34 @@ public final class InfoView extends View {
         int[] o = new int[l.size()];
         for (int i = 0; i < o.length; i++) o[i] = l.get(i);
         return o;
+    }
+
+    private app.pochette.tv.core.History.Entry chosenEntry() {
+        int k = 0;
+        for (List<app.pochette.tv.core.History.Entry> ses : sessions) for (app.pochette.tv.core.History.Entry e : ses) { if (k == sel) return e; k++; }
+        return null;
+    }
+
+    private void queueChosen() {
+        final app.pochette.tv.core.History.Entry e = chosenEntry();
+        if (e == null || queuer == null || !queuer.ready()) return;
+        final int g = gen;
+        say(T.t("Recherche…"), 15000);
+        queuer.queue(e.title, e.artist, new Done() {
+            @Override public void result(final boolean ok) {
+                post(new Runnable() { @Override public void run() {
+                    if (g != gen) return;
+                    say(ok ? T.t("À suivre : ") + e.title : T.t("Introuvable sur Spotify"), 4000);
+                } });
+            }
+        });
+    }
+
+    private void say(String m, long ms) {
+        msg = m;
+        msgUntil = System.currentTimeMillis() + ms;
+        invalidate();
+        postDelayed(new Runnable() { @Override public void run() { invalidate(); } }, ms + 50);
     }
 
     private int count() { int n = 0; for (List<app.pochette.tv.core.History.Entry> s : sessions) n += s.size(); return n; }
@@ -163,21 +201,20 @@ public final class InfoView extends View {
         rect(c, pl, pt, pr, pb, PANEL);
         float pad = 44f * s, x = pl + pad, w = pr - pl - 2 * pad;
 
+        drawPager(c, W, H, s, pl, pr, pt, pb, x);
         if (which == 2) { drawHistory(c, W, H, s, pl, pr, pt, pb, pad, x); return; }
         Bio.Page page = result == null ? null : (which == 0 ? result.song : result.artist);
-        String label = page == null ? T.t("Infos") : (which == 0 ? T.t("À propos de la chanson") : T.t("À propos du groupe"));
-        text(c, label.toUpperCase(T.locale()), x, pt + 56f * s, 20f * s, GOLD, medium, Paint.Align.LEFT);
         if (page != null) {
             text(c, ("Wikipédia · " + page.lang + " · CC BY-SA 4.0").toUpperCase(T.locale()), pr - pad, pt + 56f * s, 18f * s, LABEL, regular, Paint.Align.RIGHT);
         }
 
         String head = page != null ? page.title : (title.length() > 0 ? title : artist);
-        text(c, head, x, pt + 116f * s, 44f * s, 0xFFFFFFFF, bold, Paint.Align.LEFT);
+        text(c, head, x, pt + 128f * s, 44f * s, 0xFFFFFFFF, bold, Paint.Align.LEFT);
         String sub = artist;
         if (which == 0 && album.length() > 0) sub = artist.length() > 0 ? artist + "  ·  " + album : album;
-        if (sub.length() > 0 && !(page != null && which == 1)) text(c, sub, x, pt + 156f * s, 24f * s, LABEL, regular, Paint.Align.LEFT);
+        if (sub.length() > 0 && !(page != null && which == 1)) text(c, sub, x, pt + 166f * s, 24f * s, LABEL, regular, Paint.Align.LEFT);
 
-        float bodyTop = pt + 190f * s, bodyBot = pb - 84f * s;
+        float bodyTop = pt + 200f * s, bodyBot = pb - 84f * s;
         if (loading) {
             text(c, T.t("Chargement…"), pl + (pr - pl) / 2f, (bodyTop + bodyBot) / 2f, 28f * s, LABEL, regular, Paint.Align.CENTER);
         } else if (page == null) {
@@ -213,23 +250,23 @@ public final class InfoView extends View {
         if (rooms.length() > 0) {
             text(c, (T.t("Enceintes") + " · " + rooms).toUpperCase(T.locale()), x, fy, 16f * s, LABEL, regular, Paint.Align.LEFT);
         }
-        String hints = (maxScroll > 0 ? T.t("▲▼ défiler") + "     " : "")
-                + T.t("◀ ▶ infos / déjà joué") + "     " + T.t("RETOUR fermer");
+        String hints = (maxScroll > 0 ? T.t("▲▼ défiler") + "     " : "") + T.t("RETOUR fermer");
         text(c, hints, pr - pad, fy, 18f * s, LABEL, regular, Paint.Align.RIGHT);
     }
 
     /** "Already played": this session and the one before, the latest first; the QR finds the chosen song on Spotify. */
     private void drawHistory(Canvas c, float W, float H, float s, float pl, float pr, float pt, float pb, float pad, float x) {
-        text(c, T.t("Déjà joué").toUpperCase(T.locale()), x, pt + 56f * s, 20f * s, GOLD, medium, Paint.Align.LEFT);
         float fy = pb - 28f * s;
-        text(c, T.t("▲▼ choisir") + "     " + T.t("◀ ▶ infos / déjà joué") + "     " + T.t("RETOUR fermer"), pr - pad, fy, 18f * s, LABEL, regular, Paint.Align.RIGHT);
+        boolean canQueue = queuer != null && queuer.ready() && !sessions.isEmpty();
+        text(c, T.t("▲▼ choisir") + "     " + (canQueue ? T.t("OK mettre à suivre") + "     " : "") + T.t("RETOUR fermer"), pr - pad, fy, 18f * s, LABEL, regular, Paint.Align.RIGHT);
+        if (System.currentTimeMillis() < msgUntil) text(c, msg, x, fy, 20f * s, GOLD, medium, Paint.Align.LEFT);
         if (sessions.isEmpty()) {
             text(c, T.t("Rien pour l'instant : les morceaux écoutés apparaîtront ici."), pl + (pr - pl) / 2f, (pt + pb) / 2f, 28f * s, 0xFFFFFFFF, regular, Paint.Align.CENTER);
             return;
         }
         // the list: one header per session, then its songs
         float qrSize = 300f * s, listR = pr - pad - qrSize - 60f * s;
-        float top = pt + 100f * s, bottom = pb - 70f * s, lh = 46f * s;
+        float top = pt + 108f * s, bottom = pb - 70f * s, lh = 46f * s;
         int rows = Math.max(1, (int) ((bottom - top) / lh));
         List<Object> lines = new ArrayList<Object>();               // String = header, Entry = song
         int selLine = 0, k = 0;
@@ -266,6 +303,74 @@ public final class InfoView extends View {
             text(c, T.t("Retrouver ce titre"), qx + qrSize / 2f, qy + qrSize + 40f * s, 22f * s, 0xFFFFFFFF, medium, Paint.Align.CENTER);
             text(c, T.t("sur Spotify, avec ton téléphone"), qx + qrSize / 2f, qy + qrSize + 70f * s, 18f * s, LABEL, regular, Paint.Align.CENTER);
         }
+    }
+
+    /** Tabs (with their small icons), side arrows and dots: shows that ◀ ▶ leads to the other pages. */
+    private void drawPager(Canvas c, float W, float H, float s, float pl, float pr, float pt, float pb, float x) {
+        int[] pages = pages();
+        float size = 22f * s, ty = pt + 58f * s, tx = x, gap = 44f * s, ic = 22f * s;
+        float mid = ty - size * 0.36f;                                   // optical middle of the label, for the icons
+        for (int k = 0; k < pages.length; k++) {
+            int pg = pages[k];
+            boolean on = pg == which;
+            String name = pg == 0 ? T.t("Musique") : pg == 1 ? T.t("Artiste(s)") : T.t("Historique");
+            int col = on ? GOLD : LABEL;
+            if (pg == 2) historyIcon(c, tx + ic / 2f, mid, ic / 2f, col, s); else infoIcon(c, tx + ic / 2f, mid, ic / 2f, col, s);
+            float lx = tx + ic + 10f * s, lw = measure(name, size, on ? bold : medium);
+            text(c, name, lx, ty, size, col, on ? bold : medium, Paint.Align.LEFT);
+            if (on) rect(c, tx, ty + 14f * s, lx + lw, ty + 18f * s, GOLD);
+            tx = lx + lw + gap;
+        }
+        rect(c, x, ty + 18f * s, pr - 44f * s, ty + 19.5f * s, 0x33FFFFFF);
+        if (pages.length < 2) return;
+        float cy = (pt + pb) / 2f, ch = 34f * s;                          // side chevrons
+        chevron(c, pl / 2f, cy, ch, false, s);
+        chevron(c, W - pl / 2f, cy, ch, true, s);
+        float dy = pb + (H - pb) / 2f, dw = 10f * s, on = 30f * s, dg = 12f * s, total = 0;   // dots
+        for (int pg : pages) total += (pg == which ? on : dw) + dg;
+        float dx = W / 2f - (total - dg) / 2f;
+        for (int pg : pages) {
+            float w = pg == which ? on : dw;
+            fill.setColor(pg == which ? GOLD : 0x55FFFFFF);
+            c.drawRoundRect(new android.graphics.RectF(dx, dy - dw / 2f, dx + w, dy + dw / 2f), dw / 2f, dw / 2f, fill);
+            dx += w + dg;
+        }
+    }
+
+    private void chevron(Canvas c, float cx, float cy, float h, boolean right, float s) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5f * s); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
+        p.setColor(0xCCFFE9A8);
+        float d = h / 2f * (right ? 1 : -1);
+        android.graphics.Path path = new android.graphics.Path();
+        path.moveTo(cx - d / 2f, cy - h / 2f); path.lineTo(cx + d / 2f, cy); path.lineTo(cx - d / 2f, cy + h / 2f);
+        c.drawPath(path, p);
+    }
+
+    /** A circled serif "i", centred on (cx, cy). */
+    private void infoIcon(Canvas c, float cx, float cy, float r, int col, float s) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.2f * s); p.setColor(col);
+        c.drawCircle(cx, cy, r, p);
+        p.setStyle(Paint.Style.FILL);
+        p.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC));
+        p.setTextSize(r * 1.45f); p.setTextAlign(Paint.Align.CENTER);
+        android.graphics.Rect b = new android.graphics.Rect();
+        p.getTextBounds("i", 0, 1, b);
+        c.drawText("i", cx, cy - (b.top + b.bottom) / 2f, p);
+    }
+
+    /** A clock whose rim turns back: the history. */
+    private void historyIcon(Canvas c, float cx, float cy, float r, int col, float s) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.2f * s); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(col);
+        c.drawArc(new android.graphics.RectF(cx - r, cy - r, cx + r, cy + r), 200f, 290f, false, p);
+        double a = Math.toRadians(200);                                  // arrow head at the open end of the rim
+        float ax = cx + (float) Math.cos(a) * r, ay = cy + (float) Math.sin(a) * r, k = r * 0.45f;
+        c.drawLine(ax, ay, ax - k * 0.2f, ay - k, p);
+        c.drawLine(ax, ay, ax + k * 0.9f, ay - k * 0.25f, p);
+        c.drawLine(cx, cy, cx, cy - r * 0.55f, p);                       // hands
+        c.drawLine(cx, cy, cx + r * 0.4f, cy + r * 0.25f, p);
     }
 
     private String day(long at) {
