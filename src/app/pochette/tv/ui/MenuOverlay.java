@@ -32,7 +32,7 @@ import java.util.List;
  */
 public class MenuOverlay extends View {
     public static final int SEC_PLAY = 0, SEC_AMB = 1, SEC_FAV = 2, SEC_GAMES = 3, SEC_ROOMS = 4, SEC_DISPLAY = 5, SEC_SETTINGS = 6, SEC_HELP = 7;
-    public static final String[] SEC_NAMES = {"Lecture", "Ambiances", "Favoris", "Jeux", "Pièces", "Affichage", "Réglages", "À propos"};
+    public static final String[] SEC_NAMES = {"Lecture", "Ambiances", "Favoris", "Party games", "Pièces", "Affichage", "Réglages", "À propos"};
     private static final int[] SEC_ICONS = {0, 5, 8, 6, 1, 2, 3, 4};
 
     /** One ambiance card of the grid. theme = Ambiance.T_*, or -1 for the "new" card. */
@@ -127,7 +127,7 @@ public class MenuOverlay extends View {
         boolean gameGrid();
         /** Name of the game being set up, or null. */
         String gameTitle();
-        /** Title and line under it for the games grid when a folder of games is open (null: the normal « Jeux »). */
+        /** Title and line under it for the games grid when a folder of games is open (null: the normal « Party games »). */
         String gameGridTitle();
         String gameGridSub();
         /** Guest Wi-Fi button at the bottom of the menu: {QR payload, network name}, or null. */
@@ -958,7 +958,7 @@ public class MenuOverlay extends View {
         resetTp();
         tp.setTypeface(bold); tp.setTextSize(32f * s); tp.setColor(0xFFFFFFFF);
         String folder = games ? host.gameGridTitle() : null;
-        c.drawText(folder != null ? folder : T.t(games ? T.t("Jeux") : T.t("Ambiances")), px + pad, 80f * s, tp);
+        c.drawText(folder != null ? folder : T.t(games ? "Party games" : T.t("Ambiances")), px + pad, 80f * s, tp);
         tp.setTypeface(regular); tp.setTextSize(16f * s); tp.setColor(0xA6FFFFFF);
         boolean reo = !games && host.ambReorder(), grab = reo && host.ambGrabbed();
         c.drawText(reo ? T.t("Réorganiser : choisis une ambiance, OK pour la saisir, les flèches pour la déplacer, OK pour la poser.")
@@ -991,6 +991,10 @@ public class MenuOverlay extends View {
             float cardW = ls[i] * cw + (ls[i] - 1) * gap;
             rf.set(x, y, x + cardW, y + ch);
             float rad = 30f * s;
+            // A gradient is drawn with the paint's own opacity: start every card from an opaque paint, or the cards drawn
+            // before the focused one would take the opacity left by the previous drawing (and look see-through).
+            fill.setShader(null);
+            fill.setColor(0xFFFFFFFF);
             if (f) {
                 fill.setColor(grab ? 0xFFFFC857 : FOCUS);
                 rf.inset(grab ? -11f * s : -7f * s, grab ? -11f * s : -7f * s);
@@ -1430,22 +1434,72 @@ public class MenuOverlay extends View {
     }
 
     /** Rooms that play, small and grey, same style as the Spotify mark. */
-    private void roomsMark(Canvas c, float x, float y, float s, boolean alignRight, int alpha) {
+    /** Returns the number of lines drawn (the bottom bar stacks a long group name, the menu keeps one line). */
+    private int roomsMark(Canvas c, float x, float y, float s, boolean alignRight, int alpha) {
         String r = host.roomsLabel();
-        if (r == null || r.length() == 0 || alpha <= 0) return;
+        if (r == null || r.length() == 0 || alpha <= 0) return 0;
+        List<String> lines = alignRight ? roomLines(s) : java.util.Collections.singletonList(r.toUpperCase(T.locale()));
         resetTp();
         tp.setTypeface(medium); tp.setTextSize(11f * s); tp.setLetterSpacing(0.12f);
         tp.setColor((alpha << 24) | 0xB8A8F0);
         float sq = 8f * s, gap = 8f * s;
-        String label = r.toUpperCase(T.locale());
-        float tw = tp.measureText(label);
+        float tw = 0f;
+        for (String l : lines) tw = Math.max(tw, tp.measureText(l));
         float left = alignRight ? x - tw - gap - sq : x;
         fill.setShader(null);
         fill.setColor((alpha << 24) | 0xB8A8F0);
         c.drawRect(left, y - sq, left + sq, y, fill);
         tp.setTextAlign(Paint.Align.LEFT);
-        c.drawText(label, left + sq + gap, y, tp);
+        for (int i = 0; i < lines.size(); i++) c.drawText(lines.get(i), left + sq + gap, y + i * MARK_LINE * s, tp);
         tp.setLetterSpacing(0f);
+        return lines.size();
+    }
+
+    private static final float MARK_LINE = 16f;          // line height of the marks, right of the bottom bar
+    private static final float MARK_MAX_W = 150f;        // a longer group name goes on several lines
+
+    /**
+     * The group name for the bottom bar: one line when short, else one room per line ("SALON" / "+ CUISINE"),
+     * so a long name takes height instead of the width of the "up next" titles.
+     */
+    private List<String> roomLines(float s) {
+        String r = host.roomsLabel();
+        List<String> out = new ArrayList<String>();
+        if (r == null || r.length() == 0) return out;
+        String label = r.toUpperCase(T.locale());
+        resetTp();
+        tp.setTypeface(medium); tp.setTextSize(11f * s); tp.setLetterSpacing(0.12f);
+        float max = MARK_MAX_W * s;
+        if (tp.measureText(label) <= max) { out.add(label); tp.setLetterSpacing(0f); return out; }
+        String[] parts = label.split(" \\+ ");
+        int maxLines = host.durationMs() > 0 ? 3 : 2;
+        for (int i = 0; i < parts.length && out.size() < maxLines; i++) {
+            String l = i == 0 ? parts[i] : "+ " + parts[i];
+            if (out.size() == maxLines - 1 && i < parts.length - 1) l = "+ " + (parts.length - i);   // no room left: "+ 2"
+            out.add(fitWidth(l, max));
+        }
+        tp.setLetterSpacing(0f);
+        return out;
+    }
+
+    /** Shortens a line with "…" until it fits (tp already set). */
+    private String fitWidth(String t, float max) {
+        if (tp.measureText(t) <= max) return t;
+        String e = t;
+        while (e.length() > 1 && tp.measureText(e + "…") > max) e = e.substring(0, e.length() - 1);
+        return e.trim() + "…";
+    }
+
+    /** Width of the room mark in the bottom bar (square included). */
+    private float roomsMarkWidth(float s) {
+        List<String> lines = roomLines(s);
+        if (lines.isEmpty()) return 0f;
+        resetTp();
+        tp.setTypeface(medium); tp.setTextSize(11f * s); tp.setLetterSpacing(0.12f);
+        float w = 0f;
+        for (String l : lines) w = Math.max(w, tp.measureText(l));
+        tp.setLetterSpacing(0f);
+        return w + 16f * s;
     }
 
     private int qShown = 3;   // queue items that fit left of the room / Spotify marks
@@ -1467,8 +1521,8 @@ public class MenuOverlay extends View {
         String rlab = host.roomsLabel();
         boolean hasRooms = rlab != null && rlab.length() > 0;
         float mt = top + 24f * s;                                                      // first mark on the baseline of the elapsed / remaining times
-        roomsMark(c, marksR, mt, s, true, a);
-        spotifyMark(c, marksR, hasRooms ? mt + 20f * s : mt, s, true, a);
+        int lines = roomsMark(c, marksR, mt, s, true, a);
+        spotifyMark(c, marksR, hasRooms ? mt + ((lines - 1) * MARK_LINE + 20f) * s : mt, s, true, a);
         boolean f = visible && zone == Z_TRANSPORT && tIdx == 5, run = KitchenTimer.running();
         float ax = rEdge - 12f * s;
         drawAlarm(c, ax, ulY - (run ? 34f : 21f) * s, s, al(run ? 0xFF5DCAA5 : f ? 0xFFFFFFFF : 0x99FFFFFF));
@@ -1511,27 +1565,74 @@ public class MenuOverlay extends View {
         }
         // The fewer titles are queued, the more room the controls get (and when none, they sit in the middle).
         final float k = n >= 3 ? 1f : n == 2 ? 1.15f : n == 1 ? 1.35f : 1.5f;
-        float shift = 0f;
-        if (n == 0) shift = W / 2f - (44f * s + x0 + (188f + 152f) * k * s) / 2f + 22f * s;
+        final float rEdge = W - x0 + 60f * s;                 // right edge shared by the end time, the alarm clock and its time
+        final float marksR = rEdge - 52f * s;
+        // The controls group, measured from its origin ox: three transport icons, then the volume.
+        // A bigger volume gets longer, not thicker: its squares keep the same height.
+        float vxOff = 188f * k * s;
+        final float sqW = 5f * k * s, sqGap = 2f * k * s, sqH = 14f * s;
+        final boolean muted = host.muted();
+        resetTp();
+        tp.setTypeface(medium); tp.setTextSize(13f * k * s);
+        final float numW = tp.measureText(muted ? T.t("MUET") : "100");
+        final float volW = 32f * k * s + 10f * (sqW + sqGap) + 10f * k * s + numW;
+        float ox = x0, infoShift = 0f;
+        if (n == 0) {          // nothing queued: info and controls together in the middle
+            infoShift = W / 2f - (44f * s + x0 + vxOff + volW) / 2f + 22f * s;
+            ox = x0 + infoShift;
+        }
+        // Up next: as many titles as fit left of the room / Spotify marks, sharing the free width (3 when there is room).
+        float qx = ox + vxOff + volW + 52f * s, iw = 272f * s, ta = 44f * s;
+        int shown = 0;
+        float markLeft = marksR;
+        if (n > 0) {
+            float mwMax = 0;
+            mwMax = Math.max(mwMax, roomsMarkWidth(s));
+            if (host.spotifyState() != 0) mwMax = Math.max(mwMax, markWidth("SPOTIFY", s));
+            markLeft = marksR - mwMax;
+            float avail = markLeft - 24f * s - qx;
+            for (int cnt = n; cnt >= 1; cnt--) {
+                float w = Math.min((cnt == 1 ? 440f : 300f) * s, avail / cnt);
+                if (w - ta - 36f * s >= 110f * s) { shown = cnt; iw = w; break; }
+            }
+            if (shown == 1 || shown == 2) {
+                // Fewer titles: each takes the width its text needs (not the whole free room), they move to the right,
+                // and the controls take the middle of the room left of them.
+                float bg = shown == 1 ? 1.35f : 1.12f, need = 0f;
+                for (int i = 0; i < shown; i++) {
+                    SonosClient.Item it = q.get(i);
+                    resetTp();
+                    tp.setTypeface(bold); tp.setTextSize(15f * bg * s);
+                    float w = tp.measureText(it.title == null ? "" : it.title);
+                    tp.setTypeface(regular); tp.setTextSize(12f * bg * s);
+                    w = Math.max(w, tp.measureText(it.artist == null ? "" : it.artist));
+                    need = Math.max(need, ta * bg + 12f * s + w + 36f * s);
+                }
+                iw = Math.min(iw, Math.max(need, 240f * s));
+                float qx2 = markLeft - 24f * s - shown * iw;
+                if (qx2 > qx) qx = qx2;
+                float zoneL = 58f * s + 52f * s;                  // right of the info bubble
+                float zoneR = qx - 52f * s;                       // left of the divider
+                // part of the free room goes between the transport icons and the volume, so they do not stick together
+                float free = zoneR - zoneL - (vxOff + volW);
+                if (free > 0) vxOff += Math.min(free * 0.45f, 110f * s);
+                float centered = zoneL + (zoneR - zoneL - (vxOff + volW)) / 2f;
+                if (centered > ox) ox = centered;
+            }
+        }
         // transport icons
-        c.save();
-        c.translate(shift, 0f);
-        float[] cxs = {x0 + 16f * k * s, x0 + 80f * k * s, x0 + 144f * k * s};
+        float[] cxs = {ox + 16f * k * s, ox + 80f * k * s, ox + 144f * k * s};
         for (int i = 0; i < 3; i++) {
             boolean f = visible && zone == Z_TRANSPORT && i == tIdx;
             int kind = i == 0 ? 10 : i == 2 ? 12 : (host.isPlaying() ? 11 : 0);
             icons.icon(c, kind, cxs[i], rowCy, (i == 1 ? 30f : 26f) * k * s, al(f ? 0xFFFFFFFF : 0xCCFFFFFF));
             if (f) { fill.setColor(al(ACCENT)); c.drawRect(cxs[i] - 16f * k * s, rowCy + 20f * k * s, cxs[i] + 16f * k * s, rowCy + 23f * k * s, fill); }
         }
-        c.restore();
-        final float rEdge = W - x0 + 60f * s;                 // right edge shared by the end time, the alarm clock and its time
-        final float marksR = rEdge - 52f * s;
-        {   // info: small square speech bubble with an "i", bottom left
+        {   // info: small square speech bubble with an "i", bottom left (always its small size)
             boolean f = visible && zone == Z_TRANSPORT && tIdx == 4;
             c.save();
-            c.translate(shift, 0f);
+            c.translate(infoShift, 0f);
             float ix = 58f * s, h = 12f * s;
-            c.scale(k, k, ix, rowCy);
             int col = al(f ? 0xFFFFFFFF : 0x99FFFFFF);
             fill.setShader(null);
             fill.setColor(col);
@@ -1552,58 +1653,38 @@ public class MenuOverlay extends View {
             if (f) { fill.setColor(al(ACCENT)); c.drawRect(ix - 16f * s, rowCy + 20f * s, ix + 16f * s, rowCy + 23f * s, fill); }
             c.restore();
         }
-        float volEnd;
         {   // volume: speaker, 10 flat squares, number
             boolean f = visible && zone == Z_TRANSPORT && tIdx == 3;
             int v = host.volume();
-            boolean mute = host.muted();
-            float vx = x0 + 188f * k * s;
-            c.save();
-            c.translate(shift, 0f);
-            c.scale(k, k, vx, rowCy);
-            int col = mute ? al(ACCENT) : al(f ? 0xFFFFFFFF : 0xCCFFFFFF);
-            icons.icon(c, 1, vx + 11f * s, rowCy, 22f * s, col);
-            float bx = vx + 32f * s, bw = 5f * s, bh = 14f * s;
-            int lit = v < 0 || mute ? 0 : Math.round(v / 10f);
+            float vx = ox + vxOff;
+            int col = muted ? al(ACCENT) : al(f ? 0xFFFFFFFF : 0xCCFFFFFF);
+            icons.icon(c, 1, vx + 11f * k * s, rowCy, 22f * k * s, col);
+            float bx = vx + 32f * k * s;
+            int lit = v < 0 || muted ? 0 : Math.round(v / 10f);
             fill.setShader(null);
             for (int i = 0; i < 10; i++) {
                 fill.setColor(i < lit ? al(f ? 0xFFFFFFFF : 0xCCFFFFFF) : al(0x44FFFFFF));
-                c.drawRect(bx + i * (bw + 2f * s), rowCy - bh / 2f, bx + i * (bw + 2f * s) + bw, rowCy + bh / 2f, fill);
+                c.drawRect(bx + i * (sqW + sqGap), rowCy - sqH / 2f, bx + i * (sqW + sqGap) + sqW, rowCy + sqH / 2f, fill);
             }
             resetTp();
-            tp.setTypeface(medium); tp.setTextSize(13f * s); tp.setColor(col);
-            String num = mute ? T.t("MUET") : v < 0 ? "–" : String.valueOf(v);
-            c.drawText(num, bx + 10f * (bw + 2f * s) + 10f * s, rowCy + 5f * s, tp);
-            volEnd = bx + 10f * (bw + 2f * s) + 10f * s + tp.measureText(mute ? T.t("MUET") : "100");
+            tp.setTypeface(medium); tp.setTextSize(13f * k * s); tp.setColor(col);
+            String num = muted ? T.t("MUET") : v < 0 ? "–" : String.valueOf(v);
+            c.drawText(num, bx + 10f * (sqW + sqGap) + 10f * k * s, rowCy + 5f * k * s, tp);
+            float volEnd = vx + volW;
             if (f) {
-                tp.setTextSize(11f * s); tp.setColor(al(0xFFB8A8F0));
-                c.drawText("▲▼", vx + 6f * s, rowCy - 22f * s, tp);
+                tp.setTextSize(11f * k * s); tp.setColor(al(0xFFB8A8F0));
+                c.drawText("▲▼", vx + 6f * k * s, rowCy - 22f * k * s, tp);
                 fill.setColor(al(ACCENT));
-                c.drawRect(vx, rowCy + 20f * s, volEnd, rowCy + 23f * s, fill);
+                c.drawRect(vx, rowCy + 20f * k * s, volEnd, rowCy + 23f * k * s, fill);
             }
-            c.restore();
-            volEnd = vx + (volEnd - vx) * k;
         }
         if (n == 0) { qShown = 0; rightColumn(c, rEdge, marksR, top, ph, s, rowCy + 20f * k * s); return; }
-        float dx = volEnd + 24f * s;
-        fill.setColor(al(0x26FFFFFF));
-        c.drawRect(dx, rowCy - 20f * s, dx + 1f * s, rowCy + 20f * s, fill);
-        float qx = dx + 28f * s, iw = 272f * s, ta = 44f * s;
-        float mwMax = 0;
-        String rl = host.roomsLabel();
-        if (rl != null && rl.length() > 0) mwMax = Math.max(mwMax, markWidth(rl.toUpperCase(T.locale()), s));
-        if (host.spotifyState() != 0) mwMax = Math.max(mwMax, markWidth("SPOTIFY", s));
-        float markLeft = marksR - mwMax;
-        // As many titles as fit left of the room / Spotify marks, sharing the free width (3 when there is room).
-        float avail = markLeft - 24f * s - qx;
-        int shown = 0;
-        for (int cnt = n; cnt >= 1; cnt--) {
-            float w = Math.min((cnt == 1 ? 440f : 300f) * s, avail / cnt);
-            if (w - ta - 36f * s >= 110f * s) { shown = cnt; iw = w; break; }
-        }
         n = shown;
         qShown = n;
         if (n == 0) { rightColumn(c, rEdge, marksR, top, ph, s, rowCy + 27f * s); return; }
+        float dx = qx - 28f * s;
+        fill.setColor(al(0x26FFFFFF));
+        c.drawRect(dx, rowCy - 20f * s, dx + 1f * s, rowCy + 20f * s, fill);
         final float big = n == 1 ? 1.35f : n == 2 ? 1.12f : 1f;      // a lone title gets a bigger cover and bigger text
         rightColumn(c, rEdge, marksR, top, ph, s, rowCy + 27f * big * s);
         ta *= big;

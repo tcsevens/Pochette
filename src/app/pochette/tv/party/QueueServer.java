@@ -111,7 +111,9 @@ public final class QueueServer {
                         SonosClient.Item it = r.get(i);
                         j.append(i > 0 ? "," : "").append("{\"u\":\"").append(js(it.uri)).append("\",\"t\":\"").append(js(it.title)).append("\",\"a\":\"").append(js(it.artist)).append("\"}");
                     }
-                } catch (Exception e) { }
+                } catch (Exception e) {
+                    app.pochette.tv.core.Journal.w("File partagée", "search: " + e.getMessage());
+                }
             }
             send(out, "application/json", j.append("]").toString());
         } else if ("POST".equals(method) && "/add".equals(p)) {

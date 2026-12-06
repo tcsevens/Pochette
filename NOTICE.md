@@ -8,7 +8,7 @@ The GNU GPL v3 (see `LICENSE`) covers the source code and the artwork drawn in c
 The videos come from [Pixabay](https://pixabay.com). They remain under the
 [Pixabay Content License](https://pixabay.com/service/license-summary/),
 **not** under this project's license. They are included only as backgrounds of the app. They have been resized to
-720p, muted and re-encoded to keep the app small. Do not extract them to redistribute them on their own.
+1080p, muted and re-encoded in H.265 (HEVC) to keep the app small. Do not extract them to redistribute them on their own.
 Thanks to their authors for the beautiful footage. The videos come from Pixabay only.
 
 | Ambiance | File | Source | Author and link |

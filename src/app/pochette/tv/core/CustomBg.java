@@ -64,7 +64,9 @@ public final class CustomBg {
             if (n.length() == 0) { nameFile(slot).delete(); return; }
             FileOutputStream o = new FileOutputStream(nameFile(slot));
             try { o.write(n.getBytes("UTF-8")); } finally { o.close(); }
-        } catch (Exception ignored) { }
+        } catch (Exception e) {
+            Journal.w("Fond", "name: " + e.getMessage());
+        }
     }
 
     /** First empty slot, or -1. */

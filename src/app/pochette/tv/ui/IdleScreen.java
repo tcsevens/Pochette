@@ -162,8 +162,9 @@ final class IdleScreen {
     void drawForeground(Canvas c, String sub, int W, int H) {
         double t = System.currentTimeMillis() / 1000.0;
         boolean tiles = !calm && shortcuts != null && !shortcuts.isEmpty();
-        float cx = W / 2f + (float) (W * 0.02 * Math.sin(t / 173.0));
-        float cy = (tiles ? H * 0.40f : H * 0.52f) + (float) (H * 0.012 * Math.sin(t / 211.0 + 1.3));
+        // whole pixels, so the clock's digits move together instead of each on its own rounding
+        float cx = Math.round(W / 2f + (float) (W * 0.02 * Math.sin(t / 173.0)));
+        float cy = Math.round((tiles ? H * 0.40f : H * 0.52f) + (float) (H * 0.012 * Math.sin(t / 211.0 + 1.3)));
 
         resetTp();
         tp.setAntiAlias(true);

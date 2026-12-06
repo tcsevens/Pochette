@@ -4,14 +4,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ANDROID_JAR=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
-AAPT_JAR=${AAPT_JAR:-/home/claude/tools/sdk/android-34.jar}
-[ -f "$AAPT_JAR" ] || AAPT_JAR=$ANDROID_JAR
+. tools/android-jar.sh
 B=build-test; rm -rf $B; mkdir -p $B/gen $B/classes $B/dex $B/res
 cp -r res/. $B/res/
 sed -i 's#<string name="app_name">Pochette</string>#<string name="app_name">Pochette (test)</string>#' $B/res/values/strings.xml
-aapt package -f -m -J $B/gen -M AndroidManifest.xml -S $B/res -I "$AAPT_JAR" --rename-manifest-package app.pochette.tv.dev -F $B/unsigned.apk
+# Test-only "Sonde Sonos" screen (test/probe): its own launcher entry, added to a copy of the manifest only.
+sed 's#</application>#        <activity android:name="app.pochette.tv.sonos.SonosProbeActivity" android:label="Sonde Sonos (test)" android:exported="true" android:screenOrientation="landscape">\n            <intent-filter>\n                <action android:name="android.intent.action.MAIN" />\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />\n            </intent-filter>\n        </activity>\n    </application>#' \
+    AndroidManifest.xml > $B/AndroidManifest.xml
+aapt package -f -m -J $B/gen -M $B/AndroidManifest.xml -S $B/res -I "$AAPT_JAR" --rename-manifest-package app.pochette.tv.dev -F $B/unsigned.apk
 javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR" -classpath "$ANDROID_JAR" \
-      -d $B/classes $(find src $B/gen -name '*.java')
+      -d $B/classes $(find src test/probe $B/gen -name '*.java')
 dalvik-exchange --dex --min-sdk-version=24 --output=$B/dex/classes.dex $B/classes
 (cd $B/dex && aapt add ../unsigned.apk classes.dex >/dev/null)
 zipalign -f -p 4 $B/unsigned.apk $B/aligned.apk

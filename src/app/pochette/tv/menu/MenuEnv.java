@@ -16,6 +16,12 @@ public interface MenuEnv {
     Prefs prefs();
     NowPlayingView view();
     MenuOverlay menu();
+    /** Shows the phone page where the birthday of an ambiance is typed. */
+    void birthdayForm(app.pochette.tv.party.BirthdayFormServer f);
+    /** "Happy birthday" on the screen. */
+    void celebrate(String name, int age);
+    /** Applies the screen brightness (Prefs.dim). */
+    void setDim(int level);
     /** The running poller, or null while the app is stopped. */
     Poller poller();
     /** The rooms of the last snapshot (empty before the first one). */
@@ -23,7 +29,6 @@ public interface MenuEnv {
     /** UUID of the coordinator of the playing group, or null. */
     String coordinatorUuid();
     /** Starts or stops the background service that brings the app forward when music starts. */
-    void setAutoLaunch(boolean on);
     /** The Games section controller (also owns the shared-queue page). */
     GamesMenu games();
     /** Weather mode: refresh now and restart the timer. */

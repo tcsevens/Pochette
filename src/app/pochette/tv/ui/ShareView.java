@@ -54,6 +54,10 @@ public final class ShareView extends View {
     private app.pochette.tv.party.ThemeServer themeSrv;
     /** The screen with the address of the page where themes of The Infiltrators are imported and exported. */
     public void openThemes(app.pochette.tv.party.ThemeServer t) { themeSrv = t; logMode = false; backupMode = false; bgSrv = null; setup = null; server = null; setVisibility(VISIBLE); invalidate(); }
+    private app.pochette.tv.party.BirthdayFormServer bday;
+
+    /** The screen with the address of the page where the birthday of an ambiance is typed. */
+    public void openBirthday(app.pochette.tv.party.BirthdayFormServer b) { bday = b; themeSrv = null; logMode = false; backupMode = false; bgSrv = null; setup = null; server = null; setVisibility(VISIBLE); invalidate(); }
     public void openBackup(BgSetupServer b) { logMode = false; backupMode = true; bgSrv = b; setup = null; server = null; setVisibility(VISIBLE); invalidate(); }
     public void close() {
         boolean reload = backupMode && bgSrv != null && bgSrv.restored() > 0;
@@ -61,13 +65,14 @@ public final class ShareView extends View {
         if (setup != null) { setup.stop(); setup = null; }
         if (bgSrv != null) { bgSrv.stop(); bgSrv = null; }
         if (themeSrv != null) { themeSrv.stop(); themeSrv = null; }
+        if (bday != null) { bday.stop(); bday = null; }
         setVisibility(GONE);
         if (reload && getContext() instanceof android.app.Activity) ((android.app.Activity) getContext()).recreate();
     }
     public void handleKey(int code) {
         boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER;
         if (code == KeyEvent.KEYCODE_BACK) close();
-        else if (setup != null || bgSrv != null || themeSrv != null) { if (ok) close(); }
+        else if (setup != null || bgSrv != null || themeSrv != null || bday != null) { if (ok) close(); }
         else if (stage == 0 && (ok || code == KeyEvent.KEYCODE_DPAD_RIGHT)) { stage = 1; invalidate(); }
         else if (stage == 1 && wifiQr.length() > 0 && code == KeyEvent.KEYCODE_DPAD_LEFT) { stage = 0; invalidate(); }
         else if (ok) close();
@@ -172,6 +177,22 @@ public final class ShareView extends View {
             if (bgSrv.error().length() > 0) txt(c, bgSrv.error(), 90 * s, 500 * s, 30, 0xFFFF7A5C, regular, Paint.Align.LEFT, s);
             qr(c, bgSrv.url(), x0, y0, size);
             txt(c, bgSrv.url().replace("http://", ""), x0 + size / 2f, y0 + size + 50 * s, 24, 0x90FFFFFF, regular, Paint.Align.CENTER, s);
+            txt(c, T.t("OK ou Retour : fermer"), 90 * s, 1030 * s, 26, 0x90FFFFFF, regular, Paint.Align.LEFT, s);
+            postInvalidateDelayed(1000);
+            return;
+        }
+        if (bday != null) {
+            txt(c, T.t("Anniversaire"), 90 * s, 150 * s, 72, 0xFFFFFFFF, bold, Paint.Align.LEFT, s);
+            if (bday.saved()) {
+                txt(c, T.t("Enregistré"), 90 * s, 240 * s, 40, 0xFF34D27B, bold, Paint.Align.LEFT, s);
+                txt(c, bday.savedText(), 90 * s, 300 * s, 30, 0xB0FFFFFF, regular, Paint.Align.LEFT, s);
+            } else {
+                txt(c, T.t("Scanne ce QR code avec ton téléphone"), 90 * s, 240 * s, 36, 0xFFF2C66B, regular, Paint.Align.LEFT, s);
+                txt(c, T.t("Tape le prénom, et l'âge si tu veux, sur la page qui s'ouvre."), 90 * s, 292 * s, 28, 0xB0FFFFFF, regular, Paint.Align.LEFT, s);
+                txt(c, T.t("Quand l'ambiance sera lancée, la télé fêtera cette personne."), 90 * s, 336 * s, 28, 0xB0FFFFFF, regular, Paint.Align.LEFT, s);
+            }
+            qr(c, bday.url(), x0, y0, size);
+            txt(c, bday.url().replace("http://", ""), x0 + size / 2f, y0 + size + 50 * s, 24, 0x90FFFFFF, regular, Paint.Align.CENTER, s);
             txt(c, T.t("OK ou Retour : fermer"), 90 * s, 1030 * s, 26, 0x90FFFFFF, regular, Paint.Align.LEFT, s);
             postInvalidateDelayed(1000);
             return;

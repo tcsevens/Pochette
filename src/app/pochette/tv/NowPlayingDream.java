@@ -34,8 +34,14 @@ public class NowPlayingDream extends DreamService implements Poller.Listener {
             app.pochette.tv.theme.Themes.probe(this);
             app.pochette.tv.core.Weather.refresh(prefs, new Runnable() { @Override public void run() { view.post(new Runnable() { @Override public void run() { view.weatherChanged(); } }); } });
         }
-        setContentView(view);
-        poller = new Poller(prefs, 1000, this);
+        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.addView(view);
+        app.pochette.tv.ui.DimView dim = new app.pochette.tv.ui.DimView(this);
+        dim.setLevel(prefs.dim());
+        root.addView(dim);
+        root.addView(new app.pochette.tv.ui.NewYearView(this, prefs));
+        setContentView(root);
+        poller = new Poller(this, prefs, 1000, this);
     }
 
     @Override public void onDreamingStarted() {

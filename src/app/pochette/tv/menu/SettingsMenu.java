@@ -19,9 +19,6 @@ import app.pochette.tv.ui.NowPlayingView;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
-import android.content.Intent;
-import android.net.Uri;
-import android.os.Build;
 import android.provider.Settings;
 import android.text.InputType;
 import android.widget.EditText;
@@ -107,6 +104,7 @@ public final class SettingsMenu {
                 out.add(MenuOverlay.Row.chips("strip", T.t("Menu du contrôleur"), new String[]{T.t("Toujours visible"), T.t("S'efface après 10 s")}, prefs.stripSec() == 0 ? 0 : 1));
                 out.add(MenuOverlay.Row.slider("stripT", T.t("Transparence du menu du contrôleur"), prefs.stripTransparency(), 10));
                 out.add(MenuOverlay.Row.slider("opacity", T.t("Transparence du menu"), prefs.menuTransparency(), 10));
+                out.add(MenuOverlay.Row.slider("dim", T.t("Assombrir l'écran"), prefs.dim(), 10));
                 out.add(MenuOverlay.Row.toggle("burnin", T.t("Protection anti-rémanence (écrans OLED)"), prefs.burnIn()));
                 break;
             case MenuOverlay.SEC_SETTINGS: {
@@ -144,13 +142,11 @@ public final class SettingsMenu {
                 out.add(MenuOverlay.Row.chips("follow", T.t("Enceinte suivie"), names, sel));
                 out.add(MenuOverlay.Row.action("rescan", T.t("Relancer la recherche des enceintes")));
                 out.add(MenuOverlay.Row.head(T.t("Lancement")));
-                out.add(MenuOverlay.Row.toggle("auto", T.t("S'afficher quand la musique démarre"), prefs.autoLaunch()));
                 out.add(MenuOverlay.Row.toggle("resume", T.t("Relancer la dernière musique à l'ouverture"), prefs.resumeOnOpen()));
-                if (prefs.autoLaunch() && needsOverlayPermission()) {
-                    out.add(MenuOverlay.Row.action("perm", T.t("Autoriser l'affichage automatique…")));
-                }
                 out.add(MenuOverlay.Row.head(T.t("Interface")));
                 out.add(MenuOverlay.Row.chips("lang", T.t("Langue"), new String[]{T.t("Automatique"), "Français", "English", "Español"}, prefs.lang()));
+                out.add(MenuOverlay.Row.toggle("newyear", T.t("Décompte du Nouvel An (31 décembre)"), prefs.newYear()));
+                out.add(MenuOverlay.Row.action("histclear", T.t("Effacer l'historique « Déjà joué »")));
                 out.add(MenuOverlay.Row.head(T.t("Invités")));
                 out.add(MenuOverlay.Row.action("wifi", T.t("Wi-Fi des invités : ") + (prefs.wifiSsid().length() > 0 ? prefs.wifiSsid() : T.t("non configuré"))));
                 if (prefs.wifiSsid().length() > 0) {
@@ -187,6 +183,7 @@ public final class SettingsMenu {
         else if ("ktdur".equals(id)) { prefs.timerIdx(index); }
         else if ("stripT".equals(id)) { prefs.stripTransparency(index); menu.setStripTransparency(index); }
         else if ("vinyl".equals(id)) { prefs.vinylStyle(index); view.setVinylStyle(index); }
+        else if ("dim".equals(id)) { prefs.dim(index); env.setDim(index); }
         else if ("lyrics".equals(id)) { prefs.lyricsMode(index); view.setLyricsMode(index); menu.refresh(); }
         else if ("kcolor".equals(id)) { prefs.karaokeColor(index); view.setKaraokeColor(index); }
         else if ("nolyrics".equals(id)) { prefs.noLyricsStyle(index); view.setNoLyricsStyle(index); }
@@ -241,21 +238,12 @@ public final class SettingsMenu {
         } else if ("clock".equals(id)) {
             prefs.showClock(!prefs.showClock());
             view.setClockEnabled(prefs.showClock());
-        } else if ("auto".equals(id)) {
-            boolean on = !prefs.autoLaunch();
-            prefs.autoLaunch(on);
-            if (on) {
-                env.setAutoLaunch(true);
-                if (needsOverlayPermission()) menu.say("", T.t("Il manque une autorisation : voir « Autoriser l'affichage automatique »"), 4000);
-            } else {
-                env.setAutoLaunch(false);
-            }
-        } else if ("perm".equals(id)) {
-            try {
-                activity.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + activity.getPackageName())));
-            } catch (Exception ex) {
-                menu.say("", T.t("Écran absent sur cette télé : utilise la commande adb du guide"), 5000);
-            }
+        } else if ("histclear".equals(id)) {
+            app.pochette.tv.core.History.clear();
+            menu.say("", T.t("Historique effacé"), 2500);
+        } else if ("newyear".equals(id)) {
+            prefs.newYear(!prefs.newYear());
+            menu.refresh();
         } else if ("wxcard".equals(id)) {
             prefs.weatherCard(!prefs.weatherCard());
             env.weatherRefresh(true);
@@ -336,9 +324,6 @@ public final class SettingsMenu {
         int v = prefs.lyricsOffset();
         for (int i = 0; i < LYR_OFF_MS.length; i++) if (LYR_OFF_MS[i] == v) return i;
         return 2;
-    }
-    private boolean needsOverlayPermission() {
-        return Build.VERSION.SDK_INT >= 29 && !Settings.canDrawOverlays(activity);
     }
     private String versionName() {
         try { return activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName; } catch (Exception e) { return "?"; }

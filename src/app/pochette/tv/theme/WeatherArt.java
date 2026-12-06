@@ -25,7 +25,7 @@ final class WeatherArt {
 
     private static Bitmap load(String name) {
         try {
-            int id = ctx.getResources().getIdentifier(name, "raw", ctx.getPackageName());
+            int id = app.pochette.tv.core.Res.raw(ctx, name);
             if (id == 0) return null;
             InputStream in = ctx.getResources().openRawResource(id);
             if (in == null) return null;

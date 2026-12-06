@@ -3,7 +3,7 @@
 # Pochette — écran « en cours de lecture » pour Sonos sur Android TV
 
 Pochette remplit ta télé avec ce que joue ta Sonos : pochette, titre, artiste, barre de progression et paroles synchronisées en option.
-Elle parle directement à tes enceintes sur le réseau local. Pas de compte, pas de cloud. Java pur, sans Gradle ni AndroidX, Android 6+ (cible Android 14).
+Elle parle directement à tes enceintes sur le réseau local. Pas de compte, pas de cloud. Java pur, sans Gradle ni AndroidX, Android 7+ (cible Android 16).
 Testée sur un Chromecast Google TV ; interface en français, anglais et espagnol.
 
 ## Fonctionnalités
@@ -21,6 +21,11 @@ Testée sur un Chromecast Google TV ; interface en français, anglais et espagno
 - **Jeux avec la télé comme maître du jeu** : blind test (avec un podium clignotant), chaises musicales, finis les paroles, quiz avec catégories à cocher (culture générale, France, Québec, geek, pop ; en français, anglais et espagnol), devine le mot, dessine-et-devine, et **The Infiltrators**, un jeu à rôles cachés avec des thèmes (voir plus bas). Les téléphones se joignent par QR code, sur le même Wi-Fi.
 - **Tes propres fonds d'écran** : envoie jusqu'à trois vidéos (MP4/MOV ou MKV, H.264 ou HEVC, 720p à 4K) depuis ton téléphone et donne-leur un nom.
 - **Signaler un bogue** : Réglages › Avancé › « Journal et signaler un bogue… » affiche un QR code. Sur ton téléphone, tu obtiens un rapport avec les dernières lignes du journal (les identifiants de ta maison, comme les adresses IP et les identifiants Sonos, sont masqués), avec un bouton Copier et un bouton « Envoyer par courriel » vers pochette.support@gmail.com. Rien n'est envoyé si tu ne l'envoies pas toi-même.
+- **Fonctionne sans UPnP** : si l'UPnP est désactivé dans l'appli Sonos, Pochette trouve les enceintes par mDNS et passe par l'API websocket locale (pochette, commandes, favoris, ambiances, pièces, jeux). Seul le menu « Ce qui joue en ce moment » demande l'UPnP.
+- **Nouvel An** : le 31 décembre, des bandeaux une heure et dix minutes avant minuit, un décompte dans la dernière minute, puis « Bonne année » avec un feu d'artifice (désactivable dans Réglages › Interface).
+- **Ambiance Anniversaire** : tape un prénom et un âge depuis ton téléphone ; l'ambiance démarre avec un écran « Joyeux anniversaire » et des ballons, jusqu'à ce que tu appuies sur Retour.
+- **Déjà joué** : la page d'infos liste les titres des dernières sessions, avec un QR code pour retrouver un titre sur Spotify.
+- **Assombrir l'écran** : Affichage › un curseur pour baisser l'image le soir.
 - **File d'attente partagée** (facultative, demande Spotify) : les invités ajoutent une chanson depuis leur téléphone.
 - **À suivre**, choix des pièces, mode économiseur d'écran, horloge quand rien ne joue, et un menu dessiné par l'app (elle te prévient si les sons système de la télé sont actifs, et comment les couper).
 
@@ -79,7 +84,7 @@ Les vidéos d'ambiance de `res/raw/` ne sont pas sous licence GPL : elles vienne
 ## Organisation du code
 Les sources sont dans `src/app/pochette/tv/` :
 - `core/` préférences, traductions (`T`), état de la lecture, liste des ambiances, utilitaires
-- `sonos/` `SonosClient` (UPnP/SOAP local), `SonosWs` (API websocket locale) et `Poller` (état, file d'attente, ambiances)
+- `sonos/` `SonosClient` (UPnP/SOAP local), `SonosWs` et `WsWatch` (API websocket locale), `Discovery` et `SonosMdns` (recherche des enceintes), `Poller` (boucle d'état) avec `Covers`, `UpNext` et `WsMode` (pochettes, titres suivants, mode websocket seul)
 - `spotify/` client de l'API Web et configuration depuis le téléphone
 - `media/` paroles (LRCLIB) et biographie de l'artiste
 - `ui/` `NowPlayingView` (rendu), `MenuOverlay`, outils de dessin (`IdleScreen`, `DiscArt`, `RadioScene`, `Icons`, `Draw`), vues d'info et de partage, fond vidéo

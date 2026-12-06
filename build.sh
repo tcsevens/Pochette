@@ -5,8 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 ANDROID_JAR=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
 # Resources are compiled against a recent android.jar (new manifest attributes); code against API 23 so no newer API slips in.
-AAPT_JAR=${AAPT_JAR:-/home/claude/tools/sdk/android-34.jar}
-[ -f "$AAPT_JAR" ] || AAPT_JAR=$ANDROID_JAR
+. tools/android-jar.sh
 B=build; rm -rf $B; mkdir -p $B/gen $B/classes $B/dex
 # Built-in themes: each themes/ID folder becomes res/raw/theme_ID.infiltrators, the same file users import and export.
 for t in themes/*/; do

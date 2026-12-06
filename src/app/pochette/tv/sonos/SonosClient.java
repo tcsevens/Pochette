@@ -45,6 +45,10 @@ public final class SonosClient {
         public String ip;
         public String groupId;
         public String coordinatorUuid;
+        /** Port of its websocket API: 1443, or 1444-1446 for the other zones of an Amp Multi (same address). */
+        public int port = 1443;
+        /** Address of its websocket API: "ip", or "ip:port" when the port is not 1443. */
+        public String ws() { return port == 1443 ? ip : ip + ":" + port; }
         public boolean isCoordinator() { return uuid != null && uuid.equals(coordinatorUuid); }
     }
 
@@ -115,12 +119,22 @@ public final class SonosClient {
             if (code >= 400) {
                 app.pochette.tv.core.Journal.e("Sonos", action + " -> HTTP " + code + " " + resp + " | args: " + (args.length() > 1500 ? args.substring(0, 1500) : args));
                 String ec = tag(resp, "errorCode");
-                throw new Exception(action + T.t(" refusé par Sonos (HTTP ") + code + (ec.length() > 0 ? T.t(", erreur ") + ec : "") + ")");
+                throw new HttpError(code, c.getHeaderField("Server"),
+                        action + T.t(" refusé par Sonos (HTTP ") + code + (ec.length() > 0 ? T.t(", erreur ") + ec : "") + ")");
             }
             return resp;
         } finally {
             c.disconnect();
         }
+    }
+
+    /** A SOAP call answered with an HTTP error. */
+    public static final class HttpError extends Exception {
+        public final int code;
+        public final String server;
+        HttpError(int code, String server, String msg) { super(msg); this.code = code; this.server = server == null ? "" : server; }
+        /** The speaker refuses UPnP on purpose: "UPnP" is switched off in the Sonos app (403, from the speaker itself). */
+        public boolean upnpOff() { return code == 403 && server.contains("Sonos"); }
     }
 
     public static String avt(String ip, String action, String extraArgs) throws Exception {

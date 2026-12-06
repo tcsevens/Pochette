@@ -43,9 +43,6 @@ revoke access from your Spotify account page.
 
 ## Permissions
 - **Internet and network state**: to reach your speakers, LRCLIB, Wikipedia, Deezer, iTunes Search, the weather services and (optionally) Spotify.
-- **Notifications and foreground service**: to keep reading what your speaker is playing while the app is running.
-- **Start at boot**: optional, to open the app when the TV starts.
-- **Display over other apps**: optional, used only to bring the screen back when music starts. The app works without it.
 - The app does not change any system setting. If the TV's system click sounds are on, it only shows a tip explaining how to turn them off.
 
 ## Children

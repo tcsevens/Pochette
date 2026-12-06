@@ -53,8 +53,6 @@ public final class Prefs {
     }
     public void mode(int v) { p.edit().putInt("mode2", v).putInt("mode_v", 2).apply(); }
 
-    public boolean autoLaunch() { return p.getBoolean("auto", true); }
-    public void autoLaunch(boolean v) { p.edit().putBoolean("auto", v).apply(); }
 
     /** 0 = word-by-word karaoke, 1 = line by line, 2 = off. */
     public int lyricsMode() { return p.getInt("lyrics_mode", p.getBoolean("lyrics", true) ? 0 : 2); }
@@ -83,6 +81,12 @@ public final class Prefs {
                 .putInt("last_pos", pos).putString("last_coord", coord).putBoolean("sp_last", false).apply();
     }
 
+    /** Without UPnP: name of what played last (a favourite or Sonos playlist, matched by name when resuming). */
+    public String lastWsName() { return p.getString("last_ws_name", ""); }
+    public void saveLastWs(String name, String coord) {
+        p.edit().putString("last_ws_name", name).putString("last_coord", coord).apply();
+    }
+
     public boolean resumeOnOpen() { return p.getBoolean("resume_open", false); }
     public void resumeOnOpen(boolean v) { p.edit().putBoolean("resume_open", v).apply(); }
 
@@ -90,6 +94,10 @@ public final class Prefs {
     /** Burn-in protection for OLED screens (on by default). */
     public boolean burnIn() { return p.getBoolean("burn_in", true); }
     public void burnIn(boolean v) { p.edit().putBoolean("burn_in", v).apply(); }
+
+    /** How much the screen is darkened, 0 (normal) to 10 (darkest): a black veil over the background and the music screen. */
+    public int dim() { return p.getInt("dim", 0); }
+    public void dim(int v) { p.edit().putInt("dim", v).apply(); }
     /** Controller bar transparency, 0 (most solid) to 10 (see-through); 2 = 20 % by default. */
     public int stripTransparency() { return Math.max(0, Math.min(10, p.getInt("strip_transp", 2))); }
     public void stripTransparency(int v) { p.edit().putInt("strip_transp", v).apply(); }
@@ -133,6 +141,10 @@ public final class Prefs {
         p.edit().putInt("theme", t).putString("theme_name", name).putLong("theme_at", System.currentTimeMillis()).apply();
     }
 
+
+    /** The New Year's Eve countdown (December 31, from 23:00). */
+    public boolean newYear() { return p.getBoolean("newyear", true); }
+    public void newYear(boolean v) { p.edit().putBoolean("newyear", v).apply(); }
 
     public boolean showClock() { return p.getBoolean("clock", true); }
     public void showClock(boolean v) { p.edit().putBoolean("clock", v).apply(); }

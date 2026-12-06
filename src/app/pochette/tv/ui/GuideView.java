@@ -221,7 +221,7 @@ public final class GuideView extends View {
         float x = 460, mw = w - 110 - x, y = 205;
         y = para(c, x, y, T.t("Ambiances"), T.t("Des présélections en un clic : la musique, les pièces, le volume, le fond d'écran et le style d'affichage sont mémorisés ensemble. Le mode Météo en est une : le fond d'écran s'adapte seul selon la météo et l'heure de chez toi."), mw);
         y = para(c, x, y, T.t("Favoris"), T.t("Tes favoris Sonos, à lancer depuis la télé."), mw);
-        y = para(c, x, y, T.t("Jeux"), T.t("La section des party games : blind test, quiz et autres, à jouer avec tes invités."), mw);
+        y = para(c, x, y, "Party games", T.t("La section des party games : blind test, quiz et autres, à jouer avec tes invités."), mw);
         y = para(c, x, y, T.t("Lecture"), T.t("La barre du bas commande la musique, comme dessiné ci-dessous."), mw);
 
         // bottom bar sketch

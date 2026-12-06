@@ -38,34 +38,43 @@ public final class Poller {
 
     public interface Listener { void onSnapshot(Snapshot s); }
 
-    private final Prefs prefs;
-    private final Listener listener;
+    final Prefs prefs;
+    final android.content.Context ctx;
+    final Listener listener;
     public final SpotifyClient spotify;
-    private final Handler main = new Handler(Looper.getMainLooper());
-    private final ExecutorService cmd = Executors.newSingleThreadExecutor();
-    private final Object wake = new Object();
-    private volatile boolean running;
-    private volatile long intervalMs;
-    private Thread thread;
+    final Handler main = new Handler(Looper.getMainLooper());
+    /** Remote commands, one at a time. Replaced on each start: a stopped loop shuts down only its own. */
+    private volatile ExecutorService cmd = Executors.newSingleThreadExecutor();
+    final Object wake = new Object();
+    volatile boolean running;
+    volatile long intervalMs;
+    Thread thread;
 
-    private SonosClient.Topology topo;
-    private volatile long topoAt;
-    private volatile String currentCoordUuid;
-    private volatile String currentIp;
-    private String lastUri = "", mediaTitle = "", mediaArt = null, mediaUri = "", mediaMeta = "";
-    private long lastSavedAt;
-    private String lastSavedKey = "";
-    private String artUrl;
-    private Bitmap art, bg;
-    private int accent = 0xFFEDEDED;
-    private int[] palette;
-    private int failures;
-    private volatile boolean fetchArt = true;
+    volatile SonosClient.Topology topo;
+    volatile long topoAt;
+    volatile String currentCoordUuid;
+    volatile String currentIp;
+    String lastUri = "", mediaTitle = "", mediaArt = null, mediaUri = "", mediaMeta = "";
+    long lastSavedAt;
+    String lastSavedKey = "";
+    String artUrl;
+    Bitmap art, bg;
+    int accent = 0xFFEDEDED;
+    int[] palette;
+    int failures;
+    volatile boolean fetchArt = true;
 
     /** The background watcher only needs the transport state, not the artwork. */
     public void setFetchArt(boolean b) { fetchArt = b; }
 
-    public Poller(Prefs prefs, long intervalMs, Listener l) {
+    // The parts of the work, each in its own class (they read and write the state kept here)
+    final Discovery discovery = new Discovery(this);
+    final Covers coverArt = new Covers(this);
+    final UpNext nextUp = new UpNext(this);
+    final WsMode ws = new WsMode(this);
+
+    public Poller(android.content.Context ctx, Prefs prefs, long intervalMs, Listener l) {
+        this.ctx = ctx == null ? null : ctx.getApplicationContext();
         this.prefs = prefs;
         this.spotify = new SpotifyClient(prefs);
         this.intervalMs = intervalMs;
@@ -75,6 +84,8 @@ public final class Poller {
     public void start() {
         if (running) return;
         running = true;
+        if (cmd.isShutdown()) cmd = Executors.newSingleThreadExecutor();
+        if (artExec.isShutdown()) artExec = Executors.newSingleThreadExecutor();
         thread = new Thread(new Runnable() {
             @Override public void run() { loop(); }
         }, "pochette-poller");
@@ -90,6 +101,7 @@ public final class Poller {
 
     /** Forget topology (after settings change). */
     public void reset() {
+        discovery.resetScan();
         synchronized (wake) { topo = null; }
         poke();
     }
@@ -102,9 +114,9 @@ public final class Poller {
 
     public void playPause(final boolean playing) { command(playing ? 1 : 0); }
     // ------------------------------------------------------------ volume (group volume, like the Sonos app)
-    private volatile int vol = -1;
-    private volatile boolean mute;
-    private volatile long volHold;
+    volatile int vol = -1;
+    volatile boolean mute;
+    volatile long volHold;
 
     /** Group volume 0..100, -1 while unknown. */
     public int volume() { return vol; }
@@ -114,17 +126,21 @@ public final class Poller {
         final String ip = currentIp;
         if (ip == null || vol < 0) return;
         final int v = Math.max(0, Math.min(100, vol + delta));
+        final String gid = currentGroupId();
         vol = v;
         volHold = SystemClock.elapsedRealtime() + 2500;
-        cmd.execute(new Runnable() {
+        exec(new Runnable() {
             @Override public void run() {
-                try { SonosClient.setGroupVolume(ip, v); } catch (Exception e) { app.pochette.tv.core.Journal.w("Sonos", "volume: " + e.getMessage()); }
+                try {
+                    if (upnpOff) SonosWs.setGroupVolume(ip, gid, v);
+                    else SonosClient.setGroupVolume(ip, v);
+                } catch (Exception e) { app.pochette.tv.core.Journal.w("Sonos", "volume: " + e.getMessage()); }
             }
         });
     }
 
     // ------------------------------------------------------------ per-room volume (only the rooms of the playing group)
-    private volatile int[] roomVol = new int[0];
+    volatile int[] roomVol = new int[0];
 
     /** The rooms of the group that is playing, the coordinator first. */
     public List<SonosClient.Room> groupRooms() {
@@ -144,10 +160,10 @@ public final class Poller {
         final List<SonosClient.Room> rooms = groupRooms();
         roomVol = new int[rooms.size()];
         for (int i = 0; i < roomVol.length; i++) roomVol[i] = -1;
-        cmd.execute(new Runnable() {
+        exec(new Runnable() {
             @Override public void run() {
                 for (int i = 0; i < rooms.size(); i++) {
-                    try { roomVol[i] = SonosClient.getVolume(rooms.get(i).ip); } catch (Exception e) { app.pochette.tv.core.Journal.w("Sonos", "room volume: " + e.getMessage()); }
+                    try { roomVol[i] = upnpOff ? SonosWs.playerVolume(rooms.get(i).ws(), rooms.get(i).uuid) : SonosClient.getVolume(rooms.get(i).ip); } catch (Exception e) { app.pochette.tv.core.Journal.w("Sonos", "room volume: " + e.getMessage()); }
                     if (done != null) done.run();
                 }
             }
@@ -160,10 +176,11 @@ public final class Poller {
         final int nv = Math.max(0, Math.min(100, v));
         roomVol[idx] = nv;
         volHold = SystemClock.elapsedRealtime() + 2500;
-        final String ip = rooms.get(idx).ip;
-        cmd.execute(new Runnable() {
+        final String ip = upnpOff ? rooms.get(idx).ws() : rooms.get(idx).ip;
+        final String pid = rooms.get(idx).uuid;
+        exec(new Runnable() {
             @Override public void run() {
-                try { SonosClient.setVolume(ip, nv); } catch (Exception e) { app.pochette.tv.core.Journal.w("Sonos", "room volume: " + e.getMessage()); }
+                try { if (upnpOff) SonosWs.setPlayerVolume(ip, pid, nv); else SonosClient.setVolume(ip, nv); } catch (Exception e) { app.pochette.tv.core.Journal.w("Sonos", "room volume: " + e.getMessage()); }
             }
         });
     }
@@ -176,7 +193,7 @@ public final class Poller {
     public void chime(final Runnable fallback) {
         final String ip = currentIp;
         final List<SonosClient.Room> rooms = groupRooms();
-        cmd.execute(new Runnable() {
+        exec(new Runnable() {
             @Override public void run() {
                 try {
                     if (ip == null || rooms.isEmpty()) throw new Exception("no speaker");
@@ -187,7 +204,7 @@ public final class Poller {
                             b.put("name", "Pochette");
                             b.put("appId", "app.pochette.tv");
                             b.put("clipType", "CHIME");
-                            SonosWs.call(r.ip, "audioClip:1", "loadAudioClip", hh, null, r.uuid, b);
+                            SonosWs.call(r.ws(), "audioClip:1", "loadAudioClip", hh, null, r.uuid, b);
                         }
                         if (pass == 0) SystemClock.sleep(2600);
                     }
@@ -212,7 +229,7 @@ public final class Poller {
         SonosClient.Topology t = topo;
         if (roomUuids != null && t != null) for (String u : roomUuids) { SonosClient.Room r = t.byUuid.get(u); if (r != null) chosen.add(r); }
         final List<SonosClient.Room> rooms = chosen.isEmpty() ? groupRooms() : chosen;
-        cmd.execute(new Runnable() {
+        exec(new Runnable() {
             @Override public void run() {
                 try {
                     if (ip == null || rooms.isEmpty()) throw new Exception("no speaker");
@@ -223,7 +240,7 @@ public final class Poller {
                         b.put("appId", "app.pochette.tv");
                         b.put("streamUrl", url);
                         b.put("priority", "HIGH");
-                        SonosWs.call(r.ip, "audioClip:1", "loadAudioClip", hh, null, r.uuid, b);
+                        SonosWs.call(r.ws(), "audioClip:1", "loadAudioClip", hh, null, r.uuid, b);
                     }
                 } catch (Exception e) {
                     app.pochette.tv.core.Journal.w("Consiglieri", "clip: " + e.getMessage());
@@ -237,11 +254,12 @@ public final class Poller {
         final String ip = currentIp;
         if (ip == null) return;
         final boolean m = !mute;
+        final String gid = currentGroupId();
         mute = m;
         volHold = SystemClock.elapsedRealtime() + 2500;
-        cmd.execute(new Runnable() {
+        exec(new Runnable() {
             @Override public void run() {
-                try { SonosClient.setGroupMute(ip, m); } catch (Exception e) { app.pochette.tv.core.Journal.w("Sonos", "mute: " + e.getMessage()); }
+                try { if (upnpOff) SonosWs.setGroupMute(ip, gid, m); else SonosClient.setGroupMute(ip, m); } catch (Exception e) { app.pochette.tv.core.Journal.w("Sonos", "mute: " + e.getMessage()); }
             }
         });
     }
@@ -252,22 +270,36 @@ public final class Poller {
     public void seek(final int seconds) {
         final String ip = currentIp;
         if (ip == null) return;
-        cmd.execute(new Runnable() {
+        final String gid = currentGroupId();
+        exec(new Runnable() {
             @Override public void run() {
-                try { SonosClient.seek(ip, Math.max(0, seconds)); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
+                try {
+                    if (upnpOff) SonosWs.seek(ip, gid, Math.max(0, seconds) * 1000L);
+                    else SonosClient.seek(ip, Math.max(0, seconds));
+                } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
                 SystemClock.sleep(200);
                 poke();
             }
         });
     }
 
-    private void command(final int what) {
+    /** The websocket id of the group shown (UPnP switched off), or null. */
+    String currentGroupId() {
+        SonosClient.Topology t = topo;
+        String c = currentCoordUuid;
+        SonosClient.Room r = t == null || c == null ? null : t.byUuid.get(c);
+        return r == null ? null : r.groupId;
+    }
+
+    void command(final int what) {
         final String ip = currentIp;
         if (ip == null) return;
-        cmd.execute(new Runnable() {
+        final String gid = currentGroupId();
+        exec(new Runnable() {
             @Override public void run() {
                 try {
-                    if (what == 0) SonosClient.play(ip);
+                    if (upnpOff) SonosWs.playback(ip, gid, what == 0 ? "play" : what == 1 ? "pause" : what == 2 ? "skipToNextTrack" : "skipToPreviousTrack");
+                    else if (what == 0) SonosClient.play(ip);
                     else if (what == 1) SonosClient.pause(ip);
                     else if (what == 2) SonosClient.next(ip);
                     else SonosClient.previous(ip);
@@ -288,7 +320,8 @@ public final class Poller {
      */
     public void applyGroup(final String coordUuid, final List<String> wanted, final Done cb) {
         final SonosClient.Topology t = topo;
-        cmd.execute(new Runnable() {
+        if (upnpOff) { ws.applyGroupWs(t, coordUuid, wanted, cb); return; }
+        exec(new Runnable() {
             @Override public void run() {
                 String err = null;
                 try {
@@ -328,7 +361,7 @@ public final class Poller {
 
     /** Journal what the speaker really plays 5 s after a favourite was started. */
     /** A random track number of the queue loaded on the speaker (1 when it cannot be read). */
-    private int randomTrack(String ip) {
+    int randomTrack(String ip) {
         try {
             String mi = SonosClient.avt(ip, "GetMediaInfo", null);
             int n = Integer.parseInt(SonosClient.tag(mi, "NrTracks").trim());
@@ -337,7 +370,7 @@ public final class Poller {
         return 1;
     }
 
-    private void verifyLater(final String ip, final String coordUuid, final String fav, final boolean shuffle) {
+    void verifyLater(final String ip, final String coordUuid, final String fav, final boolean shuffle) {
         new Thread(new Runnable() { @Override public void run() {
             try {
                 Thread.sleep(5000);
@@ -348,22 +381,23 @@ public final class Poller {
         } }).start();
     }
 
-    private static String playMode(String ip) {
+    static String playMode(String ip) {
         try { return SonosClient.tag(SonosClient.avt(ip, "GetTransportSettings", null), "PlayMode"); }
         catch (Exception e) { return "?"; }
     }
 
     /** The speaker we polled is no longer the group coordinator (the group changed): refresh the topology, show nothing meanwhile. */
-    private static final class StaleTopology extends Exception {
+    static final class StaleTopology extends Exception {
         StaleTopology(String m) { super(m); }
     }
 
-    private void loop() {
+    void loop() {
+        final ExecutorService myCmd = cmd, myArt = artExec;      // shut down at the end: only this loop's own
         while (running) {
             long wait = intervalMs;
             try {
                 if (topo == null || SystemClock.elapsedRealtime() - topoAt > 30000) {
-                    SonosClient.Topology t = findTopology();
+                    SonosClient.Topology t = discovery.findTopology();
                     if (t == null) {
                         post(null, T.t("Aucune enceinte Sonos trouvée sur le réseau.\nMaintiens OK pour les réglages."));
                         wait = 8000;
@@ -375,8 +409,11 @@ public final class Poller {
                 }
                 SonosClient.Room coord = chooseTarget();
                 if (coord == null) throw new Exception(T.t("pas de pièce"));
-                TrackState st = fetch(coord);
-                updateArt(st);
+                if (!upnpOff) ws.closeWatch();
+                else ws.checkSleep();
+                TrackState st = upnpOff ? ws.fetchWs(coord) : fetch(coord);
+                if (upnpOff) coverArt.updateArtWs(st);
+                else coverArt.updateArt(st);
                 failures = 0;
                 post(st, null);
             } catch (StaleTopology e) {
@@ -393,42 +430,25 @@ public final class Poller {
             }
             sleep(wait);
         }
-        cmd.shutdownNow();
+        if (!running) {                                              // not restarted meanwhile
+            myCmd.shutdownNow();
+            myArt.shutdownNow();
+        }
+        ws.closeWatch();
     }
 
-    private void sleep(long ms) {
+    void sleep(long ms) {
         synchronized (wake) {
             try { wake.wait(ms); } catch (InterruptedException ignored) {}
         }
     }
 
-    private SonosClient.Topology findTopology() {
-        Set<String> candidates = new LinkedHashSet<String>();
-        String manual = prefs.manualIp().trim();
-        if (manual.length() > 0) candidates.add(manual);
-        if (prefs.lastIp().length() > 0) candidates.add(prefs.lastIp());
-        SonosClient.Topology t = tryAll(candidates);
-        if (t != null) return t;
 
-        post(null, T.t("Recherche des enceintes Sonos…"));
-        t = tryAll(new LinkedHashSet<String>(SonosClient.ssdp(2500)));
-        if (t != null) return t;
-        t = tryAll(new LinkedHashSet<String>(SonosClient.scanSubnets()));
-        return t;
-    }
+    /** True when the speakers refuse UPnP ("UPnP" switched off in the Sonos app): the rooms then come from the websocket API. */
+    volatile boolean upnpOff;
 
-    private SonosClient.Topology tryAll(Set<String> ips) {
-        for (String ip : ips) {
-            try {
-                SonosClient.Topology t = SonosClient.topology(ip);
-                prefs.lastIp(ip);
-                return t;
-            } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
-        }
-        return null;
-    }
 
-    private SonosClient.Room chooseTarget() throws Exception {
+    SonosClient.Room chooseTarget() throws Exception {
         String wanted = prefs.roomUuid();
         if (wanted.length() > 0 && topo.byUuid.containsKey(wanted)) {
             return topo.coordinatorFor(wanted);
@@ -446,8 +466,9 @@ public final class Poller {
         return current != null ? current : coords.get(0);
     }
 
-    private boolean isPlayingMusic(SonosClient.Room r) {
+    boolean isPlayingMusic(SonosClient.Room r) {
         try {
+            if (upnpOff) return SonosWs.playing(r.ws(), r.groupId);
             String ti = SonosClient.avt(r.ip, "GetTransportInfo", null);
             if (TrackState.parseTransport(SonosClient.tag(ti, "CurrentTransportState")) != TrackState.PLAYING) return false;
             String pi = SonosClient.avt(r.ip, "GetPositionInfo", null);
@@ -457,7 +478,65 @@ public final class Poller {
         }
     }
 
-    private TrackState fetch(SonosClient.Room coord) throws Exception {
+    // Sleep timer without UPnP: Pochette pauses the group itself. Static, so it holds while any screen of the app polls
+    // (main screen or screensaver); it is lost if the app is closed.
+    static volatile long sleepAt;
+    static volatile String sleepAddr, sleepGid;
+
+
+    /** The connection kept open to the coordinator shown (UPnP switched off), or null. */
+    volatile WsWatch watch;
+
+
+
+
+    // ------------------------------------------------------------ covers without UPnP: in the background, with fallbacks
+
+    /** Covers are downloaded here, so a slow or refused address never holds up the screen (websocket mode). */
+    /** Cover downloads, off the loop and off the commands. Replaced on each start, like cmd. */
+    private volatile ExecutorService artExec = Executors.newSingleThreadExecutor();
+
+    /**
+     * Runs a remote command. A command that arrives while the loop is stopping (its executor already shut down)
+     * is dropped with a line in the journal instead of crashing the app.
+     */
+    void exec(Runnable r) {
+        try { cmd.execute(r); }
+        catch (java.util.concurrent.RejectedExecutionException e) {
+            if (running) {                       // restarted just as the old loop shut its executor down: a fresh one
+                synchronized (this) { if (cmd.isShutdown()) cmd = Executors.newSingleThreadExecutor(); }
+                cmd.execute(r);
+            } else app.pochette.tv.core.Journal.w("Sonos", "command dropped: the poller is stopping");
+        }
+    }
+
+    /** Runs a cover download in the background (dropped the same way while stopping). */
+    void background(Runnable r) {
+        try { artExec.execute(r); }
+        catch (java.util.concurrent.RejectedExecutionException e) { /* stopping: the cover is not needed any more */ }
+    }
+    volatile List<String> wsArtUrls = new ArrayList<String>();
+    volatile String artKey;
+    final Object artLock = new Object();
+
+
+    /** The last covers, by "title|artist" and by address: the next track's cover is fetched ahead, so it shows at once. */
+    final java.util.Map<String, Covers.Cover> covers = new java.util.LinkedHashMap<String, Covers.Cover>(8, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, Covers.Cover> e) { return size() > 6; }
+    };
+    final java.util.Set<String> prefetching = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+
+    static String coverKey(String title, String artist) { return "t:" + title + "\u0001" + artist; }
+
+
+
+
+
+
+
+
+
+    TrackState fetch(SonosClient.Room coord) throws Exception {
         String ip = coord.ip;
         String ti = SonosClient.avt(ip, "GetTransportInfo", null);
         long t0 = SystemClock.elapsedRealtime();
@@ -538,7 +617,7 @@ public final class Poller {
 
         if (art.length() > 0) st.artUrl = art.startsWith("/") ? "http://" + ip + ":1400" + art : art;
         rememberLast(st, coord, SonosClient.tag(pi, "Track"));
-        updateQueue(st, ip, SonosClient.tag(pi, "Track"));
+        nextUp.updateQueue(st, ip, SonosClient.tag(pi, "Track"));
         currentIp = ip;
         currentCoordUuid = coord.uuid;
         return st;
@@ -547,11 +626,11 @@ public final class Poller {
     // Sonos reports the position in whole seconds. Each poll says: true position = clock + offset, with
     // offset in [RelTime - clock, RelTime + 999 - clock]. Intersecting these windows over successive polls
     // narrows the offset to a few tens of ms after ~10 s (instead of up to a full second): what karaoke needs.
-    private String syncKey = "";
-    private long offLo, offHi;
-    private boolean syncPlaying;
+    String syncKey = "";
+    long offLo, offHi;
+    boolean syncPlaying;
 
-    private void lockPosition(TrackState st, String key) {
+    void lockPosition(TrackState st, String key) {
         boolean playing = st.transport == TrackState.PLAYING;
         long lo = st.positionSec * 1000L - st.stampMs, hi = lo + 999;
         if (key.equals(syncKey) && syncPlaying && playing) {
@@ -570,13 +649,13 @@ public final class Poller {
 
     // ------------------------------------------------------------ queue ("À suivre")
 
-    private volatile List<SonosClient.Item> upNext = new ArrayList<SonosClient.Item>();
-    private volatile String queueKey = "";
-    private String lastLoggedUri = "";
-    private long queueAt;
+    volatile List<SonosClient.Item> upNext = new ArrayList<SonosClient.Item>();
+    volatile String queueKey = "";
+    String lastLoggedUri = "";
+    long queueAt;
 
-    private volatile int curTrackNr;
-    private int ourAhead, ourLastTrack;
+    volatile int curTrackNr;
+    int ourAhead, ourLastTrack;
 
     /** Shared queue: when Sonos plays from its own queue, a guest's song goes right after the current track
      *  (and after the guests' songs already waiting), so "Next" really plays it. False = not applicable. */
@@ -610,139 +689,15 @@ public final class Poller {
         return true;
     }
 
-    private void updateQueue(TrackState st, final String ip, String trackNr) {
-        try { curTrackNr = Integer.parseInt(trackNr.trim()); } catch (Exception ignored) { curTrackNr = 0; }
-        if (!fetchArt) return;
-        int track = 0;
-        try { track = Integer.parseInt(trackNr.trim()); } catch (Exception ignored) {}
-        if (!mediaUri.equals(lastLoggedUri)) {
-            lastLoggedUri = mediaUri;
-            app.pochette.tv.core.Journal.i("Sonos", "queue: uri=" + (mediaUri.length() > 40 ? mediaUri.substring(0, 40) : mediaUri)
-                + " spotifyEnabled=" + spotify.enabled() + " connected=" + spotify.connected() + " music=" + st.hasMusic());
-        }
-        if (mediaUri.startsWith("x-sonos-vli:") && spotify.enabled() && st.hasMusic()) {
-            spotifyQueue(st);
-            return;
-        }
-        if (mediaUri.startsWith("x-sonos-vli:") && st.hasMusic() && !spotify.enabled()) {
-            wsNext(st);       // Spotify Connect without the Spotify link: the speaker still knows the next track
-            return;
-        }
-        if (mediaUri.startsWith("x-sonos-vli:") || mediaUri.startsWith("x-rincon:") || mediaUri.startsWith("x-sonos-htastream:")
-                || st.isTv || st.isLineIn || st.isRadio || st.isPodcast || mediaUri.length() == 0 || track <= 0 || !st.hasMusic()) {
-            queueKey = "";
-            if (!upNext.isEmpty()) upNext = new ArrayList<SonosClient.Item>();
-            return;
-        }
-        final String key = ip + "#" + track;
-        long now = SystemClock.elapsedRealtime();
-        if (key.equals(queueKey) && now - queueAt < 60000) return;
-        queueKey = key;
-        queueAt = now;
-        final int start = track;   // 0-based index of the next track
-        final List<SonosClient.Item> old = upNext;
-        cmd.execute(new Runnable() {
-            @Override public void run() {
-                try {
-                    List<SonosClient.Item> l = SonosClient.browse(ip, "Q:0", start, 4);
-                    for (SonosClient.Item it : l) {
-                        for (SonosClient.Item o : old) if (o.thumb != null && o.artUrl != null && o.artUrl.equals(it.artUrl)) it.thumb = o.thumb;
-                    }
-                    upNext = l;
-                    poke();
-                    for (SonosClient.Item it : l) if (it.thumb == null && it.artUrl != null) it.thumb = ImageUtil.download(it.artUrl, 160);
-                    poke();
-                } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
-            }
-        });
-    }
 
     /** Diagnostic switch (Settings > Troubleshooting): UPnP only, with the 1004206c container prefix. */
-    private String wsNextKey = "";
-    private long wsNextAt, wsThumbAt;
+    String wsNextKey = "";
+    long wsNextAt, wsThumbAt;
 
-    /** "Up next" with one track, from the speaker's own websocket API (no Spotify link needed). */
-    private void wsNext(final TrackState st) {
-        final String ip = currentIp;
-        final String coord = currentCoordUuid;
-        if (ip == null) return;
-        String key = st.title + "|" + st.artist;
-        long now = SystemClock.elapsedRealtime();
-        if (key.equals(wsNextKey) && now - wsNextAt < 30000) {
-            // same track: only retry the cover (the speaker may not have it yet for an upcoming title)
-            final List<SonosClient.Item> cur = upNext;
-            if (!cur.isEmpty() && cur.get(0).thumb == null && cur.get(0).artUrl != null && now - wsThumbAt > 8000) {
-                wsThumbAt = now;
-                cmd.execute(new Runnable() {
-                    @Override public void run() {
-                        SonosClient.Item it = cur.get(0);
-                        it.thumb = ImageUtil.download(it.artUrl, 160);
-                        app.pochette.tv.core.Journal.i("Sonos", "Up next cover " + (it.thumb != null ? "ok" : "unavailable") + ": " + it.artUrl);
-                        if (it.thumb != null) poke();
-                    }
-                });
-            }
-            return;
-        }
-        wsNextKey = key;
-        wsNextAt = now;
-        queueKey = "";
-        cmd.execute(new Runnable() {
-            @Override public void run() {
-                try {
-                    String hh = SonosWs.household(ip);
-                    SonosClient.Item n = SonosWs.nextTrack(ip, SonosWs.groupFor(ip, hh, coord));
-                    List<SonosClient.Item> l = new ArrayList<SonosClient.Item>();
-                    if (n != null && (n.artUrl == null || n.artUrl.length() == 0))
-                        n.artUrl = app.pochette.tv.core.CoverLookup.find(n.artist, n.title, n.album);      // the speaker gives no cover for this one
-                    if (n != null) {
-                        n.kind = 5;      // jump = skip to next
-                        l.add(n);
-                    }
-                    upNext = l;
-                    poke();
-                    app.pochette.tv.core.Journal.i("Sonos", "Up next (websocket): " + (n == null ? "none" : n.title + " | cover " + n.artUrl));
-                    for (SonosClient.Item it : l) if (it.thumb == null && it.artUrl != null) {
-                        it.thumb = ImageUtil.download(it.artUrl, 160);
-                        app.pochette.tv.core.Journal.i("Sonos", "Up next cover " + (it.thumb != null ? "ok" : "unavailable"));
-                    }
-                    poke();
-                } catch (Exception e) { app.pochette.tv.core.Journal.w("Sonos", e); }
-            }
-        });
-    }
 
-    private String spQueueKey = "";
-    private long spQueueAt;
+    String spQueueKey = "";
+    long spQueueAt;
 
-    /** "Up next" while Spotify Connect plays: the queue comes from the Spotify Web API. */
-    private void spotifyQueue(TrackState st) {
-        prefs.spLast(true);
-        String key = st.title + "|" + st.artist;
-        long now = SystemClock.elapsedRealtime();
-        if (key.equals(spQueueKey) && now - spQueueAt < 45000) return;
-        spQueueKey = key;
-        spQueueAt = now;
-        queueKey = "";
-        final List<SonosClient.Item> old = upNext;
-        cmd.execute(new Runnable() {
-            @Override public void run() {
-                try {
-                    List<SonosClient.Item> l = spotify.queue(4);
-                    app.pochette.tv.core.Journal.i("Sonos", "Spotify queue: " + l.size() + " items");
-                    for (SonosClient.Item it : l) {
-                        for (SonosClient.Item o : old) if (o.thumb != null && o.artUrl != null && o.artUrl.equals(it.artUrl)) it.thumb = o.thumb;
-                    }
-                    upNext = l;
-                    poke();
-                    for (SonosClient.Item it : l) if (it.thumb == null && it.artUrl != null) it.thumb = ImageUtil.download(it.artUrl, 160);
-                    poke();
-                } catch (Exception e) {
-                    app.pochette.tv.core.Journal.w("Sonos", "Spotify queue: " + e.getMessage());
-                }
-            }
-        });
-    }
 
     /**
      * Skip ahead in the Spotify queue (the n-th next track). Sonos is a restricted Spotify device, so the Web API
@@ -751,10 +706,11 @@ public final class Poller {
     public void spotifyJump(final int n) {
         final String ip = currentIp;
         if (ip == null || n < 1) return;
-        cmd.execute(new Runnable() {
+        exec(new Runnable() {
             @Override public void run() {
+                final String gid = currentGroupId();
                 for (int i = 0; i < n; i++) {
-                    try { SonosClient.next(ip); }
+                    try { if (upnpOff) SonosWs.playback(ip, gid, "skipToNextTrack"); else SonosClient.next(ip); }
                     catch (Exception e) { app.pochette.tv.core.Journal.w("Sonos", "Spotify jump next " + (i + 1) + "/" + n + ": " + e.getMessage()); }
                     if (i + 1 < n) SystemClock.sleep(450);
                 }
@@ -769,7 +725,7 @@ public final class Poller {
     public void jumpTo(final int trackNr) {
         final String ip = currentIp;
         if (ip == null) return;
-        cmd.execute(new Runnable() {
+        exec(new Runnable() {
             @Override public void run() {
                 try { SonosClient.seekTrack(ip, trackNr); SonosClient.play(ip); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
                 SystemClock.sleep(200);
@@ -781,16 +737,23 @@ public final class Poller {
     // ------------------------------------------------------------ games
 
     /** Pauses and (unless it is the first round) moves to the next track, silently. */
+    // The games' remote: UPnP, or the websocket API when UPnP is switched off.
+    void playOn(String ip, String gid) throws Exception { if (upnpOff) SonosWs.playback(ip, gid, "play"); else SonosClient.play(ip); }
+    void pauseOn(String ip, String gid) throws Exception { if (upnpOff) SonosWs.playback(ip, gid, "pause"); else SonosClient.pause(ip); }
+    void nextOn(String ip, String gid) throws Exception { if (upnpOff) SonosWs.playback(ip, gid, "skipToNextTrack"); else SonosClient.next(ip); }
+    void seekOn(String ip, String gid, int sec) throws Exception { if (upnpOff) SonosWs.seek(ip, gid, sec * 1000L); else SonosClient.seek(ip, sec); }
+
     public void gameNext(final boolean first) {
         final String ip = currentIp;
         if (ip == null) return;
-        cmd.execute(new Runnable() {
+        final String gid = currentGroupId();
+        exec(new Runnable() {
             @Override public void run() {
-                try { SonosClient.pause(ip); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
+                try { pauseOn(ip, gid); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
                 if (!first) {
-                    try { SonosClient.next(ip); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
+                    try { nextOn(ip, gid); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
                     SystemClock.sleep(450);
-                    try { SonosClient.pause(ip); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
+                    try { pauseOn(ip, gid); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
                 }
                 SystemClock.sleep(150);
                 poke();
@@ -802,11 +765,12 @@ public final class Poller {
     public void gamePlayAt(final int seconds) {
         final String ip = currentIp;
         if (ip == null) return;
-        cmd.execute(new Runnable() {
+        final String gid = currentGroupId();
+        exec(new Runnable() {
             @Override public void run() {
-                try { SonosClient.seek(ip, Math.max(0, seconds)); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
+                try { seekOn(ip, gid, Math.max(0, seconds)); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
                 SystemClock.sleep(120);
-                try { SonosClient.play(ip); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
+                try { playOn(ip, gid); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
                 SystemClock.sleep(300);
                 poke();
             }
@@ -816,9 +780,10 @@ public final class Poller {
     public void gamePause() {
         final String ip = currentIp;
         if (ip == null) return;
-        cmd.execute(new Runnable() {
+        final String gid = currentGroupId();
+        exec(new Runnable() {
             @Override public void run() {
-                try { SonosClient.pause(ip); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
+                try { pauseOn(ip, gid); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
                 SystemClock.sleep(150);
                 poke();
             }
@@ -828,9 +793,10 @@ public final class Poller {
     public void gamePlay() {
         final String ip = currentIp;
         if (ip == null) return;
-        cmd.execute(new Runnable() {
+        final String gid = currentGroupId();
+        exec(new Runnable() {
             @Override public void run() {
-                try { SonosClient.play(ip); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
+                try { playOn(ip, gid); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
                 SystemClock.sleep(150);
                 poke();
             }
@@ -843,13 +809,21 @@ public final class Poller {
 
     public void loadFavorites(final Favs cb) {
         final SonosClient.Topology t = topo;
-        cmd.execute(new Runnable() {
+        exec(new Runnable() {
             @Override public void run() {
                 List<SonosClient.Item> l = new ArrayList<SonosClient.Item>();
                 String err = null;
                 try {
-                    String ip = currentIp != null ? currentIp : (t != null ? t.rooms.get(0).ip : null);
+                    String ip = currentIp != null ? currentIp : (t != null && !t.rooms.isEmpty() ? t.rooms.get(0).ip : null);
                     if (ip == null) throw new Exception(T.t("aucune enceinte trouvée"));
+                    if (upnpOff) {
+                        // UPnP switched off: the websocket API lists the favourites and the Sonos playlists
+                        String hh = SonosWs.household(ip);
+                        l.addAll(SonosWs.favorites(ip, hh));
+                        try {
+                            for (SonosClient.Item it : SonosWs.playlists(ip, hh)) { it.desc = T.t("Playlist Sonos"); l.add(it); }
+                        } catch (Exception ex) { app.pochette.tv.core.Journal.w("Sonos", ex); }
+                    } else {
                     if (lastUri != null && lastUri.startsWith("x-rincon-queue:")) {
                         SonosClient.Item now = new SonosClient.Item();
                         now.kind = 3;
@@ -876,6 +850,7 @@ public final class Poller {
                             l.add(it);
                         }
                     } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
+                    }
                 } catch (Exception e) {
                     err = e.getMessage();
                 }
@@ -888,11 +863,13 @@ public final class Poller {
 
     /** Rooms, volume, playlist, shuffle and sleep timer in one go. */
     public void launchAmbiance(final Ambiance a, final Done cb) {
-        cmd.execute(new Runnable() {
+        if (upnpOff) { ws.launchAmbianceWs(a, cb); return; }
+        exec(new Runnable() {
             @Override public void run() {
                 String err = null;
                 try {
                     VolumeRamp.cancel();
+                    sleepAt = 0;                       // the speaker keeps its own timer with UPnP
                     SonosClient.Topology t = topo;
                     if (t == null || t.rooms.isEmpty()) throw new Exception(T.t("aucune enceinte trouvée"));
                     String anyIp = currentIp != null ? currentIp : t.rooms.get(0).ip;
@@ -1056,8 +1033,8 @@ public final class Poller {
         });
     }
 
-    /** Remember what is playing so Play can bring it back later (also after the soundbar switched to TV). */
-    private void rememberLast(TrackState st, SonosClient.Room coord, String trackNr) {
+
+    void rememberLast(TrackState st, SonosClient.Room coord, String trackNr) {
         if (!st.isPlaying() || !st.hasMusic() || st.isTv || mediaUri.length() == 0) return;
         if (mediaUri.startsWith("x-sonos-vli:") || mediaUri.startsWith("x-sonos-htastream:") || mediaUri.startsWith("x-rincon:")) return;
         int track = 0;
@@ -1076,7 +1053,7 @@ public final class Poller {
      */
     public void resumeLast(final Done cb) {
         final SonosClient.Topology t = topo;
-        cmd.execute(new Runnable() {
+        exec(new Runnable() {
             @Override public void run() {
                 String err = null;
                 try {
@@ -1089,6 +1066,33 @@ public final class Poller {
                         uuid = c.uuid;
                     }
                     if (ip == null) throw new Exception(T.t("aucune enceinte trouvée"));
+                    if (upnpOff) {
+                        // UPnP switched off: resume what the group has loaded (Spotify Connect included);
+                        // nothing loaded: start again the favourite or Sonos playlist that played last, else Spotify.
+                        SonosClient.Room c = t == null || uuid == null ? null : t.byUuid.get(uuid);
+                        if (c == null) throw new Exception(T.t("aucune enceinte trouvée"));
+                        try {
+                            SonosWs.playback(c.ws(), c.groupId, "play");
+                        } catch (Exception nothing) {
+                            app.pochette.tv.core.Journal.i("Sonos", "resume: nothing loaded (" + nothing.getMessage() + ")");
+                            String want = prefs.lastWsName();
+                            String hh = SonosWs.household(c.ws());
+                            boolean done = false;
+                            if (want.length() > 0) {
+                                for (SonosClient.Item it : SonosWs.favorites(c.ws(), hh))
+                                    if (it.title.equals(want)) { SonosWs.loadFavorite(c.ws(), c.groupId, it.wsId); done = true; break; }
+                                if (!done) for (SonosClient.Item it : SonosWs.playlists(c.ws(), hh))
+                                    if (it.title.equals(want)) { SonosWs.loadPlaylist(c.ws(), c.groupId, it.wsId, false); done = true; break; }
+                            }
+                            if (!done && spotify.enabled() && prefs.spLast()) { spotify.resume(c.name); done = true; }
+                            if (!done) throw new Exception(T.t("aucune musique récente à relancer"));
+                        }
+                        SystemClock.sleep(300);
+                        poke();
+                        final String fe = null;
+                        main.post(new Runnable() { @Override public void run() { cb.done(fe); } });
+                        return;
+                    }
                     String mi = SonosClient.avt(ip, "GetMediaInfo", null);
                     String cur = SonosClient.unescape(SonosClient.tag(mi, "CurrentURI"));
                     boolean loaded = cur.length() > 0 && !cur.startsWith("x-sonos-htastream:") && !cur.startsWith("x-sonos-vli:")
@@ -1135,7 +1139,7 @@ public final class Poller {
         });
     }
 
-    private static void applyStream(TrackState st, String stream) {
+    static void applyStream(TrackState st, String stream) {
         if (stream.contains("|TITLE ") || stream.startsWith("TYPE=")) {
             for (String part : stream.split("\\|")) {
                 if (part.startsWith("TITLE ")) st.title = part.substring(6).trim();
@@ -1153,37 +1157,23 @@ public final class Poller {
         }
     }
 
-    private static String clean(String s) {
+    static String clean(String s) {
         if (s == null) return "";
         s = SonosClient.unescape(s).trim();
         return s;
     }
 
-    private void updateArt(TrackState st) {
-        if (!fetchArt) return;
-        String url = st.hasMusic() ? st.artUrl : null;
-        if (url == null) {
-            if (artUrl != null) { artUrl = null; art = null; bg = null; accent = 0xFFEDEDED; palette = null; }
-            return;
-        }
-        if (url.equals(artUrl)) return;
-        Bitmap a = ImageUtil.download(url, 1200);
-        artUrl = url;
-        if (a == null) { art = null; bg = null; accent = 0xFFEDEDED; palette = null; return; }
-        art = a;
-        bg = ImageUtil.blurred(a);
-        accent = ImageUtil.accent(a);
-        palette = ImageUtil.palette(a, accent);
-    }
 
-    private void post(TrackState st, String status) {
+    void post(TrackState st, String status) {
         final Snapshot s = new Snapshot();
         s.state = st;
         s.status = status;
-        s.art = st == null ? null : art;
-        s.bg = st == null ? null : bg;
-        s.accent = accent;
-        s.palette = st == null ? null : palette;
+        synchronized (artLock) {
+            s.art = st == null ? null : art;
+            s.bg = st == null ? null : bg;
+            s.accent = accent;
+            s.palette = st == null ? null : palette;
+        }
         s.coordinatorUuid = currentCoordUuid;
         if (st != null && st.hasMusic()) s.upNext = upNext;
         SonosClient.Topology t = topo;

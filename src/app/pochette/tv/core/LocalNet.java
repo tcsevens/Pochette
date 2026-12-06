@@ -22,7 +22,9 @@ public final class LocalNet {
                     if (i instanceof Inet4Address && i.isSiteLocalAddress()) return i.getHostAddress();
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Journal.w("Réseau", "local address: " + e.getMessage());
+        }
         return "?";
     }
 }

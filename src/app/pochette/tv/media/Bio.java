@@ -106,7 +106,9 @@ public final class Bio {
             String body = get(url);
             if (body == null) return out;
             parse(body, l, out);
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            app.pochette.tv.core.Journal.w("Bio", "Wikipedia " + l + ": " + e.getMessage());
+        }
         return out;
     }
 

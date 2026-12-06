@@ -71,7 +71,7 @@ public final class VideoBg implements TextureView.SurfaceTextureListener {
     private void start() {
         stop();
         boolean file = want.startsWith("file:");
-        int id = file ? 1 : ctx.getResources().getIdentifier(want, "raw", ctx.getPackageName());
+        int id = file ? 1 : app.pochette.tv.core.Res.raw(ctx, want);
         if (id == 0) return;
         try {
             final MediaPlayer m = new MediaPlayer();

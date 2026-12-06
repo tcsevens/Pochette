@@ -55,7 +55,7 @@ public final class Themes {
         app.pochette.tv.core.CustomBg.init(c);
         WeatherArt.ctx = c.getApplicationContext();
         for (String n : new String[]{"vid_chalet", "vid_coin_du_feu", "vid_jazz", "vid_pluie", "vid_noel", "vid_automne", "vid_halloween", "vid_beau_temps", "vid_brouillard", "vid_pluie_nuit", "vid_neige", "vid_orage", "vid_nuages", "vid_pluie_jour"})
-            if (c.getResources().getIdentifier(n, "raw", c.getPackageName()) == 0) missing.add(n);
+            if (app.pochette.tv.core.Res.raw(c, n) == 0) missing.add(n);
     }
 
     static boolean rich2(int theme) { return Scenes3.handles(theme) || theme == Ambiance.T_MORNING || theme == Ambiance.T_SUMMER || theme == Ambiance.T_PARTY; }

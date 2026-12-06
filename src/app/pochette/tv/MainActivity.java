@@ -70,6 +70,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         view.setLyricsOffset(prefs.lyricsOffset());
         app.pochette.tv.core.Journal.init(getFilesDir());
         try { app.pochette.tv.core.Journal.setVersion(getPackageManager().getPackageInfo(getPackageName(), 0).versionName); } catch (Exception ignored) {}
+        app.pochette.tv.core.History.init(getFilesDir());
         app.pochette.tv.core.Journal.i("App", "démarrage v" + ver() + " Android " + android.os.Build.VERSION.RELEASE + " " + android.os.Build.MODEL);
         Themes.probe(this);
         ThemePreview.init(this, new Runnable() { @Override public void run() { runOnUiThread(new Runnable() { @Override public void run() { view.invalidate(); menu.invalidate(); } }); } });
@@ -90,6 +91,9 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
             @Override public void drift(boolean on) { videoBg.setDrift(on); }
         });
         root.addView(view, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        dimView = new app.pochette.tv.ui.DimView(this);          // low brightness: over the music screen, under the menus
+        dimView.setLevel(prefs.dim());
+        root.addView(dimView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.addView(menu, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         gameView = new GameView(this);
         root.addView(gameView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -125,6 +129,10 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         });
         root.addView(guideView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.addView(wifiBig, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        birthdayView = new app.pochette.tv.ui.BirthdayView(this);        // a birthday ambiance: above the menus and games
+        root.addView(birthdayView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        // New Year's Eve countdown, above everything (it draws nothing the rest of the year)
+        root.addView(new app.pochette.tv.ui.NewYearView(this, prefs), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         amb = new AmbianceMenu(this);
         fav = new FavMenu(this);
         games = new GamesMenu(this, gameView, partyView, shareView);
@@ -135,7 +143,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         view.setShortcuts(amb.list());
         setContentView(root);
         hideSystemUi();
-        if (prefs.autoLaunch()) WatchService.start(this);
+        dropOldWatchChannel();
         if (!prefs.guideSeen()) {
             prefs.guideSeen(true);
             guideView.open();
@@ -154,7 +162,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         super.onStart();
         resumeChecked = false;
         visible = true;
-        poller = new Poller(prefs, 1000, this);
+        poller = new Poller(this, prefs, 1000, this);
         poller.start();
         games.keepQueue();
         if (consiglieriView != null) consiglieriView.wake();   // back from HOME: the phones find the table again
@@ -295,6 +303,15 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
             if (prefs.resumeOnOpen() && !playing) resume();
         }
         String tk = s.state != null && s.state.hasMusic() ? s.state.trackKey() : "";
+        // "already played": a song counts once it has played 20 s (skipped songs are not kept)
+        if (s.state != null && s.state.hasMusic() && s.state.isPlaying() && !s.state.isTv && !s.state.isLineIn) {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (!tk.equals(histKey)) { histKey = tk; histSince = now; histSaved = false; }
+            else if (!histSaved && now - histSince > 20000) {
+                histSaved = true;
+                app.pochette.tv.core.History.add(s.state.title, s.state.artist, s.state.roomName);
+            }
+        }
         lastTrackKey = tk;   // the controls strip no longer pops up by itself when the track changes
         games.onSnapshot(s);
         view.setSnapshot(s);
@@ -306,6 +323,9 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     // ================================================================ remote control
 
     private String lastTrackKey = "";
+    private String histKey = "";
+    private long histSince;
+    private boolean histSaved;
 
     private String ver() {
         try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; }
@@ -348,6 +368,11 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     }
 
     @Override public boolean onKeyDown(int code, KeyEvent e) {
+        if (birthdayView != null && birthdayView.showing() && code == KeyEvent.KEYCODE_BACK) {   // Back ends the birthday early
+            birthdayView.hide();
+            backEaten = true;
+            return true;
+        }
         if (consiglieriView != null && consiglieriView.active()) {      // the game owns the remote, even over a dimmed screen
             view.touch();
             if (e.getRepeatCount() == 0) { consiglieriView.handleKey(code); if (code == KeyEvent.KEYCODE_BACK) backEaten = true; }
@@ -604,12 +629,27 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     @Override public Prefs prefs() { return prefs; }
     @Override public NowPlayingView view() { return view; }
     @Override public MenuOverlay menu() { return menu; }
+    private app.pochette.tv.ui.DimView dimView;
+    private app.pochette.tv.ui.BirthdayView birthdayView;
+    @Override public void birthdayForm(app.pochette.tv.party.BirthdayFormServer f) { if (shareView != null) shareView.openBirthday(f); }
+    @Override public void celebrate(String name, int age) {
+        if (birthdayView != null) birthdayView.show(name, age, app.pochette.tv.ui.Fonts.festive(this));
+    }
+    @Override public void setDim(int level) { if (dimView != null) dimView.setLevel(level); }
     @Override public Poller poller() { return poller; }
     @Override public String coordinatorUuid() { return last != null ? last.coordinatorUuid : null; }
 
     @Override public GamesMenu games() { return games; }
-    @Override public void setAutoLaunch(boolean on) {
-        if (on) WatchService.start(this); else WatchService.stop(this);
+    /**
+     * Versions up to 1.1 had a background watcher ("Show when music starts") with its own notification channel:
+     * remove the channel left behind on Android 8+ (reflection: we compile against API 23).
+     */
+    private void dropOldWatchChannel() {
+        if (android.os.Build.VERSION.SDK_INT < 26) return;
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            android.app.NotificationManager.class.getMethod("deleteNotificationChannel", String.class).invoke(nm, "watch");
+        } catch (Exception ignored) { /* no channel, or nothing to remove */ }
     }
 
     // ================================================================ seeking

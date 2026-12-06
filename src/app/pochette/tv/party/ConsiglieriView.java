@@ -312,7 +312,9 @@ public final class ConsiglieriView extends View {
             for (String slot : theme.imageSlots()) imgs.append(imgs.length() > 0 ? "," : "").append('"').append(slot).append('"');
             String look = "{\"colors\":" + theme.colorsJson() + ",\"images\":[" + imgs + "],\"art\":\"" + theme.art + "\"}";
             server.addFile("look.json", "application/json; charset=utf-8", look.getBytes("UTF-8"));
-        } catch (Exception ignored) { }
+        } catch (Exception e) {
+            app.pochette.tv.core.Journal.w("Rôles", "phone files: " + e.getMessage());
+        }
         for (String slot : theme.imageSlots()) {                    // the phones show the theme's pictures too
             byte[] b = theme.image(slot);
             String ext = b.length > 3 && (b[0] & 0xFF) == 0x89 ? "image/png" : b.length > 12 && b[8] == 'W' ? "image/webp" : "image/jpeg";
@@ -370,7 +372,9 @@ public final class ConsiglieriView extends View {
             o.getFD().sync();
             o.close();
             if (tmp.renameTo(new File(getContext().getFilesDir(), SAVE))) lastSaved = s;
-        } catch (Exception ignored) { }
+        } catch (Exception e) {
+            app.pochette.tv.core.Journal.w("Rôles", "save: " + e.getMessage());
+        }
     }
 
     // ------------------------------------------------------------------ keys
@@ -1595,7 +1599,7 @@ public final class ConsiglieriView extends View {
         panel(520, 340, 1400, 740, null);
         txt(T.t("Quitter la partie ?"), 960, 460, 56, INK, serif, Paint.Align.CENTER);
         boolean over = room.stage() == Room.Stage.LOBBY;
-        wrap(over ? T.t("Les joueurs assis devront reprendre place.") : T.t("La partie est sauvegardée : vous pourrez la reprendre depuis le menu Jeux."),
+        wrap(over ? T.t("Les joueurs assis devront reprendre place.") : T.t("La partie est sauvegardée : vous pourrez la reprendre depuis le menu Party games."),
                 600, 500, 720, 28, INK, sans, Layout.Alignment.ALIGN_CENTER);
         txt(T.t("OK : quitter    ·    RETOUR : rester"), 960, 680, 30, BORDEAUX, sansMedium, Paint.Align.CENTER);
     }

@@ -51,7 +51,7 @@ public final class ThemePreview {
         String v = Themes.video(theme);
         if (v != null) {
             boolean file = v.startsWith("file:");
-            int id = file ? 1 : ctx.getResources().getIdentifier(v, "raw", ctx.getPackageName());
+            int id = file ? 1 : app.pochette.tv.core.Res.raw(ctx, v);
             if (id == 0) return null;
             AssetFileDescriptor fd = file ? null : ctx.getResources().openRawResourceFd(id);
             MediaMetadataRetriever mr = new MediaMetadataRetriever();

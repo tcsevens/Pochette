@@ -57,6 +57,9 @@ public final class Ambiance {
     /** Weather card: -1 leave as is, 0 hide, 1 show. */
     public int weather = -1;
     public boolean preset;
+    /** Birthday: the first name celebrated on the screen when the ambiance starts ("" = none), and the age (0 = not shown). */
+    public String bdayName = "";
+    public int bdayAge;
     /** The built-in weather ambiance: its screen follows the weather. */
     public boolean isWeather() { return theme == T_WEATHER; }
 
@@ -96,7 +99,8 @@ public final class Ambiance {
             sb.append(a.name).append(F).append(a.theme).append(F).append(a.fav).append(F).append(rooms).append(F)
                     .append(a.volume).append(F).append(a.shuffle ? 1 : 0).append(F).append(a.ramp ? 1 : 0).append(F)
                     .append(a.sleepMin).append(F).append(a.preset ? 1 : 0).append(F).append(a.display)
-                    .append(F).append(a.vinyl).append(F).append(a.lyrics).append(F).append(a.kcolor).append(F).append(a.clock).append(F).append(a.weather);
+                    .append(F).append(a.vinyl).append(F).append(a.lyrics).append(F).append(a.kcolor).append(F).append(a.clock).append(F).append(a.weather)
+                    .append(F).append(a.bdayName).append(F).append(a.bdayAge);
         }
         return sb.toString();
     }
@@ -116,6 +120,7 @@ public final class Ambiance {
                 a.display = f.length >= 10 ? Integer.parseInt(f[9]) : (a.theme == T_SOUL ? 1 : -1);   // older saves: jazz/soul used to force the vinyl
                 if (f.length >= 14) { a.vinyl = Integer.parseInt(f[10]); a.lyrics = Integer.parseInt(f[11]); a.kcolor = Integer.parseInt(f[12]); a.clock = Integer.parseInt(f[13]); }
                 if (f.length >= 15) a.weather = Integer.parseInt(f[14]);
+                if (f.length >= 17) { a.bdayName = f[15]; a.bdayAge = Integer.parseInt(f[16]); }
                 l.add(a);
             }
         } catch (Exception e) {

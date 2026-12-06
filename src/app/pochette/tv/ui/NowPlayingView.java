@@ -561,7 +561,8 @@ public class NowPlayingView extends View {
     /** Dark screen with a dim clock drifting slowly over the whole display. */
     private void drawSleepClock(Canvas c, int W, int H) {
         double t = System.currentTimeMillis() / 1000.0;
-        float x = W * (0.5f + 0.28f * (float) Math.sin(t / 240.0)), y = H * (0.5f + 0.22f * (float) Math.cos(t / 330.0));
+        // whole pixels, so the digits move together (see the burn-in drift in onDraw)
+        float x = Math.round(W * (0.5f + 0.28f * (float) Math.sin(t / 240.0))), y = Math.round(H * (0.5f + 0.22f * (float) Math.cos(t / 330.0)));
         resetTp();
         tp.setAntiAlias(true);
         tp.setTextAlign(Paint.Align.CENTER);
@@ -612,8 +613,10 @@ public class NowPlayingView extends View {
         }
 
         double t = System.currentTimeMillis() / 1000.0;
-        float dx = burnIn ? (float) (H * 0.012 * Math.sin(t / 37.0)) : 0f;
-        float dy = burnIn ? (float) (H * 0.009 * Math.sin(t / 53.0 + 0.7)) : 0f;
+        // Whole pixels: the screen moves as one block. A fraction of a pixel would place each letter on its own
+        // rounding, so the gaps between letters would change from moment to moment (the text seems to crawl).
+        float dx = burnIn ? Math.round(H * 0.012 * Math.sin(t / 37.0)) : 0f;
+        float dy = burnIn ? Math.round(H * 0.009 * Math.sin(t / 53.0 + 0.7)) : 0f;
         c.save();
         c.translate(dx, dy);
 

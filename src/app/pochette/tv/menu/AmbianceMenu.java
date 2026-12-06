@@ -181,6 +181,7 @@ public final class AmbianceMenu {
                 if (error != null) {
                     view.holdForLaunch(0); view.showToast(T.t("Impossible de lancer « ") + a.name + T.t(" » : ") + error, 6000); return; }
                 applyScreen(a);
+                if (a.bdayName.length() > 0) env.celebrate(a.bdayName, a.bdayAge);
             }
         });
     }
@@ -243,6 +244,9 @@ public final class AmbianceMenu {
         out.add(MenuOverlay.Row.chips("aweather", T.t("Afficher la météo"), new String[]{"Inchangé", "Oui", "Non"}, a.weather < 0 ? 0 : a.weather == 1 ? 1 : 2));
         out.add(MenuOverlay.Row.chips("aclock", T.t("Horloge dans le coin"), new String[]{"Inchangé", "Oui", "Non"}, a.clock < 0 ? 0 : a.clock == 1 ? 1 : 2));
         out.add(MenuOverlay.Row.chips("asleep", T.t("Arrêt automatique"), SLEEP_NAMES, Choices.indexOf(SLEEP_VALUES, a.sleepMin)));
+        out.add(MenuOverlay.Row.head(T.t("Anniversaire")));
+        out.add(MenuOverlay.Row.action("abday", a.bdayName.length() == 0 ? T.t("Fêter quelqu'un au lancement…")
+                : T.t("Fêter : ") + a.bdayName + (a.bdayAge > 0 ? " (" + a.bdayAge + " " + T.t("ans") + ")" : "") + T.t("  ·  modifier")));
         if (a.isWeather()) {
             out.add(MenuOverlay.Row.head(T.t("Météo")));
             out.addAll(weather.rows());
@@ -276,6 +280,24 @@ public final class AmbianceMenu {
             else { ambEdit = -1; launch(a); }
         } else if ("apick".equals(id)) {
             ambPick = true; favorites.load(); menu.ambChanged();
+        } else if ("abday".equals(id)) {
+            // the first name is typed on a phone: a QR code opens a small form
+            final Ambiance target = a;
+            app.pochette.tv.party.BirthdayFormServer f = new app.pochette.tv.party.BirthdayFormServer(new app.pochette.tv.party.BirthdayFormServer.Target() {
+                @Override public String name() { return target.bdayName; }
+                @Override public int age() { return target.bdayAge; }
+                @Override public void save(final String name, final int age) {
+                    view.post(new Runnable() { @Override public void run() {
+                        target.bdayName = name;
+                        target.bdayAge = name.length() == 0 ? 0 : age;
+                        prefs.ambiances(ambs);
+                        menu.ambChanged();
+                    } });
+                }
+            });
+            if (!f.start()) { menu.say("", T.t("Impossible de démarrer la page pour téléphone"), 3000); return true; }
+            env.birthdayForm(f);
+            return true;
         } else if ("ashuffle".equals(id)) {
             a.shuffle = !a.shuffle;
         } else if ("aramp".equals(id)) {

@@ -15,7 +15,8 @@ import java.util.List;
 
 /**
  * Info page opened from the "i" button of the player bar: a short Wikipedia text about the song, or about the
- * artist when the song has no page. Flat shapes and text only.
+ * artist when the song has no page, and "Already played": the songs of this evening and of the session before
+ * (◀ ▶ to go from one page to the other). Flat shapes and text only.
  */
 public final class InfoView extends View {
     private static final int BG = 0xFF16102E, PANEL = 0xFF2A2150, LABEL = 0xFFB8A8F0, GOLD = 0xFFFFE9A8, BODY = 0xFFE6DEFF;
@@ -29,7 +30,10 @@ public final class InfoView extends View {
     private String title = "", artist = "", album = "", rooms = "";
     private boolean loading;
     private Bio.Result result;
-    private int which;            // 0 song, 1 artist
+    private int which;            // 0 song, 1 artist, 2 already played
+    private List<List<app.pochette.tv.core.History.Entry>> sessions = new ArrayList<List<app.pochette.tv.core.History.Entry>>();
+    private int sel;              // selected song in "already played" (0 = the latest)
+    private int histTop;          // first visible line of the list
     private int scroll;           // first visible line
     private int maxScroll;
     private int gen;
@@ -52,6 +56,9 @@ public final class InfoView extends View {
         loading = true;
         which = 0;
         scroll = 0;
+        sessions = app.pochette.tv.core.History.sessions(2);
+        sel = 0;
+        histTop = 0;
         final int g = ++gen;
         final int lang = T.lang();
         final String t = this.title, a = this.artist;
@@ -65,7 +72,7 @@ public final class InfoView extends View {
                         if (g != gen) return;
                         result = r;
                         loading = false;
-                        which = r.song != null ? 0 : 1;
+                        if (which != 2) which = r.song != null ? 0 : 1;
                         scroll = 0;
                         invalidate();
                     }
@@ -81,16 +88,38 @@ public final class InfoView extends View {
 
     public boolean handleKey(int code) {
         if (code == KeyEvent.KEYCODE_BACK) { close(); return true; }
-        boolean both = result != null && result.song != null && result.artist != null;
-        if (code == KeyEvent.KEYCODE_DPAD_DOWN) { scroll = Math.min(maxScroll, scroll + 2); invalidate(); }
+        if (which == 2) {
+            int n = count();
+            if (code == KeyEvent.KEYCODE_DPAD_DOWN) { sel = Math.min(Math.max(0, n - 1), sel + 1); invalidate(); }
+            else if (code == KeyEvent.KEYCODE_DPAD_UP) { sel = Math.max(0, sel - 1); invalidate(); }
+        } else if (code == KeyEvent.KEYCODE_DPAD_DOWN) { scroll = Math.min(maxScroll, scroll + 2); invalidate(); }
         else if (code == KeyEvent.KEYCODE_DPAD_UP) { scroll = Math.max(0, scroll - 2); invalidate(); }
-        else if (both && (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT)) {
-            which = which == 0 ? 1 : 0;
+        if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            int[] pages = pages();
+            int i = 0;
+            for (int k = 0; k < pages.length; k++) if (pages[k] == which) i = k;
+            i = (i + (code == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : pages.length - 1)) % pages.length;
+            which = pages[i];
             scroll = 0;
             invalidate();
         }
         return true;
     }
+
+    /** The pages that can be shown, in order: the song, the band (when Wikipedia has them), then "already played". */
+    private int[] pages() {
+        if (result == null) return new int[]{0, 2};                                  // still loading: that page, or the history
+        List<Integer> l = new ArrayList<Integer>();
+        if (result.song != null) l.add(0);
+        if (result.artist != null) l.add(1);
+        if (l.isEmpty()) l.add(0);                                                    // "no information" page
+        l.add(2);
+        int[] o = new int[l.size()];
+        for (int i = 0; i < o.length; i++) o[i] = l.get(i);
+        return o;
+    }
+
+    private int count() { int n = 0; for (List<app.pochette.tv.core.History.Entry> s : sessions) n += s.size(); return n; }
 
     // ------------------------------------------------------------------ drawing
 
@@ -134,6 +163,7 @@ public final class InfoView extends View {
         rect(c, pl, pt, pr, pb, PANEL);
         float pad = 44f * s, x = pl + pad, w = pr - pl - 2 * pad;
 
+        if (which == 2) { drawHistory(c, W, H, s, pl, pr, pt, pb, pad, x); return; }
         Bio.Page page = result == null ? null : (which == 0 ? result.song : result.artist);
         String label = page == null ? T.t("Infos") : (which == 0 ? T.t("À propos de la chanson") : T.t("À propos du groupe"));
         text(c, label.toUpperCase(T.locale()), x, pt + 56f * s, 20f * s, GOLD, medium, Paint.Align.LEFT);
@@ -183,9 +213,78 @@ public final class InfoView extends View {
         if (rooms.length() > 0) {
             text(c, (T.t("Enceintes") + " · " + rooms).toUpperCase(T.locale()), x, fy, 16f * s, LABEL, regular, Paint.Align.LEFT);
         }
-        boolean both = result != null && result.song != null && result.artist != null;
         String hints = (maxScroll > 0 ? T.t("▲▼ défiler") + "     " : "")
-                + (both ? T.t("◀ ▶ chanson / groupe") + "     " : "") + T.t("RETOUR fermer");
+                + T.t("◀ ▶ infos / déjà joué") + "     " + T.t("RETOUR fermer");
         text(c, hints, pr - pad, fy, 18f * s, LABEL, regular, Paint.Align.RIGHT);
+    }
+
+    /** "Already played": this session and the one before, the latest first; the QR finds the chosen song on Spotify. */
+    private void drawHistory(Canvas c, float W, float H, float s, float pl, float pr, float pt, float pb, float pad, float x) {
+        text(c, T.t("Déjà joué").toUpperCase(T.locale()), x, pt + 56f * s, 20f * s, GOLD, medium, Paint.Align.LEFT);
+        float fy = pb - 28f * s;
+        text(c, T.t("▲▼ choisir") + "     " + T.t("◀ ▶ infos / déjà joué") + "     " + T.t("RETOUR fermer"), pr - pad, fy, 18f * s, LABEL, regular, Paint.Align.RIGHT);
+        if (sessions.isEmpty()) {
+            text(c, T.t("Rien pour l'instant : les morceaux écoutés apparaîtront ici."), pl + (pr - pl) / 2f, (pt + pb) / 2f, 28f * s, 0xFFFFFFFF, regular, Paint.Align.CENTER);
+            return;
+        }
+        // the list: one header per session, then its songs
+        float qrSize = 300f * s, listR = pr - pad - qrSize - 60f * s;
+        float top = pt + 100f * s, bottom = pb - 70f * s, lh = 46f * s;
+        int rows = Math.max(1, (int) ((bottom - top) / lh));
+        List<Object> lines = new ArrayList<Object>();               // String = header, Entry = song
+        int selLine = 0, k = 0;
+        for (int i = 0; i < sessions.size(); i++) {
+            List<app.pochette.tv.core.History.Entry> ses = sessions.get(i);
+            boolean current = i == 0 && System.currentTimeMillis() - ses.get(0).at < 2 * 3600 * 1000L;
+            lines.add(current ? T.t("Cette session") : (i == 0 ? T.t("Dernière session") : T.t("Session précédente")) + " · " + day(ses.get(0).at));
+            for (app.pochette.tv.core.History.Entry e : ses) { if (k == sel) selLine = lines.size(); lines.add(e); k++; }
+        }
+        if (selLine < histTop + 1) histTop = Math.max(0, selLine - 1);
+        if (selLine >= histTop + rows) histTop = selLine - rows + 1;
+        java.text.DateFormat tf = android.text.format.DateFormat.getTimeFormat(getContext());
+        app.pochette.tv.core.History.Entry chosen = null;
+        float y = top;
+        for (int i = histTop; i < lines.size() && i < histTop + rows; i++) {
+            Object o = lines.get(i);
+            if (o instanceof String) {
+                text(c, ((String) o).toUpperCase(T.locale()), x, y + lh * 0.7f, 18f * s, LABEL, medium, Paint.Align.LEFT);
+            } else {
+                app.pochette.tv.core.History.Entry e = (app.pochette.tv.core.History.Entry) o;
+                boolean on = i == selLine;
+                if (on) { chosen = e; rect(c, x - 14f * s, y + 4f * s, listR, y + lh - 2f * s, 0x33FFFFFF); }
+                text(c, tf.format(new java.util.Date(e.at)), x, y + lh * 0.68f, 22f * s, on ? GOLD : LABEL, regular, Paint.Align.LEFT);
+                String t = e.title + (e.artist.length() > 0 ? "  ·  " + e.artist : "");
+                text(c, ellipsize(t, 24f * s, on ? bold : regular, listR - x - 130f * s), x + 110f * s, y + lh * 0.68f, 24f * s, 0xFFFFFFFF, on ? bold : regular, Paint.Align.LEFT);
+            }
+            y += lh;
+        }
+        if (chosen != null) {
+            float qx = pr - pad - qrSize, qy = top + 20f * s;
+            String q = (chosen.title + " " + chosen.artist).trim();
+            try { qr(c, "https://open.spotify.com/search/" + java.net.URLEncoder.encode(q, "UTF-8").replace("+", "%20"), qx, qy, qrSize); }
+            catch (Exception e) { /* UTF-8 is always there */ }
+            text(c, T.t("Retrouver ce titre"), qx + qrSize / 2f, qy + qrSize + 40f * s, 22f * s, 0xFFFFFFFF, medium, Paint.Align.CENTER);
+            text(c, T.t("sur Spotify, avec ton téléphone"), qx + qrSize / 2f, qy + qrSize + 70f * s, 18f * s, LABEL, regular, Paint.Align.CENTER);
+        }
+    }
+
+    private String day(long at) {
+        return android.text.format.DateFormat.getMediumDateFormat(getContext()).format(new java.util.Date(at));
+    }
+
+    private String ellipsize(String t, float size, Typeface tf, float maxW) {
+        if (measure(t, size, tf) <= maxW) return t;
+        String e = t;
+        while (e.length() > 1 && measure(e + "…", size, tf) > maxW) e = e.substring(0, e.length() - 1);
+        return e.trim() + "…";
+    }
+
+    private void qr(Canvas c, String text, float x0, float y0, float size) {
+        boolean[][] m = app.pochette.tv.core.QrCode.encode(text);
+        int n = m.length;
+        float q = size / (n + 4);
+        fill.setColor(0xFFFFFFFF); c.drawRect(x0, y0, x0 + size, y0 + size, fill);
+        fill.setColor(0xFF000000);
+        for (int r = 0; r < n; r++) for (int k = 0; k < n; k++) if (m[r][k]) c.drawRect(x0 + (k + 2) * q, y0 + (r + 2) * q, x0 + (k + 3) * q, y0 + (r + 3) * q, fill);
     }
 }
