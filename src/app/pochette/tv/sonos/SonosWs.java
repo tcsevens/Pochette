@@ -9,14 +9,12 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.SecureRandom;
-import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.List;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
 
 /**
  * Minimal client for the Sonos local websocket API (wss://speaker:1443/websocket/api).
@@ -32,11 +30,7 @@ public final class SonosWs {
     private static synchronized SSLContext ctx() throws Exception {
         if (ctx == null) {
             SSLContext c = SSLContext.getInstance("TLS");
-            c.init(null, new TrustManager[] { new X509TrustManager() {
-                @Override public void checkClientTrusted(X509Certificate[] chain, String authType) {}
-                @Override public void checkServerTrusted(X509Certificate[] chain, String authType) {}
-                @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
-            } }, new SecureRandom());
+            c.init(null, new TrustManager[] { new SonosTrust() }, new SecureRandom());   // Sonos device certificates only
             ctx = c;
         }
         return ctx;

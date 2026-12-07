@@ -60,7 +60,12 @@ public final class ConsiglieriView extends View {
          * back. Runs {@code fallback} (TV speaker) when no speaker can play it.
          */
         void consiglieriSound(String url, Runnable fallback);
+        /** ▲ ▼ during the game: volume of the music's rooms. */
+        void consiglieriVolume(int delta);
+        int consiglieriVolume();
     }
+
+    private long volUntil;
 
     // palette: the colour roles of the theme (names from the first theme, Mafia)
     private int WOOD, WOOD2, RUNNER, BORDEAUX, CREAM, CREAM2, KRAFT, STAMP, BRASS, GOLD, MUTED, GREEN, KRAFT_BOARD, INK, ORANGE;
@@ -78,6 +83,9 @@ public final class ConsiglieriView extends View {
     private final Typeface sans = Typeface.create("sans-serif", Typeface.NORMAL);
     private final Typeface sansMedium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     private final Path path = new Path();
+    private final RectF arcRf = new RectF();
+    private final Path picPath = new Path();
+    private static final Shader GLASS = new LinearGradient(-46, 0, 46, 0, new int[]{0x40FFFFFF, 0x0DFFFFFF, 0x1FFFFFFF, 0x4DFFFFFF}, new float[]{0, 0.3f, 0.8f, 1}, Shader.TileMode.CLAMP);
     private final RectF rf = new RectF();
     private Typeface serif, type, playfair;
     private byte[] serifBytes, typeBytes;
@@ -168,6 +176,7 @@ public final class ConsiglieriView extends View {
         if (id.equals("consiglieri_serif")) return raw(R.raw.consiglieri_serif);
         if (id.equals("consiglieri_type")) return raw(R.raw.consiglieri_type);
         if (id.equals("lutins_title")) return raw(R.raw.lutins_title);
+        if (id.equals("fraktur_title")) return raw(R.raw.fraktur_title);
         return null;                            // a system font: nothing to send to the phones
     }
 
@@ -189,7 +198,7 @@ public final class ConsiglieriView extends View {
         if (b == null) return false;
         c.save();
         if (r > 0) {
-            Path p = new Path();
+            Path p = picPath; p.reset();
             rf.set(X(x0), Y(y0), X(x1), Y(y1));
             p.addRoundRect(rf, r * s, r * s, Path.Direction.CW);
             c.clipPath(p);
@@ -406,6 +415,11 @@ public final class ConsiglieriView extends View {
             return;
         }
         if (back) { quitAsk = true; return; }
+        if ((up || down) && st != Room.Stage.LOBBY && host != null) {   // ▲ ▼ = volume, once the roles are dealt
+            host.consiglieriVolume(up ? 2 : -2);
+            volUntil = SystemClock.uptimeMillis() + 2000;
+            return;
+        }
         if (st == Room.Stage.LOBBY) {
             int n = room.seats();
             if (down && n > 0 && lobbySel < 0) lobbySel = 0;
@@ -536,11 +550,22 @@ public final class ConsiglieriView extends View {
         txt(t, x, y, size, color, tf, a);
     }
 
+    /** Wrapped texts laid out once and reused at every frame (each keeps its own paint). */
+    private final java.util.LinkedHashMap<String, StaticLayout> wraps = new java.util.LinkedHashMap<String, StaticLayout>(64, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, StaticLayout> e) { return size() > 48; }
+    };
+
     private float wrap(String t, float x, float y, float w, float size, int color, Typeface tf, Layout.Alignment al) {
         t = nb(t);
-        tp.setTypeface(tf); tp.setTextSize(size * s); tp.setColor(color); tp.setTextAlign(Paint.Align.LEFT);
-        StaticLayout l = StaticLayout.Builder.obtain(t, 0, t.length(), tp, Math.max(1, (int) (w * s))).setAlignment(al)
-                .setIncludePad(false).setLineSpacing(0f, 1.12f).build();
+        String key = Math.round(w * s) + "|" + Math.round(size * s * 10) + "|" + color + "|" + System.identityHashCode(tf) + "|" + al + "|" + t;
+        StaticLayout l = wraps.get(key);
+        if (l == null) {
+            TextPaint p = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+            p.setTypeface(tf); p.setTextSize(size * s); p.setColor(color); p.setTextAlign(Paint.Align.LEFT);
+            l = StaticLayout.Builder.obtain(t, 0, t.length(), p, Math.max(1, (int) (w * s))).setAlignment(al)
+                    .setIncludePad(false).setLineSpacing(0f, 1.12f).build();
+            wraps.put(key, l);
+        }
         c.save(); c.translate(X(x), Y(y)); l.draw(c); c.restore();
         return l.getHeight() / s;
     }
@@ -599,6 +624,7 @@ public final class ConsiglieriView extends View {
                 // a phone changed the game between two reads: the next frame is consistent
             }
         }
+        if (host != null && SystemClock.uptimeMillis() < volUntil) app.pochette.tv.ui.RemoteView.drawGameVolume(c, W, s, host.consiglieriVolume());
         long now = SystemClock.uptimeMillis();
         if (now - lastSaveCheck > 1000) { lastSaveCheck = now; saveNow(); }
         if (now - lastBot > 1300 && room != null) { lastBot = now; room.botStep(botRnd); }
@@ -633,7 +659,7 @@ public final class ConsiglieriView extends View {
         Bitmap bg = img("table");
         if (bg != null) { picture(bg, 0, 0, W, H); return; }
         if (v4()) { picture(v4Table, X(0), Y(0), X(1920), Y(1080)); return; }      // Plateau v4: wood, lamp and props of the Mafia table
-        fill.setColor(0xFFFFFFFF); fill.setShader(new LinearGradient(0, 0, 0, H, WOOD2, WOOD, Shader.TileMode.CLAMP));
+        fill.setColor(0xFFFFFFFF); fill.setShader(app.pochette.tv.ui.Shaders.lin(0, 0, 0, H, WOOD2, WOOD));
         c.drawRect(0, 0, W, H, fill);
         fill.setShader(null);
         line.setStrokeWidth(2 * s);
@@ -642,7 +668,7 @@ public final class ConsiglieriView extends View {
             line.setColor(0x10000000 | (i % 3 == 0 ? 0x00140800 : 0x003A1E10));
             c.drawLine(0, y, W, y + ((i % 5) - 2) * 6 * s, line);
         }
-        fill.setColor(0xFFFFFFFF); fill.setShader(new RadialGradient(W / 2f, H * 0.42f, Math.max(W, H) * 0.62f, 0x26FFD8A0, 0x00000000, Shader.TileMode.CLAMP));
+        fill.setColor(0xFFFFFFFF); fill.setShader(app.pochette.tv.ui.Shaders.rad(W / 2f, H * 0.42f, Math.max(W, H) * 0.62f, 0x26FFD8A0, 0x00000000));
         c.drawRect(0, 0, W, H, fill);
         fill.setShader(null);
     }
@@ -806,7 +832,7 @@ public final class ConsiglieriView extends View {
         if (ritual == R_CANDLE || ritual == R_SHUT) {
             float light = ritual == R_CANDLE ? Math.min(1f, t / 600f) : Math.max(0f, 1f - t / 1500f);
             dim(0.92f);
-            fill.setColor(0xFFFFFFFF); fill.setShader(new RadialGradient(X(960), Y(560), 520 * s, alpha(mafiaArt() ? 0x55FFB050 : (GOLD & 0x00FFFFFF) | 0x55000000, light), 0x00000000, Shader.TileMode.CLAMP));
+            fill.setColor(0xFFFFFFFF); fill.setShader(app.pochette.tv.ui.Shaders.rad(X(960), Y(560), 520 * s, alpha(mafiaArt() ? 0x55FFB050 : (GOLD & 0x00FFFFFF) | 0x55000000, light), 0x00000000));
             c.drawRect(0, 0, W, H, fill);
             fill.setShader(null);
             float wick = ritual == R_CANDLE ? 1f - t / (float) CANDLE_MS : 0f;
@@ -935,22 +961,30 @@ public final class ConsiglieriView extends View {
     private void board(Game g) {
         if (v4()) { boardV4(g); return; }
         // ---- La Famiglia
+        // A theme may give its boards as pictures (wide 5:1 bands): they replace the frames, the title, the slots and
+        // what is printed in them; the app still lays the cards, the piles and the refusals at the same places.
+        Bitmap goodPic = img("board_good"), badPic = badBoardPic(g.players());
         rrect(BX0 + 8, FAM_Y0 + 10, BX1 + 8, FAM_Y1 + 10, 10, 0x66000000);
-        rrect(BX0, FAM_Y0, BX1, FAM_Y1, 10, GREEN);
-        frame(BX0 + 8, FAM_Y0 + 8, BX1 - 8, FAM_Y1 - 8, 6, 3, BRASS);
-        frame(BX0 + 16, FAM_Y0 + 16, BX1 - 16, FAM_Y1 - 16, 4, 1.5f, BRASS);
-        for (float[] p : new float[][]{{BX0 + 8, FAM_Y0 + 8}, {BX1 - 8, FAM_Y0 + 8}, {BX0 + 8, FAM_Y1 - 8}, {BX1 - 8, FAM_Y1 - 8}}) diamond(p[0], p[1], 10, GOLD);
-        ribbon(960, FAM_Y0 + 4, 380, BORDEAUX, P("board.family"), serif, GOLD);
+        if (goodPic != null) layer(goodPic, BX0, FAM_Y0, BX1, FAM_Y1);
+        else {
+            rrect(BX0, FAM_Y0, BX1, FAM_Y1, 10, GREEN);
+            frame(BX0 + 8, FAM_Y0 + 8, BX1 - 8, FAM_Y1 - 8, 6, 3, BRASS);
+            frame(BX0 + 16, FAM_Y0 + 16, BX1 - 16, FAM_Y1 - 16, 4, 1.5f, BRASS);
+            for (float[] p : new float[][]{{BX0 + 8, FAM_Y0 + 8}, {BX1 - 8, FAM_Y0 + 8}, {BX0 + 8, FAM_Y1 - 8}, {BX1 - 8, FAM_Y1 - 8}}) diamond(p[0], p[1], 10, GOLD);
+            ribbon(960, FAM_Y0 + 4, 380, BORDEAUX, P("board.family"), serif, GOLD);
+        }
         // deck and discard
         pile(BX0 + 40, 160, T.t("Pioche"), g.deckSize(), BORDEAUX);
         pile(BX1 - 40 - 130, 160, T.t("Défausse"), g.discardSize(), 0xFF3A2A20);
         float sx0 = BX0 + 210, sx1 = BX1 - 210, sw = (sx1 - sx0) / 5;
         for (int i = 0; i < Rules.FAMILY_TO_WIN; i++) {
             float x = sx0 + i * sw + 10, x1 = x + sw - 20;
-            rrect(x, 146, x1, 346, 6, 0x33000000);
-            frame(x, 146, x1, 346, 6, 2, 0x88E3C27A);
+            if (goodPic == null) {
+                rrect(x, 146, x1, 346, 6, 0x33000000);
+                frame(x, 146, x1, 346, 6, 2, 0x88E3C27A);
+            }
             if (i < g.familyCards()) familyCard((x + x1) / 2, 246, 186);
-            else if (i == Rules.FAMILY_TO_WIN - 1) {
+            else if (i == Rules.FAMILY_TO_WIN - 1 && goodPic == null) {
                 if (!icon("win_good", (x + x1) / 2, 222, 110, 0.85f)) crown((x + x1) / 2, 226, alpha(GOLD, 0.6f));
                 fit(P("board.family.win"), (x + x1) / 2, 300, 22, sw - 34, 0x99E3C27A, sansMedium, Paint.Align.CENTER);
             }
@@ -968,21 +1002,27 @@ public final class ConsiglieriView extends View {
 
         // ---- Les indics
         rrect(BX0 + 8, IND_Y0 + 10, BX1 + 8, IND_Y1 + 10, 10, 0x66000000);
-        rrect(BX0, IND_Y0, BX1, IND_Y1, 10, KRAFT_BOARD);
-        frame(BX0 + 8, IND_Y0 + 8, BX1 - 8, IND_Y1 - 8, 6, 3, 0xFF4A2E14);
-        ribbon(960, IND_Y0 + 4, 340, 0xFF4A2E14, P("board.informant"), type, KRAFT);
         float ix0 = BX0 + 40, ix1 = BX1 - 40, iw = (ix1 - ix0) / 6;
-        // danger band above the last three slots
-        float dx0 = ix0 + 3 * iw + 8, dx1 = ix1 - 8;
-        rrect(dx0, 480, dx1, 516, 4, 0xFF4A2E14);
-        fit(P("board.danger"), (dx0 + dx1) / 2, 507, 22, dx1 - dx0 - 20, KRAFT, type, Paint.Align.CENTER);
+        if (badPic != null) layer(badPic, BX0, IND_Y0, BX1, IND_Y1);
+        else {
+            rrect(BX0, IND_Y0, BX1, IND_Y1, 10, KRAFT_BOARD);
+            frame(BX0 + 8, IND_Y0 + 8, BX1 - 8, IND_Y1 - 8, 6, 3, 0xFF4A2E14);
+            ribbon(960, IND_Y0 + 4, 340, 0xFF4A2E14, P("board.informant"), type, KRAFT);
+            // danger band above the last three slots
+            float dx0 = ix0 + 3 * iw + 8, dx1 = ix1 - 8;
+            rrect(dx0, 480, dx1, 516, 4, 0xFF4A2E14);
+            fit(P("board.danger"), (dx0 + dx1) / 2, 507, 22, dx1 - dx0 - 20, KRAFT, type, Paint.Align.CENTER);
+        }
         int n = g.players();
         for (int i = 0; i < Rules.INFORMANT_TO_WIN; i++) {
             float x = ix0 + i * iw + 8, x1 = x + iw - 16, y0 = 526, y1 = 782;
-            rrect(x, y0, x1, y1, 6, i >= 3 ? 0x40000000 : 0x22000000);
-            frame(x, y0, x1, y1, 6, 2, 0x884A2E14);
+            if (badPic == null) {
+                rrect(x, y0, x1, y1, 6, i >= 3 ? 0x40000000 : 0x22000000);
+                frame(x, y0, x1, y1, 6, 2, 0x884A2E14);
+            }
             float cx = (x + x1) / 2;
             if (i < g.informantCards()) { informantCard(cx, (y0 + y1) / 2, 236); continue; }
+            if (badPic != null) continue;                                  // the picture shows the powers and the end
             if (i == Rules.INFORMANT_TO_WIN - 1) {
                 if (!icon("win_bad", cx, 616, 130, 1f)) { if (mafiaArt()) handcuffs(cx, 620); else crown(cx, 620, STAMP); }
                 String win = P("board.informant.win");
@@ -1003,6 +1043,12 @@ public final class ConsiglieriView extends View {
             fit(powerSub(p), cx, 724, 20, iw - 30, 0xFF3A2614, sans, Paint.Align.CENTER);
             if (omerta) fit("+ " + P("power.veto"), cx, 758, 22, iw - 30, BORDEAUX, sansMedium, Paint.Align.CENTER);
         }
+    }
+
+    /** The theme's picture of the traitors' board for this many players (board_bad9, board_bad7, then board_bad), or null. */
+    private Bitmap badBoardPic(int players) {
+        Bitmap b = players >= 9 ? img("board_bad9") : players >= 7 ? img("board_bad7") : null;
+        return b != null ? b : img("board_bad");
     }
 
     // ================================================================== Plateau v4 (Mafia): mock-up « Plateau v4 »
@@ -1101,7 +1147,7 @@ public final class ConsiglieriView extends View {
             float cx = 820 + i * 80;
             float pulse = 0.55f + 0.2f * (float) Math.sin(now / 3000.0 * 2 * Math.PI + i);
             fill.setColor(0xFFFFFFFF);
-            fill.setShader(new RadialGradient(X(cx), Y(ry), 26 * s, alpha(0xFFFF8A3A, pulse), 0x00FF8A3A, Shader.TileMode.CLAMP));
+            fill.setShader(app.pochette.tv.ui.Shaders.rad(X(cx), Y(ry), 26 * s, alpha(0xFFFF8A3A, pulse), 0x00FF8A3A));
             c.drawCircle(X(cx), Y(ry), 26 * s, fill);
             fill.setShader(null);
             circle(cx, ry + 1, 11, 0xFFE8742A);
@@ -1181,7 +1227,7 @@ public final class ConsiglieriView extends View {
         fill.setColor(0xFF8A8A8A); c.drawRoundRect(rf, 6, 6, fill);
         float glow = 0.55f + 0.45f * (0.5f + 0.5f * (float) Math.sin(now / 3000.0 * 2 * Math.PI + phase));
         fill.setColor(0xFFFFFFFF);
-        fill.setShader(new RadialGradient(-4, 0, 12, alpha(0xFFFF7A2A, glow), 0x00FF7A2A, Shader.TileMode.CLAMP));
+        fill.setShader(app.pochette.tv.ui.Shaders.rad(-4, 0, 12, alpha(0xFFFF7A2A, glow), 0x00FF7A2A));
         c.drawCircle(-4, 0, 12, fill);
         fill.setShader(null);
         fill.setColor(alpha(0xFFFF9A4A, glow)); c.drawCircle(-4, 0, 4, fill);
@@ -1218,7 +1264,7 @@ public final class ConsiglieriView extends View {
         path.reset();
         path.moveTo(lt, top); path.lineTo(-40, 70); path.quadTo(0, 84, 40, 70); path.lineTo(-lt, top); path.quadTo(0, top + 10, lt, top); path.close();
         fill.setColor(0xFFFFFFFF);
-        fill.setShader(new LinearGradient(0, top, 0, 80, 0xD9D98A2A, 0xF27A3A0A, Shader.TileMode.CLAMP));
+        fill.setShader(app.pochette.tv.ui.Shaders.lin(0, top, 0, 80, 0xD9D98A2A, 0xF27A3A0A));
         c.drawPath(path, fill);
         fill.setShader(null);
         double tt = now / 1000.0;
@@ -1229,7 +1275,7 @@ public final class ConsiglieriView extends View {
         path.reset();
         path.moveTo(-46, -40); path.lineTo(-40, 70); path.quadTo(0, 84, 40, 70); path.lineTo(46, -40); path.close();
         fill.setColor(0xFFFFFFFF);
-        fill.setShader(new LinearGradient(-46, 0, 46, 0, new int[]{0x40FFFFFF, 0x0DFFFFFF, 0x1FFFFFFF, 0x4DFFFFFF}, new float[]{0, 0.3f, 0.8f, 1}, Shader.TileMode.CLAMP));
+        fill.setShader(GLASS);
         c.drawPath(path, fill);
         fill.setShader(null);
         line.setColor(0x59FFFFFF); line.setStrokeWidth(2); c.drawPath(path, line);
@@ -1605,12 +1651,12 @@ public final class ConsiglieriView extends View {
         float sx = 38, sw = 17, sh = 46;                                  // the tombstone
         path.reset();
         path.moveTo(sx - sw, gy - 2); path.lineTo(sx - sw, gy - sh + sw);
-        path.arcTo(new RectF(sx - sw, gy - sh, sx + sw, gy - sh + 2 * sw), 180, 180);
+        arcRf.set(sx - sw, gy - sh, sx + sw, gy - sh + 2 * sw); path.arcTo(arcRf, 180, 180);
         path.lineTo(sx + sw, gy - 2); path.close();
         fill.setColor(ink); c.drawPath(path, fill);
         path.reset();
         path.moveTo(sx - sw + 4, gy - 6); path.lineTo(sx - sw + 4, gy - sh + sw);
-        path.arcTo(new RectF(sx - sw + 4, gy - sh + 4, sx + sw - 4, gy - sh + 2 * sw - 4), 180, 180);
+        arcRf.set(sx - sw + 4, gy - sh + 4, sx + sw - 4, gy - sh + 2 * sw - 4); path.arcTo(arcRf, 180, 180);
         line.setColor(0x73E7CD98); line.setStrokeWidth(1.2f); c.drawPath(path, line);
         c.drawLine(sx - 8, gy - 14, sx + 8, gy - 14, line);
         tp.setTypeface(sansMedium); tp.setTextSize(10); tp.setColor(0xFFE7CD98); tp.setTextAlign(Paint.Align.CENTER);
@@ -1795,15 +1841,15 @@ public final class ConsiglieriView extends View {
         Bitmap scene = again0 && img("exile_again") != null ? img("exile_again") : img("exile");   // a second one joins the first
         if (scene != null) {                                        // the theme's picture, darker at the top for the words
             picture(scene, 0, 0, W, H);
-            fill.setColor(0xFFFFFFFF); fill.setShader(new LinearGradient(0, 0, 0, Y(420), 0xB0000000, 0x00000000, Shader.TileMode.CLAMP));
+            fill.setColor(0xFFFFFFFF); fill.setShader(app.pochette.tv.ui.Shaders.lin(0, 0, 0, Y(420), 0xB0000000, 0x00000000));
             c.drawRect(0, 0, W, Y(420), fill);
-            fill.setColor(0xFFFFFFFF); fill.setShader(new LinearGradient(0, Y(900), 0, H, 0x00000000, 0xC0000000, Shader.TileMode.CLAMP));
+            fill.setColor(0xFFFFFFFF); fill.setShader(app.pochette.tv.ui.Shaders.lin(0, Y(900), 0, H, 0x00000000, 0xC0000000));
             c.drawRect(0, Y(900), W, H, fill);
             fill.setShader(null);
         } else {
             fill.setShader(null); fill.setColor(mafiaArt() ? 0xFF2A160C : WOOD);
             c.drawRect(0, 0, W, H, fill);
-            fill.setColor(0xFFFFFFFF); fill.setShader(new RadialGradient(X(960), Y(648), 700 * s, alpha(mafiaArt() ? 0xFFF0A55A : GOLD, 0.35f), 0x00000000, Shader.TileMode.CLAMP));
+            fill.setColor(0xFFFFFFFF); fill.setShader(app.pochette.tv.ui.Shaders.rad(X(960), Y(648), 700 * s, alpha(mafiaArt() ? 0xFFF0A55A : GOLD, 0.35f), 0x00000000));
             c.drawRect(0, 0, W, H, fill);
             fill.setShader(null);
         }
@@ -1920,7 +1966,7 @@ public final class ConsiglieriView extends View {
         Bitmap scene = anim > 0 ? animatedBackdrop(fell) : img(fell ? "end_bad" : "end_good");
         if (anim == 0 && scene != null && te < END_PICTURE_MS) {                  // the theme's ending picture first, then the roles
             picture(scene, 0, 0, W, H);
-            fill.setColor(0xFFFFFFFF); fill.setShader(new LinearGradient(0, 0, 0, Y(260), 0xB0000000, 0x00000000, Shader.TileMode.CLAMP));
+            fill.setColor(0xFFFFFFFF); fill.setShader(app.pochette.tv.ui.Shaders.lin(0, 0, 0, Y(260), 0xB0000000, 0x00000000));
             c.drawRect(0, 0, W, Y(260), fill);
             fill.setShader(null);
             fit(fell ? P("end.informant") : P("end.family"), 960, 130, 88, 1760, GOLD, serif, Paint.Align.CENTER);
@@ -2042,7 +2088,7 @@ public final class ConsiglieriView extends View {
 
     private void endTitle(String title, float a, boolean fell) {
         fill.setColor(0xFFFFFFFF);
-        fill.setShader(new LinearGradient(0, 0, 0, Y(260), alpha(0xB0000000, a), 0x00000000, Shader.TileMode.CLAMP));
+        fill.setShader(app.pochette.tv.ui.Shaders.lin(0, 0, 0, Y(260), alpha(0xB0000000, a), 0x00000000));
         c.drawRect(0, 0, W, Y(260), fill);
         fill.setShader(null);
         fit(title, 960, 130, 88, 1760, alpha(GOLD, a), serif, Paint.Align.CENTER);

@@ -412,11 +412,20 @@ public final class Game {
         teamSel = team;
     }
 
+    /** Until when the volume shows (after ▲ ▼ while the music plays). */
+    public long volUntil;
+    public int volume() { return poller.volume(); }
+
     public boolean onKey(int code) {
         boolean ok = code == android.view.KeyEvent.KEYCODE_DPAD_CENTER || code == android.view.KeyEvent.KEYCODE_ENTER
                 || code == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER;
         boolean left = code == android.view.KeyEvent.KEYCODE_DPAD_LEFT, right = code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT;
-        boolean down = code == android.view.KeyEvent.KEYCODE_DPAD_DOWN;
+        boolean down = code == android.view.KeyEvent.KEYCODE_DPAD_DOWN, up = code == android.view.KeyEvent.KEYCODE_DPAD_UP;
+        if ((up || down) && (phase == P_GUESS || phase == P_DANCE || phase == P_LYR_PLAY)) {   // while the music plays: ▲ ▼ = volume
+            poller.volumeStep(up ? 2 : -2);
+            volUntil = android.os.SystemClock.uptimeMillis() + 2000;
+            return true;
+        }
         boolean skip = code == android.view.KeyEvent.KEYCODE_MEDIA_NEXT || code == android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD;
         int digit = -1;
         if (code >= android.view.KeyEvent.KEYCODE_1 && code <= android.view.KeyEvent.KEYCODE_6) digit = code - android.view.KeyEvent.KEYCODE_1;

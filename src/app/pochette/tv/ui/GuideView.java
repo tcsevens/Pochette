@@ -21,7 +21,7 @@ public final class GuideView extends View {
 
     private static final int BG = 0xFF160E12, INK = 0xFFF4ECE0, DIM = 0xFFB0A6A0, ACC = 0xFFF2C66B, CORAL = 0xFFFF7A5C;
     private int mode;                     // 0 the app's guide, 1 The Infiltrators (how to play, where the game comes from)
-    private int pages() { return mode == 1 ? 2 : 4; }
+    private int pages() { return mode == 1 ? 2 : 5; }
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -152,7 +152,7 @@ public final class GuideView extends View {
         c.drawRect(0, 0, W, H, fill);
 
         String[] titles = mode == 1 ? new String[]{T.t("The Infiltrators : les règles"), T.t("D'où vient ce jeu")}
-                : new String[]{T.t("Bienvenue dans Pochette"), T.t("Le menu (1/2)"), T.t("Le menu (2/2)"), T.t("À toi de jouer !")};
+                : new String[]{T.t("Bienvenue dans Pochette"), T.t("Le menu (1/2)"), T.t("Le menu (2/2)"), T.t("Le mode télécommande"), T.t("À toi de jouer !")};
         txt(c, titles[page], 110, 140, 64, INK, bold, Paint.Align.LEFT);
         line(c, 110, 170, 560, 170, ACC, 5, 2);
         txt(c, (page + 1) + " / " + pages(), w - 110, 118, 30, DIM, medium, Paint.Align.RIGHT);
@@ -161,7 +161,8 @@ public final class GuideView extends View {
         else if (mode == 1) pageCredits(c, w);
         else if (page == 0) pageNavigate(c, w);
         else if (page == 1) pageMenuReading(c, w);
-        else if (page == 3) pageStart(c, w);
+        else if (page == 3) pageRemote(c, w);
+        else if (page == 4) pageStart(c, w);
         else pageMenu(c, w, new int[]{4, 5, 6, 7}, new String[]{"Pièces", "Affichage", "Réglages", "À propos"},
                 new String[]{T.t("Choisis toi-même où le son est diffusé."),
                         T.t("Tout se configure ici : style, vinyle, paroles, fond d'écran, horloge, transparence. Tu peux tout tester en direct."),
@@ -367,8 +368,23 @@ public final class GuideView extends View {
         float x = 760, mw = w - 110 - x, y = 230;
         y = para(c, x, y, "Secret Hitler", T.t("The Infiltrators reprend la mécanique de Secret Hitler, créé par Mike Boxleiter, Tommy Maranges, Max Temkin et Mac Schubert (Goat, Wolf & Cabbage), et distribué par ses auteurs sous licence Creative Commons BY-NC-SA 4.0. Il s'inscrit aussi dans la famille des jeux à rôles cachés comme Mafia (Dimitri Davidoff, 1986) et Les Loups-garous."), mw);
         y = para(c, x, y, T.t("Réécrit et original"), T.t("Les règles ont été réécrites, et les thèmes, textes et illustrations sont originaux. Ce jeu n'est ni affilié ni approuvé par les auteurs de Secret Hitler. Merci à eux d'avoir rendu leur jeu libre."), mw);
-        y = para(c, x, y, T.t("Ressources libres"), T.t("Ressources libres utilisées : polices Playfair Display (licence OFL), Special Elite et Mountains of Christmas (licence Apache 2.0) ; noms des rennes : poème A Visit from St. Nicholas (1823), domaine public."), mw);
+        y = para(c, x, y, T.t("Ressources libres"), T.t("Ressources libres utilisées : polices Playfair Display et UnifrakturMaguntia (licence OFL), Special Elite et Mountains of Christmas (licence Apache 2.0) ; noms des rennes : poème A Visit from St. Nicholas (1823), domaine public."), mw);
         txt(c, T.t("Retrouve ces pages avec le « i » du dossier The Infiltrators."), 110, 985, 28, DIM, regular, Paint.Align.LEFT);
+    }
+
+    /** The remote mode: OK held 3 s on the music screen, then the arrows control the music of the whole house. */
+    private void pageRemote(Canvas c, float w) {
+        float cx = 560, cy = 590;
+        rect(c, cx - 150, cy - 230, cx + 150, cy + 250, INK, 5, 3);
+        circle(c, cx, cy - 40, 70, ACC, 4);
+        txt(c, "OK", cx, cy - 40 + 12, 34, ACC, bold, Paint.Align.CENTER);
+        tri(c, cx, cy - 165, 'u', INK, 20); tri(c, cx, cy + 85, 'd', INK, 20);
+        tri(c, cx - 125, cy - 40, 'l', INK, 16); tri(c, cx + 125, cy - 40, 'r', INK, 16);
+        float x = 900, mw = w - 110 - x, y = 250;
+        y = para(c, x, y, T.t("OK maintenu 3 secondes"), T.t("Sur l'écran de la musique : active ou désactive le mode. Une petite icône de télécommande s'affiche en bas à gauche tant qu'il est actif."), mw);
+        y = para(c, x, y, T.t("◀ ▶"), T.t("Titre précédent, titre suivant."), mw);
+        y = para(c, x, y, T.t("▲ ▼"), T.t("Volume des pièces qui diffusent la musique, toutes ensemble."), mw);
+        para(c, x, y, T.t("Bon à savoir"), T.t("OK ouvre toujours le menu. Le mode ne touche ni aux jeux ni aux menus, et s'arrête quand tu quittes Pochette. Réglages › Mode télécommande peut l'activer seul 30 s après le lancement d'une musique."), mw);
     }
 
     private void pageStart(Canvas c, float w) {

@@ -1076,7 +1076,7 @@ public class MenuOverlay extends View {
             }
             int fg = 0xFFFFFFFF;
             if (cd.icon >= 0) {
-                fill.setShader(new LinearGradient(x, y, x + cw, y + ch, cd.c0, cd.c1, Shader.TileMode.CLAMP));
+                fill.setShader(Shaders.lin(x, y, x + cw, y + ch, cd.c0, cd.c1));
                 c.drawRoundRect(rf, rad, rad, fill);
                 fill.setShader(null);
                 icons.gameIcon(c, cd.icon, x + cw - 20f * s - 44f * s, y + 20f * s + 44f * s, 88f * s);
@@ -1090,11 +1090,11 @@ public class MenuOverlay extends View {
                 if (pv != null) {                                       // the card shows the wallpaper itself
                     fill.setShader(ThemePreview.shader(pv, rf.left, rf.top, rf.width(), rf.height()));
                     c.drawRoundRect(rf, rad, rad, fill);
-                    fill.setShader(new LinearGradient(0, rf.top + rf.height() * 0.35f, 0, rf.bottom, 0x00000000, 0xCC000000, Shader.TileMode.CLAMP));
+                    fill.setShader(Shaders.lin(0, rf.top + rf.height() * 0.35f, 0, rf.bottom, 0x00000000, 0xCC000000));
                     c.drawRoundRect(rf, rad, rad, fill);
                     fill.setShader(null);
                 } else {
-                    fill.setShader(new LinearGradient(x, y, x + cw, y + ch, cols[0], cols[1], Shader.TileMode.CLAMP));
+                    fill.setShader(Shaders.lin(x, y, x + cw, y + ch, cols[0], cols[1]));
                     c.drawRoundRect(rf, rad, rad, fill);
                     fill.setShader(null);
                     if (Themes.darkText(cd.theme) || cd.theme == Ambiance.T_SUMMER) fg = 0xFF2A1810;
@@ -1151,7 +1151,7 @@ public class MenuOverlay extends View {
             float w = tp.measureText(cd.name) + 48f * s, h = 52f * s;
             rf.set(x - w, cy - h / 2, x, cy + h / 2);
             fill.setShader(null);
-            if (f) { fill.setColor(FOCUS); RectF o = new RectF(rf); o.inset(-6f * s, -6f * s); c.drawRoundRect(o, h, h, fill); }
+            if (f) { fill.setColor(FOCUS); irf.set(rf); irf.inset(-6f * s, -6f * s); c.drawRoundRect(irf, h, h, fill); }
             fill.setColor(f ? 0xE6FFFFFF : 0x1FFFFFFF);
             c.drawRoundRect(rf, h / 2, h / 2, fill);
             tp.setColor(f ? 0xFF170D12 : 0xFFFFFFFF);
@@ -1260,7 +1260,19 @@ public class MenuOverlay extends View {
         tp.setTypeface(sel ? bold : regular); tp.setTextSize(15f * s);
     }
 
+    /** Text rows laid out once, then reused at every frame (same text, width and size). */
+    private final java.util.LinkedHashMap<String, StaticLayout> layouts = new java.util.LinkedHashMap<String, StaticLayout>(64, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, StaticLayout> e) { return size() > 48; }
+    };
+
     private StaticLayout textLayout(String t, float cw, float s) {
+        String key = (int) cw + "|" + Math.round(s * 100) + "|" + t;
+        StaticLayout l = layouts.get(key);
+        if (l == null) { l = makeTextLayout(t, cw, s); layouts.put(key, l); }
+        return l;
+    }
+
+    private StaticLayout makeTextLayout(String t, float cw, float s) {
         TextPaint p = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         p.setTypeface(regular); p.setTextSize(17f * s); p.setColor(0xCCFFFFFF);
         return StaticLayout.Builder.obtain(t, 0, t.length(), p, (int) cw).setAlignment(Layout.Alignment.ALIGN_NORMAL)
@@ -1412,7 +1424,7 @@ public class MenuOverlay extends View {
                 rf.set(x + w / 2f - h * 0.4f, y + h * 0.1f, x + w / 2f + h * 0.4f, y + h * 0.9f); c.drawRoundRect(rf, 3f * s, 3f * s, fill);
                 break;
             default:
-                fill.setShader(new LinearGradient(x, y, x + w, y + h, 0x66F2C66B, 0x666B7BD1, Shader.TileMode.CLAMP));
+                fill.setShader(Shaders.lin(x, y, x + w, y + h, 0x66F2C66B, 0x666B7BD1));
                 rf.set(x, y, x + w, y + h); c.drawRoundRect(rf, 5f * s, 5f * s, fill);
                 fill.setShader(null);
         }

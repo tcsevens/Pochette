@@ -25,6 +25,7 @@ Testée sur un Chromecast Google TV ; interface en français, anglais et espagno
 - **Nouvel An** : le 31 décembre, des bandeaux une heure et dix minutes avant minuit, un décompte dans la dernière minute, puis « Bonne année » avec un feu d'artifice (désactivable dans Réglages › Interface).
 - **Ambiance Anniversaire** : tape un prénom et un âge depuis ton téléphone ; l'ambiance démarre avec un écran « Joyeux anniversaire » et des ballons, jusqu'à ce que tu appuies sur Retour.
 - **Historique** : la page d'infos (onglets Musique, Artiste(s), Historique) liste les titres des dernières sessions ; avec Spotify, OK met un titre à suivre, sinon un QR code le retrouve sur Spotify.
+- **Mode télécommande** : maintiens OK 3 secondes sur l'écran de la musique ; ◀ ▶ changent de titre et ▲ ▼ règlent le volume. Il peut s'activer seul 30 s après le lancement d'une musique (Réglages › Interface).
 - **Réorganiser les favoris** : Favoris › Réorganiser, OK pour saisir, les flèches pour déplacer.
 - **Assombrir l'écran** : Affichage › un curseur pour baisser l'image le soir.
 - **À suivre**, choix des pièces, mode économiseur d'écran, horloge quand rien ne joue, et un menu dessiné par l'app (elle te prévient si les sons système de la télé sont actifs, et comment les couper).

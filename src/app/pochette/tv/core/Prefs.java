@@ -146,6 +146,12 @@ public final class Prefs {
     /** Fictitious players in The Infiltrators lobby (▲): off unless turned on in Settings › Advanced, for testing. */
     public boolean bots() { return p.getBoolean("bots", false); }
     public void bots(boolean v) { p.edit().putBoolean("bots", v).apply(); }
+    /** Remote mode: turned on by itself 30 s after music is launched from Pochette (off by default). */
+    public boolean remoteAuto() { return p.getBoolean("remote_auto", false); }
+    public void remoteAuto(boolean v) { p.edit().putBoolean("remote_auto", v).apply(); }
+    /** Remote mode: the small mark on screen while it is on. */
+    public boolean remoteBadge() { return p.getBoolean("remote_badge", true); }
+    public void remoteBadge(boolean v) { p.edit().putBoolean("remote_badge", v).apply(); }
     public boolean newYear() { return p.getBoolean("newyear", true); }
     public void newYear(boolean v) { p.edit().putBoolean("newyear", v).apply(); }
 

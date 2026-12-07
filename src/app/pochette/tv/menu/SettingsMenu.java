@@ -148,6 +148,10 @@ public final class SettingsMenu {
                 out.add(MenuOverlay.Row.chips("lang", T.t("Langue"), new String[]{T.t("Automatique"), "Français", "English", "Español"}, prefs.lang()));
                 out.add(MenuOverlay.Row.toggle("newyear", T.t("Décompte du Nouvel An (31 décembre)"), prefs.newYear()));
                 out.add(MenuOverlay.Row.action("histclear", T.t("Effacer l'historique")));
+                out.add(MenuOverlay.Row.head(T.t("Mode télécommande")));
+                out.add(MenuOverlay.Row.text(T.t("Maintiens OK 3 secondes sur l'écran de la musique pour l'activer ou le désactiver : ◀ ▶ changent de titre, ▲ ▼ règlent le volume des pièces qui diffusent la musique.")));
+                out.add(MenuOverlay.Row.toggle("remauto", T.t("L'activer 30 s après le lancement d'une musique"), prefs.remoteAuto()));
+                out.add(MenuOverlay.Row.toggle("rembadge", T.t("Afficher l'icône du mode à l'écran"), prefs.remoteBadge()));
                 out.add(MenuOverlay.Row.head(T.t("Invités")));
                 out.add(MenuOverlay.Row.action("wifi", T.t("Wi-Fi des invités : ") + (prefs.wifiSsid().length() > 0 ? prefs.wifiSsid() : T.t("non configuré"))));
                 if (prefs.wifiSsid().length() > 0) {
@@ -244,6 +248,13 @@ public final class SettingsMenu {
             menu.say("", T.t("Historique effacé"), 2500);
         } else if ("bots".equals(id)) {
             prefs.bots(!prefs.bots());
+            menu.refresh();
+        } else if ("remauto".equals(id)) {
+            prefs.remoteAuto(!prefs.remoteAuto());
+            menu.refresh();
+        } else if ("rembadge".equals(id)) {
+            prefs.remoteBadge(!prefs.remoteBadge());
+            env.remoteChanged();
             menu.refresh();
         } else if ("newyear".equals(id)) {
             prefs.newYear(!prefs.newYear());

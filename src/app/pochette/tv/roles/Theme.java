@@ -25,12 +25,13 @@ public final class Theme {
             "bg", "bg2", "runner", "band", "text", "paper", "kraft", "stamp", "metal", "accent", "muted", "good", "bad", "ink", "alert"};
 
     /** Fonts the app ships, with checked licences; a theme picks among them. */
-    public static final String[] TITLE_FONTS = {"consiglieri_serif", "lutins_title", "sans"};
+    public static final String[] TITLE_FONTS = {"consiglieri_serif", "lutins_title", "fraktur_title", "sans"};
     public static final String[] TYPE_FONTS = {"consiglieri_type", "sans", "mono"};
 
-    /** The 26 image slots: name, ratio, min width, min height, cut-out (transparent icon). */
+    /** The 28 image slots (boards: board_bad for 5–6 players, board_bad7 for 7–8, board_bad9 for 9–10): name, ratio, min width, min height, cut-out (transparent icon). */
     public static final Object[][] SLOTS = {
-            {"table", "16:9", 1920, 1080, false}, {"board_good", "16:9", 1920, 1080, false}, {"board_bad", "16:9", 1920, 1080, false},
+            {"table", "16:9", 1920, 1080, false}, {"board_good", "5:1", 1680, 336, false}, {"board_bad", "5:1", 1680, 336, false},
+            {"board_bad7", "5:1", 1680, 336, false}, {"board_bad9", "5:1", 1680, 336, false},
             {"exile", "16:9", 1920, 1080, false}, {"exile_again", "16:9", 1920, 1080, false}, {"end_good", "16:9", 1920, 1080, false}, {"end_bad", "16:9", 1920, 1080, false},
             {"tile", "16:9", 1920, 1080, false},
             {"phone", "9:16", 1080, 1920, false},

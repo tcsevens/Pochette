@@ -56,6 +56,8 @@ credit Open Trivia DB, mention your changes and share them under the same licenc
   Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display). Because
   "Playfair Display" is a Reserved Font Name, the modified font is renamed **Consiglieri Display**. It is licensed under
   the [SIL Open Font License 1.1](https://openfontlicense.org) (not GPL); the font may be reused under that licence only.
+- `res/raw/fraktur_title.ttf` is **UnifrakturMaguntia** Book by j. 'mach' wust, unmodified, licensed under the
+  [SIL Open Font License 1.1](https://openfontlicense.org) (not GPL). Offered as a title font for themes.
 - `res/raw/consiglieri_type.ttf` is **Special Elite** by Astigmatic (Brian J. Bonislawsky), licensed under the
   [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 

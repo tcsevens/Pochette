@@ -22,6 +22,10 @@ public interface MenuEnv {
     void celebrate(String name, int age);
     /** Applies the screen brightness (Prefs.dim). */
     void setDim(int level);
+    /** Music was launched from Pochette (favourite, playlist, ambiance): the remote mode may turn itself on later. */
+    void musicStarted();
+    /** A setting of the remote mode changed. */
+    void remoteChanged();
     /** The running poller, or null while the app is stopped. */
     Poller poller();
     /** The rooms of the last snapshot (empty before the first one). */

@@ -169,7 +169,8 @@ public final class GamesMenu {
     public List<MenuOverlay.Row> rows() {
         List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
         if (gamePick) {
-            out.add(MenuOverlay.Row.text(pickForConsiglieri ? T.t("Choisis l'ambiance musicale de la partie (elle démarre à la distribution des rôles).")
+            out.add(MenuOverlay.Row.text(pickKey.startsWith("p") ? T.t("Choisis la musique de fond de la partie (elle démarre au lancement).")
+                    : pickForConsiglieri ? T.t("Choisis l'ambiance musicale de la partie (elle démarre à la distribution des rôles).")
                     : T.t("Choisis la playlist du jeu parmi tes favoris et playlists Sonos.")));
             if (pickForConsiglieri) out.add(MenuOverlay.Row.check("gfav:-1", T.t("Pas de musique (le son actuel continue)"), fav(pickKey).length() == 0));
             if (favorites.list() == null) out.add(MenuOverlay.Row.text(T.t("Chargement des favoris…")));
@@ -184,7 +185,7 @@ public final class GamesMenu {
         if (gameSel == CREDITS) {
             out.add(MenuOverlay.Row.text(T.t("The Infiltrators reprend la mécanique de Secret Hitler, créé par Mike Boxleiter, Tommy Maranges, Max Temkin et Mac Schubert (Goat, Wolf & Cabbage), et distribué par ses auteurs sous licence Creative Commons BY-NC-SA 4.0. Il s'inscrit aussi dans la famille des jeux à rôles cachés comme Mafia (Dimitri Davidoff, 1986) et Les Loups-garous.")));
             out.add(MenuOverlay.Row.text(T.t("Les règles ont été réécrites, et les thèmes, textes et illustrations sont originaux. Ce jeu n'est ni affilié ni approuvé par les auteurs de Secret Hitler. Merci à eux d'avoir rendu leur jeu libre.")));
-            out.add(MenuOverlay.Row.text(T.t("Ressources libres utilisées : polices Playfair Display (licence OFL), Special Elite et Mountains of Christmas (licence Apache 2.0) ; noms des rennes : poème A Visit from St. Nicholas (1823), domaine public.")));
+            out.add(MenuOverlay.Row.text(T.t("Ressources libres utilisées : polices Playfair Display et UnifrakturMaguntia (licence OFL), Special Elite et Mountains of Christmas (licence Apache 2.0) ; noms des rennes : poème A Visit from St. Nicholas (1823), domaine public.")));
             out.add(MenuOverlay.Row.button("credok", T.t("OK, compris")));
             return out;
         }
@@ -226,6 +227,11 @@ public final class GamesMenu {
         if (gameSel >= 4) {
             out.add(MenuOverlay.Row.button("pstart", T.t("▶  LANCER LA PARTIE")));
             out.add(MenuOverlay.Row.chips("pteams", T.t("Équipes"), new String[]{"2", "3", "4", "5", "6"}, Math.max(0, Math.min(4, prefs.gameInt("pteams", 3) - 2))));
+            if (env.poller() != null) {                                 // background music and its rooms: optional, nothing chosen = nothing changes
+                String pf = fav("p" + gameSel);
+                out.add(MenuOverlay.Row.action("ppick", T.t("Musique : ") + (pf.length() > 0 ? Ambiance.label(pf) : T.t("pas de musique, le son actuel continue"))));
+                roomRows(out, T.t("Pièces de la musique (aucune cochée = celles qui jouent déjà)"));
+            }
             if (gameSel == 4) {
                 out.add(MenuOverlay.Row.text(T.t("Catégories (rien de coché = toutes)")));
                 String[] cn = {T.t("Culture générale"), T.t("France"), T.t("Québec"), T.t("Geek"), T.t("Pop")};
@@ -321,10 +327,17 @@ public final class GamesMenu {
                 pickForConsiglieri = false;
                 menu.refresh();
             }
+        } else if ("ppick".equals(id)) {
+            pickForConsiglieri = true;                                  // offers « no music »
+            pickKey = "p" + gameSel;
+            gamePick = true;
+            favorites.load();
+            menu.refresh();
         } else if ("pstart".equals(id)) {
             menu.hide();
             int gs = gameSel;
             gameSel = -1;
+            partyMusic(gs);
             partyView.setWifi(prefs.wifiQr(), prefs.wifiSsid());
             partyView.start(gs - 4, prefs.gameInt("pteams", 3), gs == 4 ? Q_ROUNDS[Math.max(0, Math.min(3, prefs.gameInt("pq", 1)))] : TURN_VALUES[Math.max(0, Math.min(3, prefs.gameInt("pt", 1)))],
                     DUR_VALUES[Math.max(0, Math.min(3, prefs.gameInt("pd", 1)))], prefs.gameInt("pm", 0));
@@ -460,6 +473,24 @@ public final class GamesMenu {
         java.util.List<String> on = prefs.gameRooms();
         out.add(MenuOverlay.Row.text(title));
         for (SonosClient.Room r : env.rooms()) out.add(MenuOverlay.Row.check("groom:" + r.uuid, r.name, on.contains(r.uuid)));
+    }
+
+    /** Quiz, Devine-moi, Dessine-moi: their background music, if one is chosen; else the current sound goes on. */
+    private void partyMusic(int game) {
+        String f = fav("p" + game);
+        if (f.length() == 0 || env.poller() == null) return;
+        Ambiance a = new Ambiance();
+        a.name = "Party games";
+        a.fav = f;
+        a.shuffle = true;
+        a.randomStart = true;
+        a.volume = -1;
+        a.rooms.addAll(prefs.gameRooms());
+        env.poller().launchAmbiance(a, new Poller.Done() {
+            @Override public void done(final String error) {
+                if (error != null) app.pochette.tv.core.Journal.w("Party", "music: " + error);
+            }
+        });
     }
 
     /** Roles dealt in « Les Consiglieri »: starts the chosen ambiance (volume unchanged). */

@@ -132,9 +132,9 @@ function makePrompt(){if(!AI.idea.trim()){alert('Décris d\'abord ton idée.');r
  +'TA RÉPONSE : uniquement un bloc de code JSON complet, du premier { au dernier }, avec exactement cette structure (exemple à remplacer) :\n\n```json\n'+JSON.stringify(ex,null,1)+'\n```\n\n'
  +'CONSIGNES :\n- "format" = 1. "id" : minuscules et _ (24 max). "name" : 30 caractères max. "audience" : "'+AI.aud+'". "art" : "neutral".\n'
  +'- "colors" : 15 couleurs #RRGGBB accordées à l\'ambiance. bg/bg2 = fond (plutôt sombre), text = texte sur le fond, paper = panneaux clairs, ink = texte sur paper, band = bandeaux, accent = titres, muted = texte discret, good/bad = plateaux des deux camps, kraft = carte des traîtres, stamp = tampons, metal = bordures, runner = chemin de table, alert = alerte. Bon contraste.\n'
- +'- "fonts" : "title" parmi '+SPEC.titleFonts.map(function(x){return '"'+x+'"'}).join(', ')+' ; "type" parmi '+SPEC.typeFonts.map(function(x){return '"'+x+'"'}).join(', ')+'. ("consiglieri_serif" = élégant italique, "lutins_title" = fantaisie de Noël, "consiglieri_type" = machine à écrire.) En cas de doute : "sans".\n'
+ +'- "fonts" : "title" parmi '+SPEC.titleFonts.map(function(x){return '"'+x+'"'}).join(', ')+' ; "type" parmi '+SPEC.typeFonts.map(function(x){return '"'+x+'"'}).join(', ')+'. ("consiglieri_serif" = élégant italique, "fraktur_title" = gothique allemande, "lutins_title" = fantaisie de Noël, "consiglieri_type" = machine à écrire.) En cas de doute : "sans".\n'
  +'- "style" : une phrase EN ANGLAIS décrivant le style commun des images, 200 caractères max.\n'
- +'- "image_prompts" : 16 prompts EN ANGLAIS, sans aucun texte ni lettre dans les images, chacun reprenant "style" : '+USED.map(function(u){var sp=spec(u[0]);return '"'+u[0]+'" ('+sp.ratio+(sp.cut?', objet seul sur fond blanc uni':'')+' : '+u[1].toLowerCase()+')'}).join(', ')+'.\n'
+ +'- "image_prompts" : '+USED.length+' prompts EN ANGLAIS, sans aucun texte ni lettre dans les images, chacun reprenant "style" : '+USED.map(function(u){var sp=spec(u[0]);return '"'+u[0]+'" ('+sp.ratio+(sp.cut?', objet seul sur fond blanc uni':'')+' : '+u[1].toLowerCase()+')'}).join(', ')+'.\n'
  +'- "questions" : 8 questions de débat avant un vote, 70 caractères max ; {c} = celui qui propose, {p} = celui qui est proposé.\n'
  +'- "texts" : TOUTES ces clés, en français, SANS JAMAIS dépasser la longueur indiquée (compte les caractères, espaces compris ; les noms courts sont les plus sûrs), avec les marqueurs demandés tels quels ({c} = leader, {p} = second, {t} = joueur visé, {n} = joueur éliminé, {others} = éliminés avant) :\n'+keys.join('\n')+'\n';
  showPrompt()}
@@ -162,9 +162,13 @@ var LABELS={title:'Titre affiché',story:'Histoire d\'ouverture',welcome:'Bienve
  leader:'Celui qui propose',second:'Celui qui est élu','leader.a':'Celui qui propose (avec « un »)','second.a':'Celui qui est élu (avec « un »)','card.family':'Carte des gentils','card.informant':'Carte des traîtres',
  'board.family':'Plateau des gentils','board.informant':'Plateau des traîtres','lobby.card':'Carton du QR code'};
 var COLORS={bg:'Fond',bg2:'Fond (2e teinte)',runner:'Chemin de table',band:'Bandeaux',text:'Texte',paper:'Papier (panneaux)',kraft:'Carte des traîtres',stamp:'Tampons',metal:'Métal / bordures',accent:'Accent (titres)',muted:'Texte doux',good:'Plateau des gentils',bad:'Plateau des traîtres',ink:'Encre (sur papier)',alert:'Alerte'};
-var FONTS={consiglieri_serif:'Playfair italique (Consiglieri)',lutins_title:'Mountains of Christmas (Lutins)',sans:'Sans empattement',consiglieri_type:'Machine à écrire',mono:'Monospace'};
+var FONTS={consiglieri_serif:'Playfair italique (Consiglieri)',lutins_title:'Mountains of Christmas (Lutins)',fraktur_title:'Gothique (UnifrakturMaguntia)',sans:'Sans empattement',consiglieri_type:'Machine à écrire',mono:'Monospace'};
 /* slots the game shows now, with what to ask an image AI */
 var USED=[['table','Fond de table','the game table seen from above, empty in the centre, cosy atmosphere'],
+ ['board_good','Plateau des gentils','a long horizontal game board for {board.family}: five equal empty card slots in a row, a draw pile space on the left, a discard space on the right'],
+ ['board_bad','Plateau des traîtres (5–6 joueurs)','a long horizontal game board for {board.informant}: six equal empty card slots in a row'],
+ ['board_bad7','Plateau des traîtres (7–8 joueurs)','a long horizontal game board for {board.informant}: six equal empty card slots in a row'],
+ ['board_bad9','Plateau des traîtres (9–10 joueurs)','a long horizontal game board for {board.informant}: six equal empty card slots in a row'],
  ['exile','Scène d\'élimination','the place where an eliminated player is sent, one character alone, wide scene, empty sky at the top'],
  ['exile_again','Élimination suivante','the same place with two characters together, wide scene, empty sky at the top'],
  ['end_good','Fin : les gentils gagnent','celebration of the winning good team, joyful wide scene'],
@@ -180,7 +184,7 @@ var USED=[['table','Fond de table','the game table seen from above, empty in the
  ['win_good','Victoire des gentils','an emblem of {board.family}'],
  ['win_bad','Victoire des traîtres','an emblem of {board.informant}'],
  ['light','Lumière du rituel','a small light source (candle, night light…) glowing in the dark']];
-var TARGET={'16:9':[1920,1080],'9:16':[1080,1920],'2:3':[600,900],'1:1':[512,512]};
+var TARGET={'5:1':[1680,336],'16:9':[1920,1080],'9:16':[1080,1920],'2:3':[600,900],'1:1':[512,512]};
 function spec(slot){for(var i=0;i<SPEC.slots.length;i++)if(SPEC.slots[i].slot==slot)return SPEC.slots[i]}
 function keyInfo(k){for(var i=0;i<SPEC.keys.length;i++)if(SPEC.keys[i].k==k)return SPEC.keys[i];return{k:k,max:200,ph:''}}
 var SUF={goal:'But',board:'Sur le plateau',phone:'Sur le téléphone',button:'Bouton',tv:'Sur la télé',intent:'Annonce d\'intention',report:'Titre du rapport',found:'Rapport : traître',clean:'Rapport : innocent',
@@ -281,13 +285,13 @@ function copy(t){if(navigator.clipboard)navigator.clipboard.writeText(t).then(fu
 function prompt(slot){var u=USED.filter(function(x){return x[0]==slot})[0],s=spec(slot);
  if(TH.image_prompts&&TH.image_prompts[slot])return TH.image_prompts[slot];
  var tech=s.cut?'Square 1:1 image, at least 512×512 px, a single centred object on a plain white background, no shadow, no text, no letters, about 10% margin around it.'
-  :({'16:9':'Landscape 16:9 image, at least 1920×1080 px','9:16':'Portrait 9:16 image, at least 1080×1920 px','2:3':'Portrait 2:3 image, at least 800×1200 px, full bleed'}[s.ratio])+', no text, no letters, no logo, keep the important part in the centre.';
+  :({'5:1':'Very wide 5:1 band, at least 1680×336 px','16:9':'Landscape 16:9 image, at least 1920×1080 px','9:16':'Portrait 9:16 image, at least 1080×1920 px','2:3':'Portrait 2:3 image, at least 800×1200 px, full bleed'}[s.ratio])+', no text, no letters, no logo, keep the important part in the centre.';
  return fill(u[2]).replace(/^./,function(c){return c.toUpperCase()})+'. '+(TH.style?TH.style.replace(/\.?$/,'. '):'')+tech}
 function sheet(){return 'I need 16 separate images for the theme "'+TH.name+'" of a party game.\n'
  +'IMPORTANT: generate them ONE AT A TIME, each as its own single image file, at the format given. Never a grid, collage, mosaic or contact sheet. No text, letters or logos in any image.\n'
  +'Start now with image 1 only. After each image, wait until I say "suivant" (next), then generate the next one.\n'
  +(TH.style?'Common style for every image: '+TH.style+'\n':'')+'\n'+USED.map(function(u,i){return (i+1)+'. '+u[0]+' — '+fmt(u[0])+'\n'+prompt(u[0])}).join('\n\n')}
-function fmt(slot){var s=spec(slot);return ({'16:9':'landscape 16:9 (1920×1080)','9:16':'portrait 9:16 (1080×1920)','2:3':'portrait 2:3 (800×1200), full bleed','1:1':'square 1:1 (1024×1024)'}[s.ratio])+(s.cut?', one object alone on a plain white background':'')}
+function fmt(slot){var s=spec(slot);return ({'5:1':'very wide band 5:1 (1680×336)','16:9':'landscape 16:9 (1920×1080)','9:16':'portrait 9:16 (1080×1920)','2:3':'portrait 2:3 (800×1200), full bleed','1:1':'square 1:1 (1024×1024)'}[s.ratio])+(s.cut?', one object alone on a plain white background':'')}
 
 /* ---------------- one image ---------------- */
 var Z=1,OX=0,OY=0,TOL=40;

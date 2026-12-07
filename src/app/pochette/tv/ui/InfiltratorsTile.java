@@ -37,7 +37,7 @@ final class InfiltratorsTile {
         c.clipPath(round);
         boolean compact = w < 1100;                       // two columns wide (next to the shared queue): smaller suspects on the right
         float sx = compact ? w - 210 : w * 0.73f, f = compact ? 0.66f : 1f;
-        fill.setColor(0xFFFFFFFF); fill.setShader(new RadialGradient(sx, h * 0.55f, 430f * f, 0x4DFFD9A0, 0x00FFE6A8, Shader.TileMode.CLAMP));   // lamp light on the suspects
+        fill.setColor(0xFFFFFFFF); fill.setShader(Shaders.rad(sx, h * 0.55f, 430f * f, 0x4DFFD9A0, 0x00FFE6A8));   // lamp light on the suspects
         c.drawRect(sx - 440, 0, sx + 440, h, fill);
         fill.setShader(null);
         float base = h - 168 + (compact ? 50 : 0);
@@ -46,11 +46,11 @@ final class InfiltratorsTile {
         lep(c, sx + 92 * f, base + 6, f);
         unknown(c, sx + 255 * f, base + 10, 0.95f * f, regular);
         if (compact) {                                    // keeps the title readable over the figures
-            fill.setColor(0xFFFFFFFF); fill.setShader(new LinearGradient(0, 0, w * 0.75f, 0, 0xE60B0710, 0x000B0710, Shader.TileMode.CLAMP));
+            fill.setColor(0xFFFFFFFF); fill.setShader(Shaders.lin(0, 0, w * 0.75f, 0, 0xE60B0710, 0x000B0710));
             c.drawRect(0, 0, w, h, fill);
             fill.setShader(null);
         }
-        fill.setColor(0xFFFFFFFF); fill.setShader(new LinearGradient(0, h - 90, 0, h, 0x009A8AB0, 0x479A8AB0, Shader.TileMode.CLAMP));        // fog
+        fill.setColor(0xFFFFFFFF); fill.setShader(Shaders.lin(0, h - 90, 0, h, 0x009A8AB0, 0x479A8AB0));        // fog
         c.drawRect(0, h - 90, w, h, fill);
         fill.setShader(null);
         for (int i = 0; i < 40; i++) {                                                                                     // dust in the light
@@ -99,12 +99,12 @@ final class InfiltratorsTile {
         round.addRoundRect(box, rr, rr, Path.Direction.CW);
         c.clipPath(round);
         if (art == ART_MAFIA) {
-            fill.setColor(0xFFFFFFFF); fill.setShader(new RadialGradient(w - 110, 150, 230f, 0x55FFC98A, 0x00FFC98A, Shader.TileMode.CLAMP));   // the lamp over the table
+            fill.setColor(0xFFFFFFFF); fill.setShader(Shaders.rad(w - 110, 150, 230f, 0x55FFC98A, 0x00FFC98A));   // the lamp over the table
             c.drawRect(0, 0, w, h, fill);
             fill.setShader(null);
             mafia(c, w - 108, 168, 1.22f);
         } else if (art == ART_LUTINS) {
-            fill.setColor(0xFFFFFFFF); fill.setShader(new LinearGradient(0, h - 70, 0, h, 0x00EAF2FF, 0x40EAF2FF, Shader.TileMode.CLAMP));       // snow on the ground
+            fill.setColor(0xFFFFFFFF); fill.setShader(Shaders.lin(0, h - 70, 0, h, 0x00EAF2FF, 0x40EAF2FF));       // snow on the ground
             c.drawRect(0, h - 70, w, h, fill);
             fill.setShader(null);
             java.util.Random rnd = new java.util.Random(7);                                                                    // falling snow

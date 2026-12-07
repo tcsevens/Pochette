@@ -101,6 +101,7 @@ public final class FavMenu {
             a.randomStart = a.shuffle;
             a.volume = -1;
             env.view().showToast(T.t("Lecture : ") + label + "…", 4000);
+            env.musicStarted();
             env.menu().hide();
             env.poller().launchAmbiance(a, new Poller.Done() {
                 @Override public void done(String error) {

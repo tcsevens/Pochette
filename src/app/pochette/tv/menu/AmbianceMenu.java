@@ -167,6 +167,7 @@ public final class AmbianceMenu {
         }
         if (env.poller() == null) return;
         view.showToast(T.t("Ambiance ") + T.t(a.name) + "…", 4000);
+        env.musicStarted();
         menu.hide();
         view.holdForLaunch(20000);
         env.poller().launchAmbiance(a, new Poller.Done() {

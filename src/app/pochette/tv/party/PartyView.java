@@ -1,5 +1,6 @@
 package app.pochette.tv.party;
 
+import app.pochette.tv.ui.Shaders;
 import app.pochette.tv.core.QrCode;
 import app.pochette.tv.core.T;
 
@@ -171,8 +172,22 @@ public final class PartyView extends View {
 
     // ------------------------------------------------------------------ keys
 
+    /** Volume of the group the game plays on (set by the activity). */
+    public interface Volume { void step(int delta); int get(); }
+    private Volume volume;
+    private long volUntil;
+    public void setVolume(Volume v) { volume = v; }
+
     public void handleKey(int code) {
         if (code == KeyEvent.KEYCODE_BACK) { close(); return; }
+        boolean vUp = code == KeyEvent.KEYCODE_DPAD_UP, vDown = code == KeyEvent.KEYCODE_DPAD_DOWN;
+        if ((vUp || vDown) && volume != null && (phase == P_READY || phase == P_PLAY || phase == P_RESULT)) {   // ▲ ▼ = volume, except when a team is chosen
+            volume.step(vUp ? 2 : -2);
+            volUntil = SystemClock.uptimeMillis() + 2000;
+            invalidate();
+            postInvalidateDelayed(2100);
+            return;
+        }
         boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
         boolean left = code == KeyEvent.KEYCODE_DPAD_LEFT, right = code == KeyEvent.KEYCODE_DPAD_RIGHT, down = code == KeyEvent.KEYCODE_DPAD_DOWN;
         if (phase == P_END) { if (ok) close(); return; }
@@ -182,7 +197,7 @@ public final class PartyView extends View {
         }
         if (game == QUIZ) {
             if (phase == P_PLAY && ok) setPhase(P_REVEAL);
-            else if (phase == P_PLAY && down) { card = pool[order.get(wi % order.size())].split("\\|"); wi++; setPhase(P_PLAY); }   // skip this question
+            else if (phase == P_PLAY && right) { card = pool[order.get(wi % order.size())].split("\\|"); wi++; setPhase(P_PLAY); }   // ▶ skips this question
             else if (phase == P_REVEAL) {
                 if (left) sel = (sel + teams - 1) % teams;
                 else if (right) sel = (sel + 1) % teams;
@@ -231,7 +246,7 @@ public final class PartyView extends View {
         tick();
         long now = SystemClock.uptimeMillis();
         float t = now / 1000f;
-        fill.setShader(new LinearGradient(0, 0, 0, H, BG[game][0], BG[game][1], Shader.TileMode.CLAMP));
+        fill.setShader(Shaders.lin(0, 0, 0, H, BG[game][0], BG[game][1]));
         c.drawRect(0, 0, W, H, fill);
         fill.setShader(null);
         for (int i = 0; i < 9; i++) {                                    // slow diagonal bands
@@ -249,6 +264,7 @@ public final class PartyView extends View {
         else if (game == QUIZ) drawQuiz(c);
         else if (game == TABOO) drawTaboo(c);
         else drawDraw(c);
+        if (volume != null && now < volUntil) app.pochette.tv.ui.RemoteView.drawGameVolume(c, W, s, volume.get());
         if (phase == P_PLAY || phase == P_RESULT || server != null || phase == P_END) postInvalidateOnAnimation();
     }
 
@@ -299,7 +315,7 @@ public final class PartyView extends View {
         if (phase == P_PLAY) {
             drawTimer(c, 950 * s, 1f - inPhase() / 20000f, 0xFFF2C66B);
             txt(remaining() + " s", W - 60 * s, 930 * s, 34, 0xFFFFFFFF, bold, Paint.Align.RIGHT);
-            txt(T.t("OK : montrer la réponse   ·   ▼ : passer la question"), 60 * s, 1040 * s, 24, 0x90FFFFFF, regular, Paint.Align.LEFT);
+            txt(T.t("OK : montrer la réponse   ·   ▶ : passer la question   ·   ▲ ▼ : volume"), 60 * s, 1040 * s, 24, 0x90FFFFFF, regular, Paint.Align.LEFT);
         } else {
             txt(T.t("Quelle équipe a trouvé ?"), W / 2f, 905 * s, 30, 0xFFFFFFFF, medium, Paint.Align.CENTER);
             drawTeamPicker(c, 925 * s, false);

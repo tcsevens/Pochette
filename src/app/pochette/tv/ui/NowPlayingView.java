@@ -594,7 +594,7 @@ public class NowPlayingView extends View {
             if (theme == Ambiance.T_NORMAL) drawBackground(c, sc, W, H);
             else if (videoOn()) {                                  // the clip plays behind this view: only dim it for the text
                 fill.setShader(null); fill.setColor(0x55000000); c.drawRect(0, 0, W, H, fill);
-                Scenes2.sh(fill, new RadialGradient(W / 2f, H / 2f, W * 0.8f, 0x00000000, 0x77000000, Shader.TileMode.CLAMP));
+                Scenes2.sh(fill, Shaders.rad(W / 2f, H / 2f, W * 0.8f, 0x00000000, 0x77000000));
                 c.drawRect(0, 0, W, H, fill); fill.setShader(null);
             } else if (Themes.video(theme) != null) drawBackground(c, sc, W, H);
             else { themes.drawBackground(c, theme, W, H, now); themes.drawEffects(c, theme, W, H, now); }
@@ -806,8 +806,8 @@ public class NowPlayingView extends View {
         c.drawRoundRect(rf, H * 0.028f, H * 0.028f, fill);
         if (sc.art != null) {
             c.save();
-            Path p = new Path();
-            RectF r = new RectF(cx + pad, cy + pad, cx + pad + a, cy + pad + a);
+            Path p = clipPath; p.reset();
+            RectF r = clipRect; r.set(cx + pad, cy + pad, cx + pad + a, cy + pad + a);
             p.addRoundRect(r, H * 0.014f, H * 0.014f, Path.Direction.CW);
             c.clipPath(p);
             centerCropSrc(sc.art);
@@ -835,15 +835,15 @@ public class NowPlayingView extends View {
             rf.set(0, 0, W, H);
             bmp.setAlpha(255);
             c.drawBitmap(sc.bg, rs, rf, bmp);
-            fill.setShader(new LinearGradient(0, 0, 0, H, 0x8C000000, 0xC8000000, Shader.TileMode.CLAMP));
+            fill.setShader(Shaders.lin(0, 0, 0, H, 0x8C000000, 0xC8000000));
             c.drawRect(0, 0, W, H, fill);
-            fill.setShader(new RadialGradient(W / 2f, H / 2f, W * 0.75f, 0x00000000, 0x80000000, Shader.TileMode.CLAMP));
+            fill.setShader(Shaders.rad(W / 2f, H / 2f, W * 0.75f, 0x00000000, 0x80000000));
             c.drawRect(0, 0, W, H, fill);
             fill.setShader(null);
         } else {
             c.drawColor(0xFF101010);
             int a = (sc.accent & 0x00FFFFFF) | 0x30000000;
-            fill.setShader(new RadialGradient(W * 0.25f, H * 0.4f, W * 0.7f, a, 0x00000000, Shader.TileMode.CLAMP));
+            fill.setShader(Shaders.rad(W * 0.25f, H * 0.4f, W * 0.7f, a, 0x00000000));
             c.drawRect(0, 0, W, H, fill);
             fill.setShader(null);
         }
@@ -861,7 +861,7 @@ public class NowPlayingView extends View {
         c.drawBitmap(sh, x - pad, y - pad + A * 0.025f, bmp);
 
         c.save();
-        Path p = new Path();
+        Path p = clipPath; p.reset();
         rf.set(x, y, x + A, y + A);
         p.addRoundRect(rf, rad, rad, Path.Direction.CW);
         c.clipPath(p);
@@ -869,7 +869,7 @@ public class NowPlayingView extends View {
             centerCropSrc(sc.art);
             c.drawBitmap(sc.art, rs, rf, bmp);
         } else {
-            fill.setShader(new LinearGradient(x, y, x + A, y + A, 0xFF2C2C2C, 0xFF1A1A1A, Shader.TileMode.CLAMP));
+            fill.setShader(Shaders.lin(x, y, x + A, y + A, 0xFF2C2C2C, 0xFF1A1A1A));
             c.drawRect(rf, fill);
             fill.setShader(null);
             resetTp();
@@ -1217,8 +1217,11 @@ public class NowPlayingView extends View {
     }
 
     /** Transport icons drawn as shapes (no font/emoji dependency). kind: play, pause, next, prev. */
+    private final Path glyphPath = new Path(), clipPath = new Path();
+    private final RectF clipRect = new RectF();
+
     private void drawGlyph(Canvas c, String kind, float cx, float cy, float s) {
-        Path p = new Path();
+        Path p = glyphPath; p.reset();
         if ("pause".equals(kind)) {
             float bw = s * 0.42f, gap = s * 0.36f;
             rf.set(cx - gap / 2 - bw, cy - s, cx - gap / 2, cy + s);

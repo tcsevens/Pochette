@@ -94,6 +94,8 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         dimView = new app.pochette.tv.ui.DimView(this);          // low brightness: over the music screen, under the menus
         dimView.setLevel(prefs.dim());
         root.addView(dimView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        remoteView = new app.pochette.tv.ui.RemoteView(this);    // remote mode: held-OK ring, badge, volume of all rooms
+        root.addView(remoteView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.addView(menu, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         gameView = new GameView(this);
         root.addView(gameView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -107,6 +109,10 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         shareView = new ShareView(this);
         root.addView(shareView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         partyView = new PartyView(this);
+        partyView.setVolume(new PartyView.Volume() {                 // ▲ ▼ in the party games: volume of the playing group
+            @Override public void step(int d) { if (poller != null) poller.volumeStep(d); }
+            @Override public int get() { return poller != null ? poller.volume() : -1; }
+        });
         partyView.setHost(new PartyView.Host() { @Override public void partyClosed() { backEaten = true; } });
         root.addView(partyView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         consiglieriView = new app.pochette.tv.party.ConsiglieriView(this);
@@ -116,6 +122,8 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
                 games.reopenInfiltrators(consiglieriView.themeId());   // after a game: back on its folder, not the wallpaper
             }
             @Override public void consiglieriDealt() { games.consiglieriMusic(); }
+            @Override public void consiglieriVolume(int delta) { if (poller != null) poller.volumeStep(delta); }
+            @Override public int consiglieriVolume() { return poller != null ? poller.volume() : -1; }
             @Override public void consiglieriSound(String url, Runnable fallback) {
                 final Runnable onTv = fallback;
                 if (poller != null) poller.clip(url, new Runnable() { @Override public void run() { new Thread(onTv, "consiglieri-beep").start(); } }, prefs.gameRooms());
@@ -275,6 +283,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     @Override protected void onStop() {
         super.onStop();
         visible = false;
+        remoteOff();                                           // the remote mode ends when Pochette is left
         wxHandler.removeCallbacks(wxTick);
         games.shutdown();
         if (spotifyView != null && spotifyView.active()) spotifyView.close(false);
@@ -333,6 +342,9 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
                 app.pochette.tv.core.History.add(s.state.title, s.state.artist, s.state.roomName);
             }
         }
+        boolean playingNow = s.state != null && s.state.hasMusic() && s.state.isPlaying();
+        if (playingNow && !wasPlaying) musicStarted();      // music started, from Pochette or elsewhere: the remote mode may follow
+        wasPlaying = playingNow;
         lastTrackKey = tk;   // the controls strip no longer pops up by itself when the track changes
         games.onSnapshot(s);
         view.setSnapshot(s);
@@ -396,7 +408,10 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         }
         if (consiglieriView != null && consiglieriView.active()) {      // the game owns the remote, even over a dimmed screen
             view.touch();
-            if (e.getRepeatCount() == 0) { consiglieriView.handleKey(code); if (code == KeyEvent.KEYCODE_BACK) backEaten = true; }
+            if (e.getRepeatCount() == 0 || ((code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) && e.getRepeatCount() % 2 == 0)) {
+                consiglieriView.handleKey(code);
+                if (code == KeyEvent.KEYCODE_BACK) backEaten = true;
+            }
             return true;
         }
         if (view.isSleeping() || view.isCalm()) { view.touch(); menu.invalidate(); return true; }   // the first key only wakes the screen or leaves the calm ambiance view
@@ -418,7 +433,8 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
             return true;
         }
         if (partyView != null && partyView.active()) {
-            if (e.getRepeatCount() == 0 || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) partyView.handleKey(code);
+            if (e.getRepeatCount() == 0 || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT
+                    || ((code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) && e.getRepeatCount() % 2 == 0)) partyView.handleKey(code);
             return true;
         }
         if (infoView != null && infoView.active()) {
@@ -430,9 +446,11 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
             return true;
         }
         if (games.gameActive()) {
-            if (e.getRepeatCount() == 0 || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) games.gameKey(code);
+            if (e.getRepeatCount() == 0 || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT
+                    || ((code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) && e.getRepeatCount() % 2 == 0)) games.gameKey(code);
             return true;
         }
+        if (remoteKeyDown(code, e)) return true;
         boolean stripWasUp = menu.stripUp();
         // A first ◀ press may turn into the shortcut to the left menu: don't flash the bottom bar before we know (a hold wakes it as soon as it repeats).
         boolean quietLeft = code == KeyEvent.KEYCODE_DPAD_LEFT && e.getRepeatCount() == 0 && !menu.isOpen() && !stripWasUp && view.isShowingMusic();
@@ -516,6 +534,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     }
 
     @Override public boolean onKeyUp(int code, KeyEvent e) {
+        if (remoteKeyUp(code)) return true;
         if (consiglieriView != null && consiglieriView.active()) return true;
         if (wifiBig != null && (wifiBig.active() || android.os.SystemClock.uptimeMillis() - wifiClosedAt < 500)) return true;
         if (infoView != null && infoView.active()) return true;
@@ -672,6 +691,110 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     @Override public void celebrate(String name, int age) {
         if (birthdayView != null) birthdayView.show(name, age, app.pochette.tv.ui.Fonts.festive(this));
     }
+    // ------------------------------------------------------------------ remote mode
+    // OK held 3 s on the music screen turns it on or off; then ◀ ▶ change track and ▲ ▼ the volume of the rooms
+    // that play the music. Only on the music screen: games, menus and other screens keep their keys. It ends when the app is left.
+
+    private static final long REMOTE_HOLD_MS = 3000, REMOTE_RING_AFTER_MS = 350, REMOTE_AUTO_MS = 30000;
+    private app.pochette.tv.ui.RemoteView remoteView;
+    private boolean remoteOn, okHolding, okToggled, wasPlaying;
+    private long okHoldAt;
+
+    private final Runnable okHoldTick = new Runnable() {
+        @Override public void run() {
+            if (!okHolding) return;
+            long held = android.os.SystemClock.uptimeMillis() - okHoldAt;
+            if (held >= REMOTE_HOLD_MS) {
+                okHolding = false;
+                okToggled = true;
+                remoteView.ring(-1);
+                setRemote(!remoteOn);
+                return;
+            }
+            if (held >= REMOTE_RING_AFTER_MS) remoteView.ring((held - REMOTE_RING_AFTER_MS) / (float) (REMOTE_HOLD_MS - REMOTE_RING_AFTER_MS));
+            wxHandler.postDelayed(this, 40);
+        }
+    };
+
+    private final Runnable remoteAuto = new Runnable() {
+        @Override public void run() {
+            if (!visible || remoteOn || !prefs.remoteAuto()) return;
+            if (games.gameActive() || (consiglieriView != null && consiglieriView.active()) || (partyView != null && partyView.active())) return;   // never in a game
+            if (menu.isOpen() || !view.isShowingMusic() || view.homeOn()) { wxHandler.postDelayed(this, 5000); return; }   // a menu is open: a bit later
+            setRemote(true);
+        }
+    };
+
+    /** The plain music screen: no menu, no bottom bar, not the ambiance home nor the idle tiles. */
+    private boolean musicScreen() {
+        return !menu.isOpen() && !menu.stripUp() && view.isShowingMusic() && !view.homeOn() && !(view.isIdle() && view.hasShortcuts());
+    }
+
+    private void setRemote(boolean on) {
+        remoteOn = on;
+        remoteView.setOn(on, prefs.remoteBadge());
+        view.showToast(on ? T.t("Mode télécommande activé : ◀ ▶ titres · ▲ ▼ volume") : T.t("Mode télécommande désactivé"), 3500);
+    }
+
+    private void remoteOff() {
+        okHolding = false;
+        wxHandler.removeCallbacks(okHoldTick);
+        wxHandler.removeCallbacks(remoteAuto);
+        if (remoteView != null) remoteView.ring(-1);
+        if (remoteOn) { remoteOn = false; if (remoteView != null) remoteView.setOn(false, prefs.remoteBadge()); }
+    }
+
+    @Override public void musicStarted() {
+        wxHandler.removeCallbacks(remoteAuto);
+        if (prefs.remoteAuto()) wxHandler.postDelayed(remoteAuto, REMOTE_AUTO_MS);
+    }
+
+    @Override public void remoteChanged() { if (remoteView != null) remoteView.setOn(remoteOn, prefs.remoteBadge()); }
+
+    /** Keys of the music screen for the remote mode; true when used. */
+    private boolean remoteKeyDown(int code, KeyEvent e) {
+        boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
+        if (ok && okHolding) return true;                          // the repeats of the held OK
+        if (!musicScreen()) return false;
+        if (ok) {
+            if (e.getRepeatCount() == 0) {
+                okHolding = true;
+                okToggled = false;
+                okHoldAt = android.os.SystemClock.uptimeMillis();
+                wxHandler.removeCallbacks(okHoldTick);
+                wxHandler.postDelayed(okHoldTick, 40);
+            }
+            return true;
+        }
+        if (!remoteOn) return false;
+        if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            if (e.getRepeatCount() == 0) transport(code == KeyEvent.KEYCODE_DPAD_RIGHT ? 2 : 0);   // ▶ next, ◀ previous
+            return true;
+        }
+        if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
+            if (poller != null && (e.getRepeatCount() == 0 || e.getRepeatCount() % 2 == 0)) {
+                poller.volumeStep(code == KeyEvent.KEYCODE_DPAD_UP ? 2 : -2);     // the rooms that play this music, together
+                remoteView.showVolume(poller.volume(), roomsLabel());
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /** The release of a held OK: a short press does what OK always did (the controls), a long one already switched the mode. */
+    private boolean remoteKeyUp(int code) {
+        boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
+        if (!ok) return false;
+        if (okToggled) { okToggled = false; return true; }
+        if (!okHolding) return false;
+        okHolding = false;
+        wxHandler.removeCallbacks(okHoldTick);
+        remoteView.ring(-1);
+        menu.wake();
+        menu.show(false);
+        return true;
+    }
+
     @Override public void setDim(int level) { if (dimView != null) dimView.setLevel(level); }
     @Override public Poller poller() { return poller; }
     @Override public String coordinatorUuid() { return last != null ? last.coordinatorUuid : null; }

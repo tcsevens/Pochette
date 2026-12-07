@@ -153,6 +153,7 @@ public final class GameView extends View {
                 text(c, T.t("OK ou Retour pour fermer"), W / 2f, H * 0.7f, 20f * s, LABEL, regular, Paint.Align.CENTER, 0);
                 break;
         }
+        if (android.os.SystemClock.uptimeMillis() < game.volUntil) app.pochette.tv.ui.RemoteView.drawGameVolume(c, W, s * 1.5f, game.volume());
         postInvalidateDelayed(40);
     }
 

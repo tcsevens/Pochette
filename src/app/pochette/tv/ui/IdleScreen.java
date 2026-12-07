@@ -108,14 +108,14 @@ final class IdleScreen {
         double t = System.currentTimeMillis() / 1000.0;
         int[] pal = idlePalette();
         fill.setShader(null);
-        Scenes2.sh(fill, new LinearGradient(0, 0, 0, H, pal[0], pal[1], Shader.TileMode.CLAMP));
+        Scenes2.sh(fill, Shaders.lin(0, 0, 0, H, pal[0], pal[1]));
         c.drawRect(0, 0, W, H, fill);
         for (int i = 0; i < 3; i++) {
             float x = W * (0.5f + 0.38f * (float) Math.sin(t / (17.0 + 6 * i) + i * 2.1));
             float y = H * (0.5f + 0.30f * (float) Math.cos(t / (21.0 + 5 * i) + i * 1.3));
             float r = W * (0.36f + 0.06f * (float) Math.sin(t / 9.0 + i));
             int col = pal[2 + i];
-            Scenes2.sh(fill, new RadialGradient(x, y, r, (col & 0x00FFFFFF) | 0x80000000, col & 0x00FFFFFF, Shader.TileMode.CLAMP));
+            Scenes2.sh(fill, Shaders.rad(x, y, r, (col & 0x00FFFFFF) | 0x80000000, col & 0x00FFFFFF));
             c.drawRect(0, 0, W, H, fill);
         }
         fill.setShader(null);
@@ -124,7 +124,7 @@ final class IdleScreen {
             bokeh = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
             Canvas bc = new Canvas(bokeh);
             Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG);
-            Scenes2.sh(bp, new RadialGradient(32, 32, 32, 0xFFFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+            Scenes2.sh(bp, Shaders.rad(32, 32, 32, 0xFFFFFFFF, 0x00FFFFFF));
             bc.drawRect(0, 0, 64, 64, bp);
         }
         Paint bp = fill;
@@ -145,7 +145,7 @@ final class IdleScreen {
             c.drawBitmap(bokeh, bokeSrc, rf, bp);
         }
         // Gentle vignette
-        Scenes2.sh(fill, new RadialGradient(W / 2f, H / 2f, W * 0.75f, 0x00000000, 0x66000000, Shader.TileMode.CLAMP));
+        Scenes2.sh(fill, Shaders.rad(W / 2f, H / 2f, W * 0.75f, 0x00000000, 0x66000000));
         c.drawRect(0, 0, W, H, fill);
         fill.setShader(null);
     }
@@ -233,17 +233,17 @@ final class IdleScreen {
             fill.setShader(null);
             float rad = H * 0.022f;
             tilePath.reset();
-            tilePath.addRoundRect(new RectF(l, tp_, r, b), rad, rad, Path.Direction.CW);
+            rf.set(l, tp_, r, b); tilePath.addRoundRect(rf, rad, rad, Path.Direction.CW);
             c.save();
             c.clipPath(tilePath);
             Bitmap pv = ThemePreview.get(a.theme);
             if (pv != null) {
                 fill.setShader(null);
                 Scenes2.sh(fill, ThemePreview.shader(pv, l, tp_, r - l, b - tp_));
-            } else Scenes2.sh(fill, new LinearGradient(0, tp_, 0, b, cc[0], cc[1], Shader.TileMode.CLAMP));
+            } else Scenes2.sh(fill, Shaders.lin(0, tp_, 0, b, cc[0], cc[1]));
             fill.setAlpha(sel ? 255 : 215);
             c.drawRect(l, tp_, r, b, fill);
-            Scenes2.sh(fill, new LinearGradient(0, tp_ + (b - tp_) * 0.3f, 0, b, 0x00000000, 0xCC000000, Shader.TileMode.CLAMP));
+            Scenes2.sh(fill, Shaders.lin(0, tp_ + (b - tp_) * 0.3f, 0, b, 0x00000000, 0xCC000000));
             c.drawRect(l, tp_, r, b, fill);
             fill.setShader(null);
             c.restore();
@@ -252,7 +252,7 @@ final class IdleScreen {
                 tileStroke.setColor(0xFFFFFFFF);
                 tileStroke.setStrokeWidth(Math.max(3f, H * 0.004f));
                 tileStroke.setAntiAlias(true);
-                c.drawRoundRect(new RectF(l, tp_, r, b), rad, rad, tileStroke);
+                rf.set(l, tp_, r, b); c.drawRoundRect(rf, rad, rad, tileStroke);
             }
             tp.setTypeface(sel ? regular : light);
             tp.setTextSize(H * 0.03f);
