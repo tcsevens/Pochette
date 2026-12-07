@@ -18,7 +18,7 @@ Testée sur un Chromecast Google TV ; interface en français, anglais et espagno
 - **Réorganiser les ambiances** : prends-en une avec OK, déplace-la avec les flèches.
 - **Guide** : une courte visite dans l'app de la télécommande et du menu (Réglages › Guide).
 - **Favoris** : lance un favori ou une playlist Sonos dans les pièces qui jouent déjà, sans toucher au volume, aux pièces ni au fond d'écran.
-- **Jeux avec la télé comme maître du jeu** : blind test (avec un podium clignotant), chaises musicales, finis les paroles, quiz avec catégories à cocher (culture générale, France, Québec, geek, pop ; en français, anglais et espagnol), devine le mot, dessine-et-devine, et **The Infiltrators**, un jeu à rôles cachés avec des thèmes (voir plus bas). Les téléphones se joignent par QR code, sur le même Wi-Fi.
+- **Party games** avec la télé comme maître du jeu : jeux musicaux, quiz, Devine-moi, Dessine-moi et **The Infiltrators**, un jeu à rôles cachés (voir plus bas).
 - **Tes propres fonds d'écran** : envoie jusqu'à trois vidéos (MP4/MOV ou MKV, H.264 ou HEVC, 720p à 4K) depuis ton téléphone et donne-leur un nom.
 - **Signaler un bogue** : Réglages › Avancé › « Journal et signaler un bogue… » affiche un QR code. Sur ton téléphone, tu obtiens un rapport avec les dernières lignes du journal (les identifiants de ta maison, comme les adresses IP et les identifiants Sonos, sont masqués), avec un bouton Copier et un bouton « Envoyer par courriel » vers pochette.support@gmail.com. Rien n'est envoyé si tu ne l'envoies pas toi-même.
 - **Fonctionne sans UPnP** : si l'UPnP est désactivé dans l'appli Sonos, Pochette trouve les enceintes par mDNS et passe par l'API websocket locale (pochette, commandes, favoris, ambiances, pièces, jeux). Seul le menu « Ce qui joue en ce moment » demande l'UPnP.
@@ -27,29 +27,17 @@ Testée sur un Chromecast Google TV ; interface en français, anglais et espagno
 - **Historique** : la page d'infos (onglets Musique, Artiste(s), Historique) liste les titres des dernières sessions ; avec Spotify, OK met un titre à suivre, sinon un QR code le retrouve sur Spotify.
 - **Réorganiser les favoris** : Favoris › Réorganiser, OK pour saisir, les flèches pour déplacer.
 - **Assombrir l'écran** : Affichage › un curseur pour baisser l'image le soir.
-- **File d'attente partagée** (facultative, demande Spotify) : les invités ajoutent une chanson depuis leur téléphone.
 - **À suivre**, choix des pièces, mode économiseur d'écran, horloge quand rien ne joue, et un menu dessiné par l'app (elle te prévient si les sons système de la télé sont actifs, et comment les couper).
 
-## The Infiltrators (jeu à rôles cachés)
-Un jeu de déduction de 5 à 10 joueurs, dans l'esprit de Secret Hitler et des Loups-garous. La télé est le plateau et le maître du jeu ; chaque joueur utilise son téléphone (QR code, même Wi-Fi) pour voir son rôle secret et voter.
+## Party games
+La télé est le maître du jeu ; les joueurs rejoignent la partie en scannant un QR code avec leur téléphone (même Wi-Fi), sans appli à installer.
+- **Jeux musicaux** : blind test (avec un podium clignotant), chaises musicales, n'oubliez pas les paroles.
+- **Quiz** avec catégories à cocher (culture générale, France, Québec, geek, pop), en français, anglais et espagnol.
+- **Devine-moi** et **Dessine-moi**.
+- **File d'attente partagée** (avec Spotify) : les invités ajoutent des chansons depuis leur téléphone.
+- **The Infiltrators** : un jeu à rôles cachés de 5 à 10 joueurs. Les rôles sont distribués en secret sur les téléphones, la table débat et vote, et les traîtres essaient de faire passer leurs cartes sans se faire démasquer. Deux thèmes sont fournis (*Les Consiglieri*, mafia des années 50 ; *Lutins & Leprechauns*, famille et Noël), et tu peux créer les tiens depuis un téléphone ou un ordinateur, à la main ou avec l'aide d'une IA.
 
-**Les camps.** La plupart des joueurs sont loyaux. Les traîtres, moins nombreux, se connaissent et cachent un chef. Les rôles sont distribués en secret sur les téléphones, puis un rituel yeux fermés permet aux traîtres de se reconnaître (à 7 joueurs ou plus, le chef des traîtres garde les yeux fermés).
-
-**Un tour.**
-1. Le meneur du tour propose un second.
-2. La table discute, puis chacun vote Oui ou Non sur son téléphone. Les votes s'affichent ensemble à la télé.
-3. Si le vote échoue, la main passe. Après 3 refus d'affilée, la première carte de la pioche est posée.
-4. S'il passe, le meneur pioche 3 cartes, en écarte une en secret et passe les deux autres au second, qui en pose une. Personne ne montre ses cartes : on peut dire la vérité… ou mentir.
-
-**Les pouvoirs.** Certaines cases du plateau des traîtres donnent un pouvoir au meneur : voir le camp d'un joueur, voir les 3 prochaines cartes, choisir le prochain meneur, ou éliminer un joueur. Dès 5 cartes traîtresses posées, le duo peut s'entendre sur un refus commun (veto) qui détruit les deux cartes.
-
-**Pour gagner.**
-- Les loyaux gagnent avec 5 cartes loyales posées, ou en éliminant le chef des traîtres.
-- Les traîtres gagnent avec 6 cartes traîtresses posées, ou si leur chef est élu second une fois 3 cartes traîtresses posées.
-
-**Les thèmes.** Deux thèmes sont fournis : *Les Consiglieri* (mafia des années 50) et *Lutins & Leprechauns* (famille, Noël). Un thème change les noms, les textes, les couleurs, les polices et les images, jamais les règles. Jeux › The Infiltrators › Thèmes affiche un QR code : depuis un téléphone ou un ordinateur, on importe ou exporte des fichiers `.infiltrators`, et on crée son propre thème à la main ou avec l'aide d'une IA (ChatGPT, Claude, Gemini) qui écrit les textes et les prompts des images. Les thèmes restent sur la télé.
-
-The Infiltrators reprend la mécanique de [Secret Hitler](https://www.secrethitler.com), de Mike Boxleiter, Tommy Maranges, Max Temkin et Mac Schubert (Goat, Wolf & Cabbage), partagé par ses auteurs sous licence CC BY-NC-SA 4.0. Les règles ont été réécrites, et les thèmes, textes et images sont originaux. Ni affilié ni approuvé par les auteurs de Secret Hitler.
+The Infiltrators reprend la mécanique de [Secret Hitler](https://www.secrethitler.com), de Mike Boxleiter, Tommy Maranges, Max Temkin et Mac Schubert (Goat, Wolf & Cabbage), partagé sous licence CC BY-NC-SA 4.0. Les règles ont été réécrites, et les thèmes, textes et images sont originaux. Ni affilié ni approuvé par les auteurs de Secret Hitler.
 
 ## Installation
 Télécharge `Pochette.apk` depuis la page Releases et installe-le sur la télé.
