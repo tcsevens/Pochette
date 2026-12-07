@@ -348,12 +348,8 @@ public final class ConsiglieriView extends View {
         invalidate();
     }
 
-    /** True when the view was just closed after a game (not after the preview of the endings). */
-    public boolean closedGame;
-
     /** Leaves the game; the saved file stays unless the game is over. */
     public void close() {
-        closedGame = true;
         if (room != null) {
             if (room.stage() == Room.Stage.PLAY && room.game().phase() == Game.Phase.OVER) dropSave(getContext());
             else saveNow();
@@ -387,14 +383,6 @@ public final class ConsiglieriView extends View {
     // ------------------------------------------------------------------ keys
 
     public void handleKey(int code) {
-        if (preview >= 0) {
-            if (code == KeyEvent.KEYCODE_BACK) previewStop();
-            else if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER) {
-                if (++preview >= PREVIEW_THEME.length) previewStop(); else previewStart();
-            }
-            invalidate();
-            return;
-        }
         if (room == null) return;
         boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
         boolean back = code == KeyEvent.KEYCODE_BACK;
@@ -600,59 +588,7 @@ public final class ConsiglieriView extends View {
 
     // ------------------------------------------------------------------ frame
 
-    // ---- preview of the four endings (Settings › Advanced, when bot players are on): no game needed
-
-    private static final String[] PREVIEW_THEME = {"mafia", "mafia", "lutins", "lutins"};
-    private int preview = -1;
-    private long previewAt;
-
-    /** Shows the four endings one after the other (Mafia: family, informants; Lutins: elves, leprechauns). */
-    public void previewEnds() {
-        if (room != null) return;
-        preview = 0;
-        previewStart();
-        setKeepScreenOn(true);
-        setVisibility(VISIBLE);
-        requestFocus();
-        invalidate();
-    }
-
-    private void previewStart() {
-        setTheme(PREVIEW_THEME[preview]);
-        previewAt = SystemClock.uptimeMillis();
-        endSounds = 0; endLogged = false; sparks.clear();
-    }
-
-    private void previewStop() {
-        preview = -1;
-        closedGame = false;
-        setKeepScreenOn(false);
-        setVisibility(GONE);
-        if (host != null) host.consiglieriClosed();
-    }
-
-    private void drawPreview() {
-        boolean fell = preview % 2 == 1;
-        table();
-        long te = SystemClock.uptimeMillis() - previewAt, anim = animatedEnd(fell);
-        if (anim > 0 && te < anim) { drawAnimatedEnd(fell, te); return; }
-        Bitmap b = anim > 0 ? animatedBackdrop(fell) : img(fell ? "end_bad" : "end_good");
-        if (b != null) picture(b, 0, 0, W, H);
-        dim(0.35f);
-        String who = (preview < 2 ? "Mafia" : "Lutins & Leprechauns") + "  ·  " + (fell ? P("end.informant") : P("end.family"));
-        fit(who, 960, 470, 56, 1700, CREAM, serif, Paint.Align.CENTER);
-        fit(anim > 0 ? T.t("Animation jouée") : T.t("Pas d'animation pour cette fin"), 960, 560, 40, 1500, anim > 0 ? GOLD : 0xFFFF7A5C, sansMedium, Paint.Align.CENTER);
-        fit(T.t("OK : fin suivante  ·  RETOUR : quitter"), 960, 1000, 28, 1500, MUTED, sans, Paint.Align.CENTER);
-    }
-
     @Override protected void onDraw(Canvas canvas) {
-        if (preview >= 0) {
-            c = canvas;
-            W = getWidth(); H = getHeight(); s = Math.min(H / 1080f, W / 1920f);
-            try { drawPreview(); } catch (RuntimeException e) { app.pochette.tv.core.Journal.e("Rôles", "aperçu des fins", e); }
-            postInvalidateDelayed(33);
-            return;
-        }
         if (room == null) return;
         c = canvas;
         W = getWidth(); H = getHeight(); s = Math.min(H / 1080f, W / 1920f);

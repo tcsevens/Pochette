@@ -130,10 +130,6 @@ public final class T {
         add("À table", "At the table", "En la mesa");
         add("OK : retirer", "OK: remove", "OK: quitar");
         add("fictif", "bot", "ficticio");
-        add("Voir les fins de The Infiltrators (test)", "See The Infiltrators endings (test)", "Ver los finales de The Infiltrators (prueba)");
-        add("Animation jouée", "Animation played", "Animación reproducida");
-        add("Pas d'animation pour cette fin", "No animation for this ending", "Sin animación para este final");
-        add("OK : fin suivante  ·  RETOUR : quitter", "OK: next ending  ·  BACK: quit", "OK: siguiente final  ·  ATRÁS: salir");
         add("Tes thèmes The Infiltrators ne sont pas inclus :", "Your The Infiltrators themes are not included:", "Tus temas de The Infiltrators no están incluidos:");
         add("exporte-les depuis The Infiltrators › Créer un thème.", "export them from The Infiltrators › Create a theme.", "expórtalos desde The Infiltrators › Crear un tema.");
         add("▼ ◀ ▶ choisir un joueur, OK pour le retirer · RETOUR quitter", "▼ ◀ ▶ choose a player, OK to remove · BACK quit", "▼ ◀ ▶ elegir un jugador, OK para quitarlo · ATRÁS salir");
