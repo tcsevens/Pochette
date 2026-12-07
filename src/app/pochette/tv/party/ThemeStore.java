@@ -33,6 +33,13 @@ public final class ThemeStore {
         dir.mkdirs();
     }
 
+    /** True when the owner has themes of their own on this TV (they are not in the settings backup). */
+    public static boolean hasOwn() {
+        String[] f = dir == null ? null : dir.list();
+        if (f != null) for (String n : f) if (n.endsWith(".infiltrators")) return true;
+        return false;
+    }
+
     public static boolean builtIn(String id) { for (String b : BUILT_IN) if (b.equals(id)) return true; return false; }
 
     /** The file of a theme (built-in or the owner's), or null when it does not exist. */

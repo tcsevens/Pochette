@@ -111,7 +111,10 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         root.addView(partyView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         consiglieriView = new app.pochette.tv.party.ConsiglieriView(this);
         consiglieriView.setHost(new app.pochette.tv.party.ConsiglieriView.Host() {
-            @Override public void consiglieriClosed() { backEaten = true; }
+            @Override public void consiglieriClosed() {
+                backEaten = true;
+                if (consiglieriView.closedGame) games.reopenInfiltrators(consiglieriView.themeId());   // back on the folder, not the wallpaper
+            }
             @Override public void consiglieriDealt() { games.consiglieriMusic(); }
             @Override public void consiglieriSound(String url, Runnable fallback) {
                 final Runnable onTv = fallback;
@@ -158,6 +161,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         games.setGuide(guideView);
         roomsMenu = new RoomsMenu(this);
         settings = new SettingsMenu(this, spotifyView, shareView, guideView);
+        settings.setEndPreview(new Runnable() { @Override public void run() { consiglieriView.previewEnds(); } });
         view.setShortcuts(amb.list());
         setContentView(root);
         hideSystemUi();

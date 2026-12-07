@@ -161,7 +161,11 @@ public final class ShareView extends View {
                 txt(c, T.t("Scanne ce QR code avec ton téléphone ou ton ordinateur"), 90 * s, 240 * s, 36, 0xFFF2C66B, regular, Paint.Align.LEFT, s);
                 txt(c, T.t("Télécharge tes ambiances et réglages, ou restaure un fichier."), 90 * s, 292 * s, 28, 0xB0FFFFFF, regular, Paint.Align.LEFT, s);
                 txt(c, T.t("Ni mots de passe, ni Spotify, ni tes vidéos."), 90 * s, 336 * s, 28, 0xB0FFFFFF, regular, Paint.Align.LEFT, s);
-                if (bgSrv.restored() > 0) txt(c, T.t("Restauré : appuie sur OK pour recharger l'écran."), 90 * s, 440 * s, 34, 0xFF34D27B, bold, Paint.Align.LEFT, s);
+                if (app.pochette.tv.party.ThemeStore.hasOwn()) {              // own Infiltrators themes are files of their own
+                    txt(c, T.t("Tes thèmes The Infiltrators ne sont pas inclus :"), 90 * s, 380 * s, 28, 0xFFF2C66B, regular, Paint.Align.LEFT, s);
+                    txt(c, T.t("exporte-les depuis The Infiltrators › Créer un thème."), 90 * s, 416 * s, 28, 0xFFF2C66B, regular, Paint.Align.LEFT, s);
+                }
+                if (bgSrv.restored() > 0) txt(c, T.t("Restauré : appuie sur OK pour recharger l'écran."), 90 * s, 490 * s, 34, 0xFF34D27B, bold, Paint.Align.LEFT, s);
                 String u = bgSrv.url() + "/backup";
                 qr(c, u, x0, y0, size);
                 txt(c, u.replace("http://", ""), x0 + size / 2f, y0 + size + 50 * s, 24, 0x90FFFFFF, regular, Paint.Align.CENTER, s);

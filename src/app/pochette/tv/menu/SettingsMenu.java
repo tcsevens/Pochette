@@ -46,6 +46,10 @@ public final class SettingsMenu {
     private WifiSetupServer wifiServer;
     private BgSetupServer bgServer;
 
+    private Runnable endPreview;
+    /** Opens the preview of The Infiltrators endings (only offered when bot players are on). */
+    public void setEndPreview(Runnable r) { endPreview = r; }
+
     public SettingsMenu(MenuEnv env, SpotifySetupView spotifyView, ShareView shareView, GuideView guideView) {
         this.guideView = guideView;
         this.shareView = shareView;
@@ -126,6 +130,8 @@ public final class SettingsMenu {
                     for (int i = 0; i < CustomBg.SLOTS; i++)
                         if (CustomBg.has(i)) out.add(MenuOverlay.Row.action("bgdel:" + i, T.t("Supprimer") + " « " + T.t(Ambiance.name(CustomBg.themeOf(i))) + " »"));
                     out.add(MenuOverlay.Row.head(T.t("Dépannage")));
+                    out.add(MenuOverlay.Row.toggle("bots", T.t("Joueurs fictifs dans The Infiltrators (pour tester)"), prefs.bots()));
+                    if (prefs.bots() && endPreview != null) out.add(MenuOverlay.Row.action("endprev", T.t("Voir les fins de The Infiltrators (test)")));
                     out.add(MenuOverlay.Row.action("logview", T.t("Journal et signaler un bug…")));
                     out.add(MenuOverlay.Row.action("logclear", T.t("Effacer le journal")));
                     break;
@@ -241,6 +247,12 @@ public final class SettingsMenu {
         } else if ("histclear".equals(id)) {
             app.pochette.tv.core.History.clear();
             menu.say("", T.t("Historique effacé"), 2500);
+        } else if ("endprev".equals(id) && endPreview != null) {
+            menu.hide();
+            endPreview.run();
+        } else if ("bots".equals(id)) {
+            prefs.bots(!prefs.bots());
+            menu.refresh();
         } else if ("newyear".equals(id)) {
             prefs.newYear(!prefs.newYear());
             menu.refresh();

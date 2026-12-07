@@ -336,6 +336,18 @@ public class MenuOverlay extends View {
         bump();
     }
 
+    /** Opens the menu on the games section, on the card at that grid position (after a game of The Infiltrators). */
+    public void showGames(int card) {
+        railIdx = SEC_GAMES;
+        visible = true;
+        previewSection = -1;
+        enterRailItem();
+        zone = host.gameGrid() ? Z_GRID : Z_PANEL;
+        if (zone == Z_PANEL) rowIdx = Math.max(0, firstFocusable());
+        gridTo(card);
+        bump();
+    }
+
     /** Shortcut from the main screen: open the left menu on its first section (Lecture). */
     public void showRail() { railIdx = SEC_PLAY; show(true); }
 

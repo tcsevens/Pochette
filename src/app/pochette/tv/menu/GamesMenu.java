@@ -122,6 +122,24 @@ public final class GamesMenu {
         if (index < 4 || index == CONSIGLIERI || index == LUTINS || index >= USER_THEME) favorites.load();   // to check that its playlist still exists
         menu.ambChanged();
     }
+    /** After a game of The Infiltrators: the menu opens again on its folder, on the theme just played. */
+    public void reopenInfiltrators(String themeId) {
+        infiltrators = true;
+        gameSel = -1;
+        int at = 0;
+        List<MenuOverlay.Card> cs = cards();
+        for (int i = 0; i < cs.size(); i++) {
+            int ic = cs.get(i).icon;
+            if ((ic == CONSIGLIERI && "mafia".equals(themeId)) || (ic == LUTINS && "lutins".equals(themeId))) { at = i; break; }
+            if (ic >= USER_THEME) {
+                List<String[]> mine = app.pochette.tv.party.ThemeStore.mine();
+                int k = ic - USER_THEME;
+                if (k < mine.size() && mine.get(k)[0].equals(themeId)) { at = i; break; }
+            }
+        }
+        menu.showGames(at);
+    }
+
     public List<MenuOverlay.Card> cards() {
         List<MenuOverlay.Card> out = new ArrayList<MenuOverlay.Card>();
         if (infiltrators) {                                   // the folder: its themes, then the credits

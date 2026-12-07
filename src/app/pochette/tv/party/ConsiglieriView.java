@@ -37,6 +37,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -322,6 +323,8 @@ public final class ConsiglieriView extends View {
         }
         server.addFile("bip-long.wav", "audio/wav", wav(tone(1200, 660, 0)));
         server.addFile("bip-3.wav", "audio/wav", wav(threeBeeps()));
+        server.addFile("shutter.wav", "audio/wav", wav(shutter()));      // animated endings
+        server.addFile("bells.wav", "audio/wav", wav(sleighBells()));
         serverOk = server.start(preferredPort > 0 ? preferredPort : RoomServer.FIRST_PORT);
         port = serverOk ? server.port() : 0;
         url = serverOk ? server.url(LocalNet.ip()) : "";
@@ -345,8 +348,12 @@ public final class ConsiglieriView extends View {
         invalidate();
     }
 
+    /** True when the view was just closed after a game (not after the preview of the endings). */
+    public boolean closedGame;
+
     /** Leaves the game; the saved file stays unless the game is over. */
     public void close() {
+        closedGame = true;
         if (room != null) {
             if (room.stage() == Room.Stage.PLAY && room.game().phase() == Game.Phase.OVER) dropSave(getContext());
             else saveNow();
@@ -380,6 +387,14 @@ public final class ConsiglieriView extends View {
     // ------------------------------------------------------------------ keys
 
     public void handleKey(int code) {
+        if (preview >= 0) {
+            if (code == KeyEvent.KEYCODE_BACK) previewStop();
+            else if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER) {
+                if (++preview >= PREVIEW_THEME.length) previewStop(); else previewStart();
+            }
+            invalidate();
+            return;
+        }
         if (room == null) return;
         boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
         boolean back = code == KeyEvent.KEYCODE_BACK;
@@ -406,7 +421,7 @@ public final class ConsiglieriView extends View {
         if (st == Room.Stage.LOBBY) {
             int n = room.seats();
             if (down && n > 0 && lobbySel < 0) lobbySel = 0;
-            else if (up && lobbySel < 0) room.addBot();             // fictitious player, to test with few phones
+            else if (up && lobbySel < 0) { if (bots()) room.addBot(); }   // fictitious player, only when turned on (testing)
             else if (up) lobbySel = -1;
             else if (left && lobbySel > 0) lobbySel--;
             else if (right && lobbySel >= 0 && lobbySel < n - 1) lobbySel++;
@@ -585,7 +600,59 @@ public final class ConsiglieriView extends View {
 
     // ------------------------------------------------------------------ frame
 
+    // ---- preview of the four endings (Settings › Advanced, when bot players are on): no game needed
+
+    private static final String[] PREVIEW_THEME = {"mafia", "mafia", "lutins", "lutins"};
+    private int preview = -1;
+    private long previewAt;
+
+    /** Shows the four endings one after the other (Mafia: family, informants; Lutins: elves, leprechauns). */
+    public void previewEnds() {
+        if (room != null) return;
+        preview = 0;
+        previewStart();
+        setKeepScreenOn(true);
+        setVisibility(VISIBLE);
+        requestFocus();
+        invalidate();
+    }
+
+    private void previewStart() {
+        setTheme(PREVIEW_THEME[preview]);
+        previewAt = SystemClock.uptimeMillis();
+        endSounds = 0; endLogged = false; sparks.clear();
+    }
+
+    private void previewStop() {
+        preview = -1;
+        closedGame = false;
+        setKeepScreenOn(false);
+        setVisibility(GONE);
+        if (host != null) host.consiglieriClosed();
+    }
+
+    private void drawPreview() {
+        boolean fell = preview % 2 == 1;
+        table();
+        long te = SystemClock.uptimeMillis() - previewAt, anim = animatedEnd(fell);
+        if (anim > 0 && te < anim) { drawAnimatedEnd(fell, te); return; }
+        Bitmap b = anim > 0 ? animatedBackdrop(fell) : img(fell ? "end_bad" : "end_good");
+        if (b != null) picture(b, 0, 0, W, H);
+        dim(0.35f);
+        String who = (preview < 2 ? "Mafia" : "Lutins & Leprechauns") + "  ·  " + (fell ? P("end.informant") : P("end.family"));
+        fit(who, 960, 470, 56, 1700, CREAM, serif, Paint.Align.CENTER);
+        fit(anim > 0 ? T.t("Animation jouée") : T.t("Pas d'animation pour cette fin"), 960, 560, 40, 1500, anim > 0 ? GOLD : 0xFFFF7A5C, sansMedium, Paint.Align.CENTER);
+        fit(T.t("OK : fin suivante  ·  RETOUR : quitter"), 960, 1000, 28, 1500, MUTED, sans, Paint.Align.CENTER);
+    }
+
     @Override protected void onDraw(Canvas canvas) {
+        if (preview >= 0) {
+            c = canvas;
+            W = getWidth(); H = getHeight(); s = Math.min(H / 1080f, W / 1920f);
+            try { drawPreview(); } catch (RuntimeException e) { app.pochette.tv.core.Journal.e("Rôles", "aperçu des fins", e); }
+            postInvalidateDelayed(33);
+            return;
+        }
         if (room == null) return;
         c = canvas;
         W = getWidth(); H = getHeight(); s = Math.min(H / 1080f, W / 1920f);
@@ -619,7 +686,7 @@ public final class ConsiglieriView extends View {
         else if (st == Room.Stage.CARDS) drawCards();
         else if (st == Room.Stage.RITUAL) { tickRitual(); drawRitual(); }
         else if (room.game().phase() == Game.Phase.OVER) drawEnd();
-        else { endAt = 0; drawPlay(); }
+        else { endAt = 0; endSounds = 0; endLogged = false; sparks.clear(); drawPlay(); }
         if (qrOverlay) drawQrOverlay();
         if (room.pendingClaim() >= 0) drawClaim();
         if (quitAsk) drawQuit();
@@ -629,7 +696,8 @@ public final class ConsiglieriView extends View {
     private void table() {
         Bitmap bg = img("table");
         if (bg != null) { picture(bg, 0, 0, W, H); return; }
-        fill.setShader(new LinearGradient(0, 0, 0, H, WOOD2, WOOD, Shader.TileMode.CLAMP));
+        if (v4()) { picture(v4Table, X(0), Y(0), X(1920), Y(1080)); return; }      // Plateau v4: wood, lamp and props of the Mafia table
+        fill.setColor(0xFFFFFFFF); fill.setShader(new LinearGradient(0, 0, 0, H, WOOD2, WOOD, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, W, H, fill);
         fill.setShader(null);
         line.setStrokeWidth(2 * s);
@@ -638,7 +706,7 @@ public final class ConsiglieriView extends View {
             line.setColor(0x10000000 | (i % 3 == 0 ? 0x00140800 : 0x003A1E10));
             c.drawLine(0, y, W, y + ((i % 5) - 2) * 6 * s, line);
         }
-        fill.setShader(new RadialGradient(W / 2f, H * 0.42f, Math.max(W, H) * 0.62f, 0x26FFD8A0, 0x00000000, Shader.TileMode.CLAMP));
+        fill.setColor(0xFFFFFFFF); fill.setShader(new RadialGradient(W / 2f, H * 0.42f, Math.max(W, H) * 0.62f, 0x26FFD8A0, 0x00000000, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, W, H, fill);
         fill.setShader(null);
     }
@@ -696,8 +764,9 @@ public final class ConsiglieriView extends View {
         fit(startText, (bx0 + bx1) / 2, 843, 34, 800, can ? CREAM : MUTED, sansMedium, Paint.Align.CENTER);
         // Riservato card with the QR code
         riservato(1180, 150, 620, T.t("Scannez pour prendre place"));
-        hint(n > 0 ? T.t("▲ ajouter un joueur fictif (pour tester) · ▼ ◀ ▶ choisir un joueur, OK pour le retirer · RETOUR quitter")
+        if (bots()) hint(n > 0 ? T.t("▲ ajouter un joueur fictif (pour tester) · ▼ ◀ ▶ choisir un joueur, OK pour le retirer · RETOUR quitter")
                 : T.t("Même Wi-Fi que la télé · ▲ ajouter un joueur fictif (pour tester) · RETOUR quitter"));
+        else hint(n > 0 ? T.t("▼ ◀ ▶ choisir un joueur, OK pour le retirer · RETOUR quitter") : T.t("Même Wi-Fi que la télé · RETOUR quitter"));
     }
 
     private void riservato(float x, float y, float w, String caption) {
@@ -801,7 +870,7 @@ public final class ConsiglieriView extends View {
         if (ritual == R_CANDLE || ritual == R_SHUT) {
             float light = ritual == R_CANDLE ? Math.min(1f, t / 600f) : Math.max(0f, 1f - t / 1500f);
             dim(0.92f);
-            fill.setShader(new RadialGradient(X(960), Y(560), 520 * s, alpha(mafiaArt() ? 0x55FFB050 : (GOLD & 0x00FFFFFF) | 0x55000000, light), 0x00000000, Shader.TileMode.CLAMP));
+            fill.setColor(0xFFFFFFFF); fill.setShader(new RadialGradient(X(960), Y(560), 520 * s, alpha(mafiaArt() ? 0x55FFB050 : (GOLD & 0x00FFFFFF) | 0x55000000, light), 0x00000000, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, W, H, fill);
             fill.setShader(null);
             float wick = ritual == R_CANDLE ? 1f - t / (float) CANDLE_MS : 0f;
@@ -873,6 +942,9 @@ public final class ConsiglieriView extends View {
         }
     }
 
+    /** Fictitious players allowed (Settings › Advanced). */
+    private boolean bots() { return new app.pochette.tv.core.Prefs(getContext()).bots(); }
+
     // ------------------------------------------------------------------ board
 
     private void drawPlay() {
@@ -925,6 +997,7 @@ public final class ConsiglieriView extends View {
     private static final float FAM_Y0 = 104, FAM_Y1 = 430, IND_Y0 = 448, IND_Y1 = 798, BX0 = 120, BX1 = 1800;
 
     private void board(Game g) {
+        if (v4()) { boardV4(g); return; }
         // ---- La Famiglia
         rrect(BX0 + 8, FAM_Y0 + 10, BX1 + 8, FAM_Y1 + 10, 10, 0x66000000);
         rrect(BX0, FAM_Y0, BX1, FAM_Y1, 10, GREEN);
@@ -995,6 +1068,263 @@ public final class ConsiglieriView extends View {
             if (omerta) fit("+ " + P("power.veto"), cx, 758, 22, iw - 30, BORDEAUX, sansMedium, Paint.Align.CENTER);
         }
     }
+
+    // ================================================================== Plateau v4 (Mafia): mock-up « Plateau v4 »
+    // Shared with Pochette (same block in both apps). To port a change: copy everything between this line and
+    // « end of Plateau v4 », plus palmTomb()/frond()/bez(), handcuffs()/cuff() and res/raw/mafia_*.webp.
+    // The pictures are made by art/plateau/gen5.py in The Infiltrators repo (see art/plateau/README.md).
+    // Fixed layers are pictures (res/raw/mafia_*.webp, made from the mock-up); the cards, words, counters and the
+    // living props (cigars that burn down, smoke, whisky glass, watch) are drawn here, every frame.
+
+    private Bitmap v4Table, v4Family, v4File, v4Back, v4Puff;
+    private boolean v4Tried;
+    private int iconInk = 0xFF2A1A10;
+
+    /** True when the Mafia drawings are used and the v4 pictures are loaded. */
+    private boolean v4() {
+        if (!mafiaArt()) return false;
+        if (!v4Tried) {
+            v4Tried = true;
+            v4Table = rawBitmap(R.raw.mafia_table);
+            v4Family = rawBitmap(R.raw.mafia_family);
+            v4File = rawBitmap(R.raw.mafia_file);
+            v4Back = rawBitmap(R.raw.mafia_cardback);
+            v4Puff = rawBitmap(R.raw.mafia_puff);
+        }
+        return v4Table != null && v4Family != null && v4File != null && v4Back != null && v4Puff != null;
+    }
+
+    private Bitmap rawBitmap(int id) {
+        try { byte[] b = raw(id); return b == null ? null : BitmapFactory.decodeByteArray(b, 0, b.length); }
+        catch (Throwable e) { return null; }
+    }
+
+    /** A picture over a rectangle of the 1920×1080 layout, as is (no crop). */
+    private void layer(Bitmap b, float x0, float y0, float x1, float y1) {
+        rf.set(X(x0), Y(y0), X(x1), Y(y1));
+        fill.setShader(null); fill.setColor(0xFFFFFFFF); fill.setFilterBitmap(true);
+        c.drawBitmap(b, null, rf, fill);
+    }
+
+    private void layerRotated(Bitmap b, float x0, float y0, float w, float h, float deg) {
+        c.save();
+        c.rotate(deg, X(x0 + w / 2), Y(y0 + h / 2));
+        rrect(x0 + 4, y0 + 8, x0 + w + 4, y0 + h + 8, 8, 0x66000000);       // its shadow on the felt
+        layer(b, x0, y0, x0 + w, y0 + h);
+        c.restore();
+    }
+
+    private void spacedText(String t, float x, float y, float size, int color, Typeface tf, float gap, Paint.Align a) {
+        tp.setTypeface(tf); tp.setTextSize(size * s); tp.setTextAlign(Paint.Align.LEFT);
+        float w = 0;
+        for (int i = 0; i < t.length(); i++) w += tp.measureText(t, i, i + 1) + (i < t.length() - 1 ? gap * s : 0);
+        float xx = a == Paint.Align.CENTER ? X(x) - w / 2 : a == Paint.Align.RIGHT ? X(x) - w : X(x);
+        tp.setColor(color);
+        for (int i = 0; i < t.length(); i++) {
+            c.drawText(t, i, i + 1, xx, Y(y), tp);
+            xx += tp.measureText(t, i, i + 1) + gap * s;
+        }
+    }
+
+    /** Engraved words: a dark shadow, then the colour, one pixel up. */
+    private void engraved(String t, float x, float y, float size, int color, Typeface tf, float gap, Paint.Align a) {
+        spacedText(t, x + 1, y + 1, size, 0x8C000000, tf, gap, a);
+        spacedText(t, x, y, size, color, tf, gap, a);
+    }
+
+    private void boardV4(Game g) {
+        long now = SystemClock.uptimeMillis();
+        props(g, now);
+        layer(v4File, 100, 426, 1820, 820);
+        layer(v4Family, 100, 70, 1820, 460);
+        smoke(34, 290, 280, now, 0, 40);                                   // above the boards: nothing cuts the smoke
+        smoke(1806, 630, 320, now, 4500, -40);
+
+        // ---- La Famiglia: title on the brass plaque, deck, discard, cards, refusals
+        fit(P("board.family"), 960, 119, 34, 330, 0xFF3A220A, serif, Paint.Align.CENTER);
+        int deck = g.deckSize(), disc = g.discardSize();
+        for (int k = 0; k < Math.min(3, deck); k++) layerRotated(v4Back, 160 + k * 3, 154 - k * 3, 130, 186, -2 + k);
+        if (disc > 0) layerRotated(v4Back, 1633, 156, 124, 178, 4);
+        engraved(T.t("Pioche").toUpperCase(T.locale()) + " · " + deck, 225, 380, 19, CREAM, sansMedium, 3, Paint.Align.CENTER);
+        engraved(T.t("Défausse").toUpperCase(T.locale()) + " · " + disc, 1695, 380, 19, CREAM, sansMedium, 3, Paint.Align.CENTER);
+        float sx0 = BX0 + 210, sw = (BX1 - 210 - sx0) / 5;
+        float[] tilt = {-3, 2, -1.5f, 2.5f, -2};
+        for (int i = 0; i < Rules.FAMILY_TO_WIN; i++) {
+            float x = sx0 + i * sw + 10, x1 = x + sw - 20, cx = (x + x1) / 2;
+            if (i < g.familyCards()) {
+                c.save(); c.rotate(tilt[i], X(cx), Y(241));
+                familyCard(cx, 241, 196);
+                c.restore();
+            } else if (i == Rules.FAMILY_TO_WIN - 1)
+                fit(P("board.family.win"), cx, 318, 24, sw - 40, 0xFFE3C27A, serif, Paint.Align.CENTER);
+        }
+        float ry = 380;
+        engraved(T.t("Refus").toUpperCase(T.locale()), 680, ry + 7, 19, 0xD9E3C27A, sansMedium, 4, Paint.Align.LEFT);
+        for (int i = 0; i < Rules.MAX_REFUSALS; i++) {
+            if (i >= g.refusals()) continue;
+            float cx = 820 + i * 80;
+            float pulse = 0.55f + 0.2f * (float) Math.sin(now / 3000.0 * 2 * Math.PI + i);
+            fill.setColor(0xFFFFFFFF);
+            fill.setShader(new RadialGradient(X(cx), Y(ry), 26 * s, alpha(0xFFFF8A3A, pulse), 0x00FF8A3A, Shader.TileMode.CLAMP));
+            c.drawCircle(X(cx), Y(ry), 26 * s, fill);
+            fill.setShader(null);
+            circle(cx, ry + 1, 11, 0xFFE8742A);
+            circle(cx - 3, ry - 3, 4, 0xCCFFE0B0);
+        }
+        engraved(T.t("au 3e : la pioche décide"), 1240, ry + 7, 19, 0xFFCDB89A, sans, 0, Paint.Align.RIGHT);
+
+        // ---- Les indics: the case file
+        engraved(T.t("DOSSIER N° 31-B") + " · " + P("board.informant").toUpperCase(T.locale()), 182, 455, 17, 0xFF2A1A10, type, 1, Paint.Align.LEFT);
+        c.save();
+        c.rotate(-6, X(800), Y(497));
+        frame(655, 474, 945, 520, 4, 3.5f, 0xD99E2B25);
+        fit(T.t("CONFIDENTIEL"), 800, 509, 30, 270, 0xD99E2B25, type, Paint.Align.CENTER);
+        c.restore();
+        float ix0 = BX0 + 40, ix1 = BX1 - 40, iw = (ix1 - ix0) / 6;
+        float dx0 = ix0 + 3 * iw + 8, dx1 = ix1 - 8;
+        c.save();
+        c.rotate(-0.6f, X((dx0 + dx1) / 2), Y(499));
+        fit(P("board.danger"), (dx0 + dx1) / 2, 506, 21, dx1 - dx0 - 30, 0xFFF6E8D0, type, Paint.Align.CENTER);
+        c.restore();
+        int n = g.players();
+        float[] itilt = {2, -2.5f, 1.5f, -2, 2.5f, -1};
+        iconInk = 0xFF5A1A14;
+        for (int i = 0; i < Rules.INFORMANT_TO_WIN; i++) {
+            float x = ix0 + i * iw + 8, x1 = x + iw - 16, cx = (x + x1) / 2;
+            if (i < g.informantCards()) {
+                c.save(); c.rotate(itilt[i], X(cx), Y(654));
+                informantCard(cx, 654, 230);
+                c.restore();
+                continue;
+            }
+            if (i == Rules.INFORMANT_TO_WIN - 1) {                 // the handcuffs are in the picture
+                String win = P("board.informant.win");
+                int cut = win.indexOf(", ");
+                if (cut > 0) {
+                    fit(win.substring(0, cut + 1), cx, 712, 22, iw - 30, 0xFF2A1A10, type, Paint.Align.CENTER);
+                    fit(win.substring(cut + 2), cx, 740, 22, iw - 30, 0xFF2A1A10, type, Paint.Align.CENTER);
+                } else fit(win, cx, 726, 22, iw - 30, 0xFF2A1A10, type, Paint.Align.CENTER);
+                continue;
+            }
+            Rules.Power p = Rules.power(n, i + 1);
+            if (p == Rules.Power.NONE) continue;
+            if (!icon(p == Rules.Power.FILATURE ? "power_peek" : p == Rules.Power.RENSEIGNEMENT ? "power_three" : p == Rules.Power.SUCCESSION ? "power_pick" : "power_exile", cx, 610, 120, 1f))
+                powerIcon(cx, 610, p);
+            fit(powerName(p), cx, 690, 28, iw - 30, 0xFF2A1A10, serif, Paint.Align.CENTER);
+            fit(powerSub(p), cx, 722, 20, iw - 30, 0xFF4A2E14, sans, Paint.Align.CENTER);
+            if (i + 1 >= Rules.OMERTA_FROM) fit("+ " + P("power.veto"), cx, 756, 22, iw - 30, BORDEAUX, sansMedium, Paint.Align.CENTER);
+        }
+        iconInk = 0xFF2A1A10;
+    }
+
+    /** The living props: two cigars burning down with the game, their smoke, the whisky glass, the watch. */
+    private void props(Game g, long now) {
+        float done = Math.min(1f, (g.familyCards() + g.informantCards()) / 10f);   // cards on the boards
+        float left = 1f - 0.65f * done;
+        whisky(60, 590, Math.max(0.12f, 1f - (g.round() - 1) / 12f * 0.85f), now);
+        cigar(36, 297, 84 * left, -24, now, 0);
+        cigar(1808, 638, 92 * left, -18, now, 1.3f);
+        watchHands(1860, 290);
+    }
+
+    /** A cigar resting with its lit end at (x, y), {@code len} long, rotated by {@code deg}. */
+    private void cigar(float x, float y, float len, float deg, long now, float phase) {
+        c.save();
+        c.translate(X(x), Y(y));
+        c.rotate(deg);
+        c.scale(s, s);
+        rf.set(0, -7, len, 7);
+        fill.setShader(null); fill.setColor(0xFF6A4128); c.drawRoundRect(rf, 7, 7, fill);
+        if (len > 40) {
+            fill.setColor(0xFFB8924A); c.drawRect(len - 30, -7, len - 18, 7, fill);
+            fill.setColor(0xFF7A1C22); c.drawRect(len - 26, -7, len - 22, 7, fill);
+        }
+        line.setColor(0x998A5A38); line.setStrokeWidth(1.5f);
+        c.drawLine(8, -5, Math.max(8, len - 34), -5, line);
+        rf.set(-6, -7, 6, 7);
+        fill.setColor(0xFF8A8A8A); c.drawRoundRect(rf, 6, 6, fill);
+        float glow = 0.55f + 0.45f * (0.5f + 0.5f * (float) Math.sin(now / 3000.0 * 2 * Math.PI + phase));
+        fill.setColor(0xFFFFFFFF);
+        fill.setShader(new RadialGradient(-4, 0, 12, alpha(0xFFFF7A2A, glow), 0x00FF7A2A, Shader.TileMode.CLAMP));
+        c.drawCircle(-4, 0, 12, fill);
+        fill.setShader(null);
+        fill.setColor(alpha(0xFFFF9A4A, glow)); c.drawCircle(-4, 0, 4, fill);
+        c.restore();
+    }
+
+    /** One plume of smoke: puffs that rise, widen, drift away from the screen edge and fade out little by little. */
+    private void smoke(float x, float y, float height, long now, long offset, float drift) {
+        int puffs = 16;
+        for (int k = 0; k < 3; k++) {
+            float t = (((now + offset) / 9000f) + k / 3f) % 1f;
+            for (int j = 0; j < puffs; j++) {
+                float u = ((j / (float) puffs) + t) % 1f;                  // 0 at the cigar, 1 at the top
+                float h = u * height;
+                float sway = (float) Math.sin(u * 3.4 + (now + offset) / 2300.0 + k * 0.9) * (6 + 20 * u) + drift * u * u;
+                float r = 6 + 44 * u + 2 * k;
+                float a = 0.40f * Math.min(1f, u / 0.12f) * (float) Math.pow(1 - u, 1.7);
+                rf.set(X(x + sway - r), Y(y - h - r), X(x + sway + r), Y(y - h + r));
+                fill.setShader(null); fill.setColor(0xFFFFFFFF); fill.setAlpha((int) (255 * Math.max(0, a))); fill.setFilterBitmap(true);
+                c.drawBitmap(v4Puff, null, rf, fill);
+            }
+        }
+        fill.setAlpha(255);
+    }
+
+    /** The whisky glass: the level goes down a little every round, the ice moves gently. */
+    private void whisky(float gx, float gy, float level, long now) {
+        c.save();
+        c.translate(X(gx), Y(gy));
+        c.scale(s * 0.72f, s * 0.72f);
+        fill.setShader(null); fill.setColor(0x73000000);
+        rf.set(-54, 64, 54, 92); c.drawOval(rf, fill);
+        float top = 64 - 66 * level, lt = -46 + (top + 40) / 110f * 6;
+        path.reset();
+        path.moveTo(lt, top); path.lineTo(-40, 70); path.quadTo(0, 84, 40, 70); path.lineTo(-lt, top); path.quadTo(0, top + 10, lt, top); path.close();
+        fill.setColor(0xFFFFFFFF);
+        fill.setShader(new LinearGradient(0, top, 0, 80, 0xD9D98A2A, 0xF27A3A0A, Shader.TileMode.CLAMP));
+        c.drawPath(path, fill);
+        fill.setShader(null);
+        double tt = now / 1000.0;
+        float b1x = (float) Math.sin(tt * 2 * Math.PI / 6) * 1.5f, b1y = (float) -Math.abs(Math.sin(tt * 2 * Math.PI / 6)) * 2.5f;
+        float b2x = (float) -Math.sin(tt * 2 * Math.PI / 7.5) * 1.5f, b2y = (float) -Math.abs(Math.sin(tt * 2 * Math.PI / 7.5 + 1)) * 2f;
+        cube(-20 + b1x, Math.max(top - 6, -30) + b1y, 30, -12);
+        cube(4 + b2x, Math.max(top + 6, -18) + b2y, 24, 18);
+        path.reset();
+        path.moveTo(-46, -40); path.lineTo(-40, 70); path.quadTo(0, 84, 40, 70); path.lineTo(46, -40); path.close();
+        fill.setColor(0xFFFFFFFF);
+        fill.setShader(new LinearGradient(-46, 0, 46, 0, new int[]{0x40FFFFFF, 0x0DFFFFFF, 0x1FFFFFFF, 0x4DFFFFFF}, new float[]{0, 0.3f, 0.8f, 1}, Shader.TileMode.CLAMP));
+        c.drawPath(path, fill);
+        fill.setShader(null);
+        line.setColor(0x59FFFFFF); line.setStrokeWidth(2); c.drawPath(path, line);
+        line.setColor(0x73FFFFFF); rf.set(-46, -50, 46, -30); c.drawOval(rf, line);
+        c.restore();
+    }
+
+    private void cube(float x, float y, float size, float deg) {
+        c.save();
+        c.rotate(deg, x + size / 2, y + size / 2);
+        rf.set(x, y, x + size, y + size);
+        fill.setShader(null); fill.setColor(0x59FFFFFF); c.drawRoundRect(rf, 5, 5, fill);
+        line.setColor(0x99FFFFFF); line.setStrokeWidth(1.5f); c.drawRoundRect(rf, 5, 5, line);
+        c.restore();
+    }
+
+    /** The pocket watch shows the real time. */
+    private void watchHands(float cx, float cy) {
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        double m = now.get(java.util.Calendar.MINUTE) + now.get(java.util.Calendar.SECOND) / 60.0;
+        double h = now.get(java.util.Calendar.HOUR) + m / 60.0;
+        line.setStrokeCap(Paint.Cap.ROUND);
+        line.setColor(0xFF2A1A10);
+        line.setStrokeWidth(3 * s);
+        c.drawLine(X(cx), Y(cy), X(cx + 17 * (float) Math.sin(h / 12 * 2 * Math.PI)), Y(cy - 17 * (float) Math.cos(h / 12 * 2 * Math.PI)), line);
+        line.setStrokeWidth(2 * s);
+        c.drawLine(X(cx), Y(cy), X(cx + 26 * (float) Math.sin(m / 60 * 2 * Math.PI)), Y(cy - 26 * (float) Math.cos(m / 60 * 2 * Math.PI)), line);
+        circle(cx, cy, 3, 0xFF2A1A10);
+        line.setStrokeCap(Paint.Cap.BUTT);
+    }
+    // ================================================================== end of Plateau v4
 
     private String powerName(Rules.Power p) {
         switch (p) {
@@ -1166,25 +1496,51 @@ public final class ConsiglieriView extends View {
         handcuffs(cx, cy, 118, 0xFF2A1A10);
     }
 
+    /** Handcuffs (mock-up « Plateau v4 »): two thick cuffs with lock boxes, a hanging chain; {@code size} wide. */
     private void handcuffs(float cx, float cy, float size, int col) {
-        beginIcon(cx, cy, size, 100);
-        iconFill(col);
-        iconStroke(col, 8);
-        line.setStrokeCap(Paint.Cap.BUTT);
-        c.drawRect(22, 47, 38, 60, fill);
-        c.drawCircle(30, 74, 15.5f, line);
+        float k = size / 130f;
         c.save();
-        c.rotate(-22, 72, 62);
-        c.drawRect(64, 35, 80, 48, fill);
-        c.drawCircle(72, 62, 15.5f, line);
-        c.restore();
-        iconStroke(col, 4);
-        link(26, 30, 8, 18, 0, 0, 0);
-        link(29, 15, 18, 8, -35, 38, 19);
-        link(44, 10, 18, 8, 8, 53, 14);
-        link(59, 16, 8, 18, -40, 63, 25);
+        c.translate(X(cx), Y(cy + 8 * k));
+        c.scale(s * k, s * k);
+        cuff(-36, 10, -14, col);
+        cuff(36, 10, 14, col);
+        for (int i = 0; i < 6; i++) {                                     // the chain, sagging between the swivels
+            float t = (i + 0.5f) / 6f, x = -43 + 86 * t, y = -35 + 9 * (float) Math.sin(Math.PI * t);
+            if (i % 2 == 0) { line.setColor(col); line.setStrokeWidth(3); rf.set(x - 8, y - 4.6f, x + 8, y + 4.6f); c.drawOval(rf, line); }
+            else { fill.setShader(null); fill.setColor(col); rf.set(x - 7, y - 2.2f, x + 7, y + 2.2f); c.drawOval(rf, fill); }
+        }
         c.restore();
         line.setStrokeCap(Paint.Cap.BUTT);
+    }
+
+    private void cuff(float x, float y, float deg, int col) {
+        int hl = 0x8CE7CD98;
+        c.save();
+        c.rotate(deg, x, y);
+        path.reset();
+        path.setFillType(Path.FillType.EVEN_ODD);
+        path.addCircle(x, y, 27, Path.Direction.CW);
+        path.addCircle(x, y, 18, Path.Direction.CW);
+        fill.setShader(null); fill.setColor(col);
+        c.drawPath(path, fill);
+        path.setFillType(Path.FillType.WINDING);
+        line.setColor(hl); line.setStrokeWidth(1.2f);
+        for (int i = 0; i < 9; i++) {                                     // ratchet teeth
+            double a = Math.toRadians(200 + i * 16);
+            c.drawLine(x + 18 * (float) Math.cos(a), y + 18 * (float) Math.sin(a), x + 21.5f * (float) Math.cos(a), y + 21.5f * (float) Math.sin(a), line);
+        }
+        line.setStrokeWidth(2); line.setStrokeCap(Paint.Cap.ROUND);
+        rf.set(x - 23, y - 23, x + 23, y + 23);
+        c.drawArc(rf, 195, 60, false, line);                              // a gleam on the steel
+        rf.set(x - 12, y - 42, x + 12, y - 23);
+        c.drawRoundRect(rf, 3, 3, fill);                                  // lock box
+        line.setStrokeWidth(1.2f);
+        rf.set(x - 9, y - 39, x + 9, y - 26);
+        c.drawRoundRect(rf, 2, 2, line);
+        fill.setColor(hl); c.drawCircle(x, y - 34, 2.2f, fill); c.drawRect(x - 0.8f, y - 33, x + 0.8f, y - 29, fill);
+        line.setColor(col); line.setStrokeWidth(3);
+        c.drawCircle(x, y - 46, 4.5f, line);                              // swivel
+        c.restore();
     }
 
     private void link(float x, float y, float w, float h, float deg, float px, float py) {
@@ -1198,7 +1554,7 @@ public final class ConsiglieriView extends View {
     /** Power pictograms of the mockup (24-unit icons, stroke 1.7). */
     private void powerIcon(float cx, float cy, Rules.Power p) {
         beginIcon(cx, cy, 78, 24);
-        iconStroke(0xFF2A1A10, 1.7f);
+        iconStroke(iconInk, 1.7f);
         switch (p) {
             case FILATURE:          // eye
                 path.reset();
@@ -1222,21 +1578,110 @@ public final class ConsiglieriView extends View {
                 path.moveTo(9, 6); path.lineTo(12, 3); path.lineTo(15, 6); path.lineTo(12, 9); path.close();
                 c.drawPath(path, line);
                 break;
-            case EXECUTION:         // palm
-                path.reset();
-                path.moveTo(12, 22); path.cubicTo(12, 16, 13, 11, 14, 8);
-                path.moveTo(14, 8); path.cubicTo(10, 5, 6, 6, 4, 9);
-                path.moveTo(14, 8); path.cubicTo(17, 4, 21, 5, 22, 8);
-                path.moveTo(14, 8); path.cubicTo(12, 4, 13, 2, 16, 2);
-                path.moveTo(14, 8); path.cubicTo(18, 8, 20, 11, 20, 13);
-                path.moveTo(14, 8); path.cubicTo(10, 9, 8, 12, 8, 14);
-                path.moveTo(6, 22); path.lineTo(18, 22);
-                c.drawPath(path, line);
-                break;
+            case EXECUTION:         // palm tree and tombstone: drawn filled, below
+                c.restore();
+                line.setStrokeCap(Paint.Cap.BUTT);
+                palmTomb(cx, cy + 4, iconInk == 0xFF2A1A10 ? 0xFF5A1A14 : iconInk);
+                return;
             default:
         }
         c.restore();
         line.setStrokeCap(Paint.Cap.BUTT);
+    }
+
+    // ------------------------------------------------------------------ palm tree and tombstone (Exécution)
+
+    private static float[] bez(float[] p0, float[] p1, float[] p2, float t) {
+        float u = 1 - t;
+        return new float[]{u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]};
+    }
+
+    /** A palm frond along a curve: smooth upper edge, notched lower edge, a light midrib. Design units around the icon centre. */
+    private void frond(float[] base, float[] ctrl, float[] tip, float width, int ink) {
+        int n = 24, teeth = 7;
+        float[][] up = new float[n + 1][], lo = new float[n + 1][];
+        for (int k = 0; k <= n; k++) {
+            float t = k / (float) n;
+            float[] a = bez(base, ctrl, tip, t), b = bez(base, ctrl, tip, Math.min(1f, t + 0.01f));
+            float dx = b[0] - a[0], dy = b[1] - a[1], len = (float) Math.hypot(dx, dy);
+            if (len == 0) len = 1;
+            float nx = -dy / len, ny = dx / len;
+            float w = (float) (width * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), 0.8) * (1 - t * 0.35));
+            up[k] = new float[]{a[0] - nx * w * 0.55f, a[1] - ny * w * 0.55f};
+            float cut = (k % Math.max(1, n / teeth)) != 0 ? 1f : 0.35f;
+            lo[k] = new float[]{a[0] + nx * w * cut, a[1] + ny * w * cut};
+        }
+        path.reset();
+        path.moveTo(up[0][0], up[0][1]);
+        for (int k = 1; k <= n; k++) path.lineTo(up[k][0], up[k][1]);
+        for (int k = n; k >= 0; k--) path.lineTo(lo[k][0], lo[k][1]);
+        path.close();
+        fill.setShader(null); fill.setColor(ink);
+        c.drawPath(path, fill);
+        float tt = 0.78f;
+        float[] cq = {base[0] + (ctrl[0] - base[0]) * tt, base[1] + (ctrl[1] - base[1]) * tt}, ep = bez(base, ctrl, tip, tt);
+        path.reset();
+        path.moveTo(base[0], base[1]);
+        path.quadTo(cq[0], cq[1], ep[0], ep[1]);
+        line.setColor(0x8CE7CD98); line.setStrokeWidth(1.2f);
+        c.drawPath(path, line);
+    }
+
+    /** Exécution on the board: a palm tree on a little mound, and a tombstone (mock-up « Plateau v4 »). */
+    private void palmTomb(float cx, float cy, int ink) {
+        c.save();
+        c.translate(X(cx), Y(cy));
+        c.scale(s, s);
+        line.setStyle(Paint.Style.STROKE);
+        line.setStrokeCap(Paint.Cap.ROUND);
+        float gy = 46;
+        fill.setShader(null); fill.setColor(ink);
+        path.reset();                                                     // the mound
+        path.moveTo(-62, gy); path.quadTo(-10, gy - 12, 64, gy); path.close();
+        c.drawPath(path, fill);
+        line.setColor(ink); line.setStrokeWidth(1.6f);
+        for (float gx : new float[]{-40, -22, 30, 48}) {                  // grass
+            c.drawLine(gx, gy - 4, gx - 3, gy - 12, line);
+            c.drawLine(gx, gy - 4, gx + 3, gy - 13, line);
+            c.drawLine(gx, gy - 4, gx, gy - 14, line);
+        }
+        float tx = -22, ty = gy - 6, hx = -6, hy = -30;                   // the trunk, leaning, ringed
+        path.reset();
+        path.moveTo(tx - 8, ty); path.quadTo(tx - 6, 6, hx - 4, hy); path.lineTo(hx + 5, hy + 1); path.quadTo(tx + 4, 8, tx + 8, ty); path.close();
+        c.drawPath(path, fill);
+        line.setColor(0x73E7CD98); line.setStrokeWidth(1.3f);
+        for (int k = 1; k < 8; k++) {
+            float t = k / 8f;
+            float[] p = bez(new float[]{tx, ty}, new float[]{tx - 6, 6}, new float[]{hx, hy}, t);
+            float w = 7 - 3 * t;
+            path.reset();
+            path.moveTo(p[0] - w, p[1] + 1); path.quadTo(p[0], p[1] - 3, p[0] + w, p[1] + 1);
+            c.drawPath(path, line);
+        }
+        float[] h = {hx, hy};
+        float[][] fr = {{hx - 24, hy - 26, hx - 58, hy + 2, 11}, {hx - 14, hy - 34, hx - 40, hy - 30, 9}, {hx + 6, hy - 36, hx + 20, hy - 40, 8},
+                {hx + 28, hy - 26, hx + 56, hy - 6, 11}, {hx + 22, hy - 8, hx + 46, hy + 22, 9}, {hx - 18, hy - 6, hx - 38, hy + 26, 8}};
+        for (float[] f : fr) frond(h, new float[]{f[0], f[1]}, new float[]{f[2], f[3]}, f[4], ink);
+        for (float[] d : new float[][]{{-4, 4}, {4, 5}, {0, 9}}) {         // coconuts
+            fill.setColor(ink); c.drawCircle(hx + d[0], hy + d[1], 4.2f, fill);
+            line.setColor(0x66E7CD98); line.setStrokeWidth(1f); c.drawCircle(hx + d[0], hy + d[1], 4.2f, line);
+        }
+        float sx = 38, sw = 17, sh = 46;                                  // the tombstone
+        path.reset();
+        path.moveTo(sx - sw, gy - 2); path.lineTo(sx - sw, gy - sh + sw);
+        path.arcTo(new RectF(sx - sw, gy - sh, sx + sw, gy - sh + 2 * sw), 180, 180);
+        path.lineTo(sx + sw, gy - 2); path.close();
+        fill.setColor(ink); c.drawPath(path, fill);
+        path.reset();
+        path.moveTo(sx - sw + 4, gy - 6); path.lineTo(sx - sw + 4, gy - sh + sw);
+        path.arcTo(new RectF(sx - sw + 4, gy - sh + 4, sx + sw - 4, gy - sh + 2 * sw - 4), 180, 180);
+        line.setColor(0x73E7CD98); line.setStrokeWidth(1.2f); c.drawPath(path, line);
+        c.drawLine(sx - 8, gy - 14, sx + 8, gy - 14, line);
+        tp.setTypeface(sansMedium); tp.setTextSize(10); tp.setColor(0xFFE7CD98); tp.setTextAlign(Paint.Align.CENTER);
+        c.drawText("RIP", sx, gy - sh + 30, tp);
+        tp.setTextAlign(Paint.Align.LEFT);
+        line.setStrokeCap(Paint.Cap.BUTT);
+        c.restore();
     }
 
     private void card(float x, float y, float deg, float px, float py) {
@@ -1414,15 +1859,15 @@ public final class ConsiglieriView extends View {
         Bitmap scene = again0 && img("exile_again") != null ? img("exile_again") : img("exile");   // a second one joins the first
         if (scene != null) {                                        // the theme's picture, darker at the top for the words
             picture(scene, 0, 0, W, H);
-            fill.setShader(new LinearGradient(0, 0, 0, Y(420), 0xB0000000, 0x00000000, Shader.TileMode.CLAMP));
+            fill.setColor(0xFFFFFFFF); fill.setShader(new LinearGradient(0, 0, 0, Y(420), 0xB0000000, 0x00000000, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, W, Y(420), fill);
-            fill.setShader(new LinearGradient(0, Y(900), 0, H, 0x00000000, 0xC0000000, Shader.TileMode.CLAMP));
+            fill.setColor(0xFFFFFFFF); fill.setShader(new LinearGradient(0, Y(900), 0, H, 0x00000000, 0xC0000000, Shader.TileMode.CLAMP));
             c.drawRect(0, Y(900), W, H, fill);
             fill.setShader(null);
         } else {
             fill.setShader(null); fill.setColor(mafiaArt() ? 0xFF2A160C : WOOD);
             c.drawRect(0, 0, W, H, fill);
-            fill.setShader(new RadialGradient(X(960), Y(648), 700 * s, alpha(mafiaArt() ? 0xFFF0A55A : GOLD, 0.35f), 0x00000000, Shader.TileMode.CLAMP));
+            fill.setColor(0xFFFFFFFF); fill.setShader(new RadialGradient(X(960), Y(648), 700 * s, alpha(mafiaArt() ? 0xFFF0A55A : GOLD, 0.35f), 0x00000000, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, W, H, fill);
             fill.setShader(null);
         }
@@ -1534,10 +1979,12 @@ public final class ConsiglieriView extends View {
         long te = SystemClock.uptimeMillis() - endAt;
         if (te < SUSPENSE_MS) { suspense(g, o, te); postInvalidateDelayed(50); return; }
         te -= SUSPENSE_MS;
-        Bitmap scene = img(fell ? "end_bad" : "end_good");
-        if (scene != null && te < END_PICTURE_MS) {                  // the theme's ending picture first, then the roles
+        long anim = animatedEnd(fell);
+        if (anim > 0 && te < anim) { drawAnimatedEnd(fell, te); postInvalidateOnAnimation(); return; }
+        Bitmap scene = anim > 0 ? animatedBackdrop(fell) : img(fell ? "end_bad" : "end_good");
+        if (anim == 0 && scene != null && te < END_PICTURE_MS) {                  // the theme's ending picture first, then the roles
             picture(scene, 0, 0, W, H);
-            fill.setShader(new LinearGradient(0, 0, 0, Y(260), 0xB0000000, 0x00000000, Shader.TileMode.CLAMP));
+            fill.setColor(0xFFFFFFFF); fill.setShader(new LinearGradient(0, 0, 0, Y(260), 0xB0000000, 0x00000000, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, W, Y(260), fill);
             fill.setShader(null);
             fit(fell ? P("end.informant") : P("end.family"), 960, 130, 88, 1760, GOLD, serif, Paint.Align.CENTER);
@@ -1577,6 +2024,315 @@ public final class ConsiglieriView extends View {
         }
         txt(T.t("OK pour quitter"), 960, 950, 26, 0xFF6A5040, sans, Paint.Align.CENTER);
     }
+
+    // ================================================================== Animated endings
+    // Shared with Pochette (same block in both apps). Pictures: res/raw/album_*.webp|json and res/raw/noel_*.webp,
+    // made by art/endings/make.sh in The Infiltrators repo. To port a change, copy this block (up to « end of
+    // Animated endings ») and the few lines that call it in drawEnd(), setupServer (shutter.wav, bells.wav) and drawFrame.
+    //  - Albums (Mafia: both endings; Lutins & Leprechauns: the leprechauns' one): the background, then six polaroids
+    //    dropping one by one, each with a soft shutter click; the layout is in res/raw/album_THEME_good|bad.json.
+    //  - « Noël est sauvé » (Lutins & Leprechauns, the elves win): elves load the presents, Santa waves, the eight
+    //    reindeer take off with the sleigh in a trail of sparkles, sleigh bells, then the theme's ending title.
+
+    private static final long ALBUM_T0 = 900, ALBUM_GAP = 780, ALBUM_DROP = 450, ALBUM_MS = ALBUM_T0 + 5 * ALBUM_GAP + ALBUM_DROP + 2800;
+    private static final long NOEL_MS = 13000;
+    private final HashMap<String, Bitmap> endPics = new HashMap<>();
+    private final HashMap<String, float[][]> endLayouts = new HashMap<>();
+    private int endSounds;                                            // bit i: photo i clicked; bit 7: bells
+    private final Paint endPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final ArrayList<float[]> sparks = new ArrayList<>();
+    private final Random sparkRnd = new Random(7);
+    private long lastSparkAt;
+
+    private Bitmap endPic(String name) {
+        if (endPics.containsKey(name)) return endPics.get(name);
+        int id = app.pochette.tv.core.Res.raw(getContext(), name);
+        Bitmap b = id == 0 ? null : rawBitmap(id);
+        endPics.put(name, b);
+        return b;
+    }
+
+    /** A picture in the app's language (name_en, name_es), else the French one. */
+    private Bitmap endPicLang(String name) {
+        int l = T.lang();
+        Bitmap b = l == T.EN ? endPic(name + "_en") : l == T.ES ? endPic(name + "_es") : null;
+        return b != null ? b : endPic(name);
+    }
+
+    /** cx, cy, rot, w, h, ox, oy of the six photos of an album, or null when the theme has none. */
+    private float[][] albumLayout(String album) {
+        if (endLayouts.containsKey(album)) return endLayouts.get(album);
+        float[][] out = null;
+        int id = app.pochette.tv.core.Res.raw(getContext(), "album_" + album);
+        if (id != 0) try {
+            org.json.JSONArray a = new org.json.JSONObject(new String(raw(id), "UTF-8")).getJSONArray("photos");
+            out = new float[a.length()][];
+            for (int i = 0; i < a.length(); i++) {
+                org.json.JSONObject o = a.getJSONObject(i);
+                out[i] = new float[]{(float) o.getDouble("cx"), (float) o.getDouble("cy"), (float) o.getDouble("rot"),
+                        (float) o.getDouble("w"), (float) o.getDouble("h"), (float) o.getDouble("ox"), (float) o.getDouble("oy")};
+            }
+        } catch (Exception e) { out = null; }
+        endLayouts.put(album, out);
+        return out;
+    }
+
+    private boolean noel(boolean fell) { return !fell && "lutins".equals(theme.id) && endPic("noel_bg") != null; }
+    private String albumName(boolean fell) { return theme.id + (fell ? "_bad" : "_good"); }
+
+    /** Length of the theme's animated ending, 0 when it has none (then its ending picture, if any, is shown). */
+    private long animatedEnd(boolean fell) {
+        if (noel(fell)) return NOEL_MS;
+        String a = albumName(fell);
+        boolean lay = albumLayout(a) != null, bg = endPic("album_" + a + "_bg") != null;
+        if (!endLogged) {                                                // once per game: tells why an album would not play
+            endLogged = true;
+            app.pochette.tv.core.Journal.i("Rôles", "fin animée album_" + a + " : mise en page " + (lay ? "ok" : "absente") + ", fond " + (bg ? "ok" : "absent"));
+        }
+        return lay && bg ? ALBUM_MS : 0;
+    }
+    private boolean endLogged;
+
+    /** What stays behind the roles once the animation is over. */
+    private Bitmap animatedBackdrop(boolean fell) {
+        return noel(fell) ? endPic("noel_bg") : endPic("album_" + albumName(fell) + "_bg");
+    }
+
+    private void drawAnimatedEnd(boolean fell, long te) {
+        if (noel(fell)) drawNoel(te);
+        else drawAlbum(albumName(fell), te);
+        if (!noel(fell)) endTitle(fell ? P("end.informant") : P("end.family"), Math.min(1f, te / 600f), fell);
+    }
+
+    private void endTitle(String title, float a, boolean fell) {
+        fill.setColor(0xFFFFFFFF);
+        fill.setShader(new LinearGradient(0, 0, 0, Y(260), alpha(0xB0000000, a), 0x00000000, Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, W, Y(260), fill);
+        fill.setShader(null);
+        fit(title, 960, 130, 88, 1760, alpha(GOLD, a), serif, Paint.Align.CENTER);
+    }
+
+    // ---- albums
+
+    private void drawAlbum(String album, long te) {
+        layer(endPic("album_" + album + "_bg"), 0, 0, 1920, 1080);
+        float[][] lay = albumLayout(album);
+        for (int i = 0; i < lay.length; i++) {
+            long start = ALBUM_T0 + i * ALBUM_GAP;
+            if (te < start) break;
+            float p = Math.min(1f, (te - start) / (float) ALBUM_DROP), e = 1 - (1 - p) * (1 - p) * (1 - p);
+            if (p >= 1 && (endSounds & (1 << i)) == 0) { endSounds |= 1 << i; sound("shutter.wav", shutter()); }
+            Bitmap ph = endPicLang("album_" + album + "_" + (i + 1));
+            if (ph != null) photo(ph, endPic("album_" + album + "_" + (i + 1) + "#shadow", ph), lay[i], e, Math.min(1f, p * 2.5f));
+        }
+    }
+
+    /** The shadow of a photo: its outline, made once. */
+    private Bitmap endPic(String key, Bitmap of) {
+        if (endPics.containsKey(key)) return endPics.get(key);
+        Bitmap b = null;
+        try { b = of.extractAlpha(); } catch (Throwable ignored) { }
+        endPics.put(key, b);
+        return b;
+    }
+
+    /** One polaroid falling onto the table: bigger and tilted first (e = 0), then in place (e = 1). */
+    private void photo(Bitmap ph, Bitmap shadow, float[] l, float e, float alpha) {
+        float scale = 1.35f - 0.35f * e, rot = l[2] + 9 * (1 - e);
+        float k = l[3] / ph.getWidth();                                  // design units per pixel of the picture
+        c.save();
+        c.translate(X(l[0]), Y(l[1]));
+        c.rotate(rot);
+        c.scale(s * scale * k, s * scale * k);
+        float ox = l[5] / k, oy = l[6] / k;
+        if (shadow != null) {
+            float off = (6 + 12 * e) / k;
+            endPaint.setColor(0xFF000000);
+            endPaint.setAlpha((int) (70 * alpha * e));
+            c.drawBitmap(shadow, -ox + off * 1.6f, -oy + off * 2f, endPaint);
+            endPaint.setAlpha((int) (90 * alpha * e));
+            c.drawBitmap(shadow, -ox + off, -oy + off * 1.3f, endPaint);
+        }
+        endPaint.setColor(0xFFFFFFFF);
+        endPaint.setAlpha((int) (255 * alpha));
+        c.drawBitmap(ph, -ox, -oy, endPaint);
+        endPaint.setAlpha(255);
+        c.restore();
+    }
+
+    /** A soft shutter click: the click, then the curtain. */
+    private static short[] shutter() {
+        int n = (int) (0.12 * RATE);
+        short[] pcm = new short[n];
+        Random r = new Random(3);
+        int[][] parts = {{0, (int) (0.012 * RATE), 9000}, {(int) (0.055 * RATE), (int) (0.03 * RATE), 6500}};
+        for (int[] q : parts)
+            for (int i = 0; i < q[1] && q[0] + i < n; i++)
+                pcm[q[0] + i] += (short) ((r.nextFloat() * 2 - 1) * q[2] * Math.exp(-i / (q[1] * 0.35)));
+        return pcm;
+    }
+
+    /** Sleigh bells for about five seconds. */
+    private static short[] sleighBells() {
+        int n = (int) (5.5 * RATE);
+        float[] mix = new float[n];
+        Random r = new Random(5);
+        double[] notes = {2637, 3136, 3520, 4186};
+        for (double t = 0; t < 5.2; t += 0.05 + r.nextDouble() * 0.06) {
+            double f = notes[r.nextInt(notes.length)] * (0.99 + r.nextDouble() * 0.02);
+            double a = 0.05 + r.nextDouble() * 0.04;
+            int st = (int) (t * RATE), len = (int) (0.22 * RATE);
+            for (int i = 0; i < len && st + i < n; i++) {
+                double env = Math.exp(-i / (RATE * 0.05));
+                // the bells are above half the 22 kHz rate: fold them down one octave so they stay crisp
+                double ff = f / 2;
+                mix[st + i] += a * env * (Math.sin(2 * Math.PI * ff * i / RATE) + 0.5 * Math.sin(2 * Math.PI * ff * 2.76 * i / RATE));
+            }
+        }
+        short[] pcm = new short[n];
+        for (int i = 0; i < n; i++) pcm[i] = (short) Math.max(-32767, Math.min(32767, mix[i] * 32767));
+        return pcm;
+    }
+
+    // ---- « Noël est sauvé »
+
+    private static final float[] NOEL_D = {230, 420, 610, 800};          // how far each pair of reindeer runs ahead
+    private static final long NOEL_TAKEOFF = 6200;
+    private float[] noelPath;                                          // x, y, arc length: along the snow, then up in the sky
+
+    private float[] noelPath() {
+        if (noelPath != null) return noelPath;
+        ArrayList<float[]> pts = new ArrayList<>();
+        for (int x = 280; x <= 1150; x += 4) pts.add(new float[]{x, 872});
+        float[][] q = {{1150, 872, 1450, 866, 1600, 520}, {1600, 520, 1760, 200, 2450, -220}};
+        for (float[] b : q)
+            for (int i = 1; i <= 100; i++) {
+                float u = i / 100f, v = 1 - u;
+                pts.add(new float[]{v * v * b[0] + 2 * v * u * b[2] + u * u * b[4], v * v * b[1] + 2 * v * u * b[3] + u * u * b[5]});
+            }
+        noelPath = new float[pts.size() * 3];
+        float acc = 0;
+        for (int i = 0; i < pts.size(); i++) {
+            if (i > 0) acc += (float) Math.hypot(pts.get(i)[0] - pts.get(i - 1)[0], pts.get(i)[1] - pts.get(i - 1)[1]);
+            noelPath[3 * i] = pts.get(i)[0]; noelPath[3 * i + 1] = pts.get(i)[1]; noelPath[3 * i + 2] = acc;
+        }
+        return noelPath;
+    }
+
+    /** x, y and angle (degrees) at a distance d along the path. */
+    private float[] onPath(float d) {
+        float[] p = noelPath();
+        if (d <= 0) return new float[]{280 + d, 872, 0};
+        int n = p.length / 3, i = 1;
+        while (i < n - 1 && p[3 * i + 2] < d) i++;
+        float seg = Math.max(1e-3f, p[3 * i + 2] - p[3 * (i - 1) + 2]), u = Math.min(1f, (d - p[3 * (i - 1) + 2]) / seg);
+        float x0 = p[3 * (i - 1)], y0 = p[3 * (i - 1) + 1], x1 = p[3 * i], y1 = p[3 * i + 1];
+        return new float[]{x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, (float) Math.toDegrees(Math.atan2(y1 - y0, x1 - x0))};
+    }
+
+    // anchor (x, y) of each sprite in its picture, design units
+    private static final Object[][] NOEL_ANCHORS = {{"deer_run0", 110, 100}, {"deer_run1", 110, 100}, {"deer_stand", 110, 100},
+            {"sleigh_up", 140, 190}, {"sleigh_down", 140, 190}, {"elf_wave0", 60, 130}, {"elf_wave1", 60, 130},
+            {"elf_carry0", 60, 130}, {"elf_carry1", 60, 130}, {"gift", 30, 46}, {"spark", 24, 24}};
+
+    private void sprite(String name, float x, float y, float deg, float scale, float alpha) {
+        Bitmap b = endPic("noel_" + name);
+        if (b == null) return;
+        float ax = 0, ay = 0;
+        for (Object[] a : NOEL_ANCHORS) if (a[0].equals(name)) { ax = (Integer) a[1]; ay = (Integer) a[2]; }
+        c.save();
+        c.translate(X(x), Y(y));
+        if (deg != 0) c.rotate(deg);
+        c.scale(s * scale, s * scale);
+        endPaint.setColor(0xFFFFFFFF);
+        endPaint.setAlpha((int) (255 * Math.max(0, Math.min(1, alpha))));
+        c.drawBitmap(b, -ax, -ay, endPaint);
+        endPaint.setAlpha(255);
+        c.restore();
+    }
+
+    private void drawNoel(long te) {
+        float t = te / 1000f;
+        layer(endPic("noel_bg"), 0, 0, 1920, 1080);
+        boolean moving = te >= NOEL_TAKEOFF;
+        float ls = moving ? 170 * (t - NOEL_TAKEOFF / 1000f) * (t - NOEL_TAKEOFF / 1000f) : 0;
+        if (te > 5500 && (endSounds & 0x80) == 0) { endSounds |= 0x80; sound("bells.wav", sleighBells()); }
+        String run = "deer_run" + ((int) (t / 0.12f) % 2), run2 = "deer_run" + (1 - (int) (t / 0.12f) % 2);
+        float[] sl = onPath(ls);
+        // reins
+        line.setColor(0xE6E8B84A); line.setStrokeWidth(3 * s);
+        double ra = Math.toRadians(sl[2]);
+        float fx = sl[0] + 168 * (float) Math.cos(ra) + 12 * (float) Math.sin(ra), fy = sl[1] + 168 * (float) Math.sin(ra) - 12 * (float) Math.cos(ra);
+        for (float d : NOEL_D) {
+            float[] p = onPath(ls + d);
+            double a = Math.toRadians(p[2]);
+            c.drawLine(X(fx), Y(fy), X(p[0] + 30 * (float) Math.cos(a)), Y(p[1] - 8 + 30 * (float) Math.sin(a)), line);
+        }
+        for (float d : NOEL_D) {                                          // the far reindeer of each pair
+            float[] p = onPath(ls + d);
+            double a = Math.toRadians(p[2]);
+            sprite(moving ? run : "deer_stand", p[0] - 14 * (float) Math.cos(a) + 30 * (float) Math.sin(a), p[1] - 14 * (float) Math.sin(a) - 30 * (float) Math.cos(a) - 16, p[2], 0.88f, 1);
+        }
+        for (int k = 0; k < NOEL_D.length; k++) {
+            float[] p = onPath(ls + NOEL_D[k]);
+            sprite(moving ? (k % 2 == 0 ? run : run2) : "deer_stand", p[0], p[1] - 16, p[2], 1.05f, 1);
+        }
+        // sparkles behind the sleigh
+        long now = SystemClock.uptimeMillis();
+        if (moving && sl[0] < 2100 && now - lastSparkAt > 30) {
+            lastSparkAt = now;
+            for (int i = 0; i < 7; i++)
+                sparks.add(new float[]{sl[0] - 120 * (float) Math.cos(ra) + sparkRnd.nextFloat() * 20 - 10, sl[1] + 20 - 120 * (float) Math.sin(ra) + sparkRnd.nextFloat() * 20 - 10,
+                        sparkRnd.nextFloat() * 50 - 40, 10 + sparkRnd.nextFloat() * 40, t, 0.9f + sparkRnd.nextFloat() * 0.7f, sparkRnd.nextInt(4), sparkRnd.nextFloat() < 0.15f ? 1 : 0});
+        }
+        int[] sparkCol = {0xFFFFE9A0, 0xFFFFFFFF, 0xFFBFE8FF, 0xFFFFC8F0};
+        for (int i = sparks.size() - 1; i >= 0; i--) {
+            float[] q = sparks.get(i);
+            float age = t - q[4];
+            if (age > q[5] || age < 0) { sparks.remove(i); continue; }
+            float a = 1 - age / q[5], x = q[0] + q[2] * age, y = q[1] + q[3] * age;
+            if (q[7] > 0) sprite("spark", x, y, 0, 0.35f + 0.3f * a, a);
+            else circle(x, y, 2 + 2 * a, alpha(sparkCol[(int) q[6]], a));
+        }
+        // Santa waves when the bells ring
+        sprite(te > 5400 && (int) (t / 0.35f) % 2 == 0 ? "sleigh_up" : "sleigh_down", sl[0], sl[1], sl[2], 1.12f, 1);
+        // the elves: three wave, three carry the presents from the workshop to the sleigh
+        float[][] fixed = {{120, 1000}, {250, 1018}, {380, 1002}}, finals = {{700, 1012}, {830, 996}, {960, 1016}};
+        for (int i = 0; i < fixed.length; i++) sprite("elf_wave" + ((int) (t / 0.45f + i) % 2), fixed[i][0], fixed[i][1], 0, 0.95f, 1);
+        float doorX = 1395, doorY = 930, dropX = 520, walk = (doorX - dropX) / 330f;
+        for (int k = 0; k < 3; k++) {
+            float s0 = 0.5f + k * 1.2f;
+            if (t < s0) continue;
+            if (t < s0 + walk) {
+                float u = (t - s0) / walk;
+                sprite("elf_carry" + ((int) (t / 0.16f) % 2), doorX - (doorX - dropX) * u, doorY + 3 * (float) Math.sin(t * 14), 0, 0.9f, 1);
+                continue;
+            }
+            float tt = t - s0 - walk;
+            if (tt < 0.5f) {                                              // the present flies into the sack
+                float u = tt / 0.5f, gx = dropX + (sl[0] - 60 - dropX) * u;
+                float gy = doorY - 20 - (1 - (2 * u - 1) * (2 * u - 1)) * 170 + ((sl[1] - 110) - (doorY - 20)) * u;
+                sprite("gift", gx, gy, u * 200, 0.9f, 1);
+                sprite("spark", gx, gy, 0, 0.4f * u, u);
+            }
+            float u2 = Math.min(1f, Math.max(0f, (tt - 0.2f) / 0.6f));
+            sprite(tt > 0.3f ? "elf_wave" + ((int) (t / 0.45f + k) % 2) : "elf_carry0",
+                    dropX + (finals[k][0] - dropX) * u2, doorY + (finals[k][1] - doorY) * u2, 0, 0.9f, 1);
+        }
+        // the title, with sparkles around it
+        if (te > 8200) {
+            float u = Math.min(1f, (te - 8200) / 900f), e = 1 - (1 - u) * (1 - u) * (1 - u);
+            String title = P("end.family");
+            float size = 110 * (0.82f + 0.18f * e);
+            fit(title, 964, 205, size, 1760, alpha(0xFF000000, 0.65f * e), serif, Paint.Align.CENTER);
+            fit(title, 960, 200, size, 1760, alpha(0xFFFFD65A, e), serif, Paint.Align.CENTER);
+            for (int k = 0; k < 6; k++) {
+                double ang = t * 1.3 + k * 1.05;
+                sprite("spark", 960 + (float) Math.cos(ang) * 560, 150 + (float) Math.sin(ang * 1.7) * 60, 0, 0.5f + 0.3f * (float) Math.sin(t * 5 + k), e);
+            }
+        }
+    }
+    // ================================================================== end of Animated endings
 
     // ------------------------------------------------------------------ overlays
 

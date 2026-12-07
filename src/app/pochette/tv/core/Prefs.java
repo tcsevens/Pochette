@@ -143,6 +143,9 @@ public final class Prefs {
 
 
     /** The New Year's Eve countdown (December 31, from 23:00). */
+    /** Fictitious players in The Infiltrators lobby (▲): off unless turned on in Settings › Advanced, for testing. */
+    public boolean bots() { return p.getBoolean("bots", false); }
+    public void bots(boolean v) { p.edit().putBoolean("bots", v).apply(); }
     public boolean newYear() { return p.getBoolean("newyear", true); }
     public void newYear(boolean v) { p.edit().putBoolean("newyear", v).apply(); }
 
