@@ -306,6 +306,11 @@ public final class T {
         add("Plus tard", "Later", "Después");
         add("Aucune enceinte trouvée pour l'instant.", "No speaker found yet.", "Aún no se ha encontrado ningún altavoz.");
         add("Coche les pièces où la musique doit jouer.", "Tick the rooms where the music should play.", "Marca las habitaciones donde debe sonar la música.");
+        add("OK : jouer ici · ▶ : pièce par défaut", "OK: play here · ▶: default room", "OK: sonar aquí · ▶: habitación predeterminada");
+        add("Par défaut", "Default", "Predeterminada");
+        add("OK jouer ici   ▶ par défaut   ◀ retour", "OK play here   ▶ default   ◀ back", "OK sonar aquí   ▶ predeterminada   ◀ volver");
+        add("Choisis où le son est diffusé, et tes pièces par défaut (▶).", "Choose where the sound plays, and your default rooms (▶).", "Elige dónde suena la música y tus habitaciones predeterminadas (▶).");
+        add("Lancement automatique, langue, Wi-Fi des invités, Spotify, et ce Guide.", "Automatic launch, language, guest Wi-Fi, Spotify, and this Guide.", "Inicio automático, idioma, Wi-Fi de invitados, Spotify y esta Guía.");
         add("Appliquer", "Apply", "Aplicar");
         add("Style", "Style", "Estilo");
         add("Couleur du vinyle", "Vinyl color", "Color del vinilo");

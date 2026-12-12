@@ -32,13 +32,20 @@ public final class RoomsMenu {
             out.add(MenuOverlay.Row.text(T.t("Aucune enceinte trouvée pour l'instant.")));
             return out;
         }
-        out.add(MenuOverlay.Row.text(T.t("Coche les pièces où la musique doit jouer.")));
+        out.add(MenuOverlay.Row.text(T.t("OK : jouer ici · ▶ : pièce par défaut")));
         for (SonosClient.Room r : rs) {
             Boolean on = pendingRooms.get(r.uuid);
-            out.add(MenuOverlay.Row.check("room:" + r.uuid, r.name, on != null && on));
+            out.add(MenuOverlay.Row.check("room:" + r.uuid, r.name, on != null && on).starred(env.prefs().isDefaultRoom(r.uuid)));
         }
         out.add(MenuOverlay.Row.action("apply", T.t("Appliquer")));
         return out;
+    }
+
+    /** ▶ on a room: stars or unstars it as a default room (saved at once, no need to apply). */
+    public void star(String id) {
+        if (!id.startsWith("room:")) return;
+        env.prefs().toggleDefaultRoom(id.substring(5));
+        if (env.poller() != null) env.poller().poke();
     }
 
     public void activate(String id) {

@@ -164,9 +164,9 @@ public final class GuideView extends View {
         else if (page == 3) pageRemote(c, w);
         else if (page == 4) pageStart(c, w);
         else pageMenu(c, w, new int[]{4, 5, 6, 7}, new String[]{"Pièces", "Affichage", "Réglages", "À propos"},
-                new String[]{T.t("Choisis toi-même où le son est diffusé."),
+                new String[]{T.t("Choisis où le son est diffusé, et tes pièces par défaut (▶)."),
                         T.t("Tout se configure ici : style, vinyle, paroles, fond d'écran, horloge, transparence. Tu peux tout tester en direct."),
-                        T.t("Enceinte suivie, lancement automatique, langue, Wi-Fi des invités, Spotify, et ce Guide."),
+                        T.t("Lancement automatique, langue, Wi-Fi des invités, Spotify, et ce Guide."),
                         T.t("Version, crédits et vie privée.")},
                 "", false);
 

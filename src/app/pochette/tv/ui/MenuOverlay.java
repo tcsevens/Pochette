@@ -72,6 +72,9 @@ public class MenuOverlay extends View {
         /** Items of a list to rearrange that can be deleted: a bin at the end of the row (▶, then OK twice). */
         public boolean trash;
         public Row deletable() { trash = true; return this; }
+        /** Check rows with a star at the end (▶ toggles it): 0 none, 1 off, 2 on. */
+        public int star;
+        public Row starred(boolean on) { star = on ? 2 : 1; return this; }
 
         static Row make(String id, int kind, String label) {
             Row r = new Row();
@@ -161,6 +164,8 @@ public class MenuOverlay extends View {
         String sortMove(int section, Row row, int dir);
         /** Deletes that item of a list to rearrange; the id of the row to put the cursor on afterwards, or null. */
         String sortDelete(int section, Row row);
+        /** ▶ on a check row with a star: toggles the star. */
+        void starToggle(int section, Row row);
         /** Next tracks of the queue and jumping to one of them. */
         List<SonosClient.Item> upNext();
         void queueJump(int index);
@@ -640,6 +645,16 @@ public class MenuOverlay extends View {
             trashRow = null; trashAsk = false;
             if (!(up || down)) { invalidate(); return true; }               // ◀ (or anything else) only leaves the bin
         } else trashRow = null;
+        if (toContent && r.star > 0) {
+            if (first) {
+                String sid = r.id;
+                host.starToggle(railIdx, r);
+                rows = host.rows(railIdx);
+                focusOn(sid);
+            }
+            invalidate();
+            return true;
+        }
         if (toContent && r.num > 0 && r.trash && !r.grabbed) { if (first) { trashRow = r; trashAsk = false; } invalidate(); return true; }
         if ((up || down) && r.grabbed) {                                   // a picked-up item follows the arrows
             String nid = host.sortMove(railIdx, r, up ? -1 : 1);
@@ -1228,6 +1243,7 @@ public class MenuOverlay extends View {
                 : cur != null && cur == trashRow ? (trashAsk ? T.t("OK supprimer   ◀ annuler") : T.t("OK supprimer   ◀ retour"))
                 : cur != null && cur.num > 0 && cur.trash ? T.t("▲▼ choisir   OK saisir   ▶ corbeille   Retour terminer")
                 : cur != null && cur.num > 0 ? T.t("▲▼ choisir   OK saisir   Retour terminer")
+                : cur != null && cur.star > 0 ? T.t("OK jouer ici   ▶ par défaut   ◀ retour")
                 : zone == Z_PANEL ? T.t("▲▼ ◀ ▶ se déplacer   OK choisir   Retour") : "▶" + T.t(" ou OK pour entrer");
         c.drawText(hint, px + pad, H - 26f * s, tp);
     }
@@ -1523,8 +1539,9 @@ public class MenuOverlay extends View {
         tp.setTypeface(focused ? medium : regular); tp.setTextSize(17f * s); tp.setColor(0xFFFFFFFF);
         float ty = y + h / 2f + 6f * s;
         if (r.kind == ROW_CHECK) {
-            c.drawText(ellipsize(r.label, cw - 50f * s), x, ty, tp);
+            c.drawText(ellipsize(r.label, cw - (r.star > 0 ? 160f : 50f) * s), x, ty, tp);
             tick(c, r.on, x + cw - 11f * s, y + h / 2f, 11f * s, s);
+            if (r.star > 0) drawStarChip(c, r.star == 2, x + cw - 40f * s, y + h / 2f, s);
             return;
         }
         c.drawText(ellipsize(r.label, cw - (r.kind == ROW_TOGGLE ? 70f * s : 24f * s)), x, ty, tp);
@@ -1542,6 +1559,34 @@ public class MenuOverlay extends View {
             p.moveTo(ax - 6f * s, ay - 7f * s); p.lineTo(ax, ay); p.lineTo(ax - 6f * s, ay + 7f * s);
             c.drawPath(p, stroke);
         }
+    }
+
+    private final Path starPath = new Path();
+
+    /** The default-room star, right-aligned at {@code right}: gold with « Par défaut » when on, a faint outline when off. */
+    private void drawStarChip(Canvas c, boolean on, float right, float cy, float s) {
+        float r = 10f * s, cx = right - r;
+        String lbl = on ? T.t("Par défaut") : "";
+        if (on) {
+            resetTp();
+            tp.setTypeface(medium); tp.setTextSize(14f * s); tp.setColor(0xFFFAC775);
+            float tw = tp.measureText(lbl), pw = tw + 2 * r + 30f * s, ph = 30f * s;
+            rf.set(right - pw, cy - ph / 2f, right, cy + ph / 2f);
+            fill.setColor(0x33FAC775);
+            c.drawRoundRect(rf, ph / 2f, ph / 2f, fill);
+            cx = right - pw + 12f * s + r;
+            c.drawText(lbl, cx + r + 6f * s, cy + 5f * s, tp);
+        }
+        starPath.reset();
+        for (int i = 0; i < 10; i++) {
+            double a = -Math.PI / 2 + i * Math.PI / 5;
+            float rr = i % 2 == 0 ? r : r * 0.45f;
+            float px = cx + (float) Math.cos(a) * rr, py = cy + (float) Math.sin(a) * rr;
+            if (i == 0) starPath.moveTo(px, py); else starPath.lineTo(px, py);
+        }
+        starPath.close();
+        if (on) { fill.setColor(0xFFFAC775); c.drawPath(starPath, fill); }
+        else { stroke.setColor(0x66FFFFFF); stroke.setStrokeWidth(1.6f * s); c.drawPath(starPath, stroke); }
     }
 
     private String ellipsize(String t, float w) {

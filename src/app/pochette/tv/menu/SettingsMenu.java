@@ -131,16 +131,7 @@ public final class SettingsMenu {
                     out.add(MenuOverlay.Row.action("logclear", T.t("Effacer le journal")));
                     break;
                 }
-                List<SonosClient.Room> rs = env.rooms();
-                String[] names = new String[rs.size() + 1];
-                names[0] = T.t("Automatique");
-                int sel = 0;
-                for (int i = 0; i < rs.size(); i++) {
-                    names[i + 1] = rs.get(i).name;
-                    if (rs.get(i).uuid.equals(prefs.roomUuid())) sel = i + 1;
-                }
                 out.add(MenuOverlay.Row.head(T.t("Enceintes")));
-                out.add(MenuOverlay.Row.chips("follow", T.t("Enceinte suivie"), names, sel));
                 out.add(MenuOverlay.Row.action("rescan", T.t("Relancer la recherche des enceintes")));
                 out.add(MenuOverlay.Row.head(T.t("Lancement")));
                 out.add(MenuOverlay.Row.toggle("resume", T.t("Relancer la dernière musique à l'ouverture"), prefs.resumeOnOpen()));
@@ -203,11 +194,6 @@ public final class SettingsMenu {
         else if ("strip".equals(id)) { int v = index == 0 ? 0 : 10; prefs.stripSec(v); menu.setAutoHide(v); }
         else if ("opacity".equals(id)) { prefs.menuTransparency(index); menu.setTransparency(index); }
         else if ("lyroff".equals(id)) { prefs.lyricsOffset(LYR_OFF_MS[index]); view.setLyricsOffset(LYR_OFF_MS[index]); }
-        else if ("follow".equals(id)) {
-            List<SonosClient.Room> rs = env.rooms();
-            prefs.roomUuid(index == 0 || index - 1 >= rs.size() ? "" : rs.get(index - 1).uuid);
-            if (env.poller() != null) env.poller().poke();
-        }
     }
 
     /** A row was activated. */

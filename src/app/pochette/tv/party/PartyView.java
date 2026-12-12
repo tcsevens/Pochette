@@ -78,6 +78,11 @@ public final class PartyView extends View {
 
     private String[] pool;
 
+    private String[] items = new String[0];
+    private String deckKey = "";
+    /** Takes the next item of the deck and remembers it was shown. */
+    private int deal() { int k = order.get(wi % order.size()); Deck.seen(getContext(), deckKey, items[k]); return k; }
+
     public void start(int game, int teams, int turns, int duration, int cat) {
         this.game = game; this.teams = Math.max(2, teams); this.turns = Math.max(1, turns); this.duration = duration;
         scores = new int[this.teams];
@@ -85,9 +90,11 @@ public final class PartyView extends View {
         total = game == QUIZ ? this.turns : this.teams * this.turns;
         pool = game == QUIZ ? PartyData.quizPool(cat) : null;
         int n = game == QUIZ ? pool.length : game == TABOO ? PartyData.tabooCount() : PartyData.drawCount();
+        items = new String[n];                          // what was already shown comes last (Deck)
+        for (int i = 0; i < n; i++) items[i] = game == QUIZ ? pool[i] : game == TABOO ? PartyData.taboo(i)[0] : PartyData.drawWord(i);
+        deckKey = (game == QUIZ ? "quiz" : game == TABOO ? "taboo" : "draw") + "." + T.lang();
         order.clear();
-        for (int i = 0; i < n; i++) order.add(i);
-        Collections.shuffle(order);
+        order.addAll(Deck.order(getContext(), deckKey, items));
         if (server != null) server.stop();
         server = null;
         serverOk = true;
@@ -111,13 +118,13 @@ public final class PartyView extends View {
     private void beginTurn() {
         if (turn >= total) { if (server != null) server.idle(); setPhase(P_END); return; }
         found = 0; lastFound = ""; sel = game == QUIZ ? 0 : (teamNow() + 1) % teams;
-        if (game == QUIZ) { card = pool[order.get(wi % order.size())].split("\\|"); wi++; setPhase(P_PLAY); }
+        if (game == QUIZ) { card = pool[deal()].split("\\|"); wi++; setPhase(P_PLAY); }
         else { if (server != null) server.idle(); setPhase(P_READY); }
     }
 
     private void nextWord() {
         wi++;
-        int k = order.get(wi % order.size());
+        int k = deal();
         if (game == TABOO) {
             card = PartyData.taboo(k);
             String[] f = new String[card.length - 1];
@@ -129,13 +136,13 @@ public final class PartyView extends View {
     private void startPlay() {
         if (game == TABOO) {
             wi++;
-            int k = order.get(wi % order.size());
+            int k = deal();
             card = PartyData.taboo(k);
             String[] f = new String[card.length - 1];
             System.arraycopy(card, 1, f, 0, f.length);
             server.show("taboo", card[0], f, PartyColors.team(teamNow()));
         } else if (game == DRAW) {
-            word = PartyData.drawWord(order.get(wi % order.size()));
+            word = PartyData.drawWord(deal());
             wi++;
             server.show("draw", word, null, PartyColors.team(teamNow()));
         }
@@ -197,7 +204,7 @@ public final class PartyView extends View {
         }
         if (game == QUIZ) {
             if (phase == P_PLAY && ok) setPhase(P_REVEAL);
-            else if (phase == P_PLAY && right) { card = pool[order.get(wi % order.size())].split("\\|"); wi++; setPhase(P_PLAY); }   // ▶ skips this question
+            else if (phase == P_PLAY && right) { card = pool[deal()].split("\\|"); wi++; setPhase(P_PLAY); }   // ▶ skips this question
             else if (phase == P_REVEAL) {
                 if (left) sel = (sel + teams - 1) % teams;
                 else if (right) sel = (sel + 1) % teams;
@@ -265,7 +272,7 @@ public final class PartyView extends View {
         else if (game == TABOO) drawTaboo(c);
         else drawDraw(c);
         if (volume != null && now < volUntil) app.pochette.tv.ui.RemoteView.drawGameVolume(c, W, s, volume.get());
-        if (phase == P_PLAY || phase == P_RESULT || server != null || phase == P_END) postInvalidateOnAnimation();
+        postInvalidateOnAnimation();                     // the background bands move all the time (no jump when a key is pressed)
     }
 
     private void drawScores(Canvas c) {

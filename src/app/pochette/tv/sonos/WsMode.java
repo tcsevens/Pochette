@@ -151,7 +151,6 @@ final class WsMode {
                     if (!add.isEmpty() || !remove.isEmpty()) SonosWs.modifyGroupMembers(coord.ws(), coord.groupId, add, remove);
                     if (!wanted.contains(coordUuid)) {
                         p.currentCoordUuid = wanted.get(0);      // the new coordinator shows in the next topology read
-                        if (p.prefs.roomUuid().equals(coordUuid)) p.prefs.roomUuid(wanted.get(0));
                     }
                 } catch (Exception e) {
                     err = e.getMessage();
@@ -200,7 +199,7 @@ final class WsMode {
 
                     // 1. rooms
                     List<String> wanted = new ArrayList<String>();
-                    for (String u : a.rooms) if (t.byUuid.containsKey(u)) wanted.add(u);
+                    for (String u : a.rooms.isEmpty() ? p.launchRooms(t) : a.rooms) if (t.byUuid.containsKey(u)) wanted.add(u);
                     SonosClient.Room coord;
                     String gid;
                     if (wanted.isEmpty()) {

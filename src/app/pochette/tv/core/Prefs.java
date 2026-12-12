@@ -10,9 +10,21 @@ public final class Prefs {
 
     public Prefs(Context c) { p = c.getSharedPreferences("pochette", Context.MODE_PRIVATE); }
 
-    /** "" = automatic (whichever room is playing). */
-    public String roomUuid() { return p.getString("room", ""); }
-    public void roomUuid(String v) { p.edit().putString("room", v).apply(); }
+    /** Default rooms (UUIDs, comma separated; an old single "followed speaker" reads as one). Empty = automatic. */
+    public java.util.List<String> defaultRooms() {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        for (String u : p.getString("room", "").split(",")) if (u.trim().length() > 0) out.add(u.trim());
+        return out;
+    }
+    public boolean isDefaultRoom(String uuid) { return defaultRooms().contains(uuid); }
+    /** Stars or unstars a room. */
+    public void toggleDefaultRoom(String uuid) {
+        java.util.List<String> l = defaultRooms();
+        if (!l.remove(uuid)) l.add(uuid);
+        StringBuilder sb = new StringBuilder();
+        for (String u : l) { if (sb.length() > 0) sb.append(','); sb.append(u); }
+        p.edit().putString("room", sb.toString()).apply();
+    }
 
     /** Guest Wi-Fi shown to guests as a QR code (stored on this TV only). */
     public String wifiSsid() { return p.getString("wifi_ssid", ""); }

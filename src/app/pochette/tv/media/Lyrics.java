@@ -108,28 +108,25 @@ public final class Lyrics {
         String t = simplify(title);
         if (t.length() == 0 || artist.length() == 0) { r.notFound = true; return r; }
         try {
-            JSONObject best = null;
+            // Every candidate (the exact match, then the search results), and keep the best version:
+            // word-by-word timing first, then line timing, then plain text; among those, the closest duration.
+            List<JSONObject> cands = new ArrayList<JSONObject>();
             String q = "track_name=" + enc(t) + "&artist_name=" + enc(primaryArtist(artist));
             if (album.length() > 0) q += "&album_name=" + enc(album);
             if (duration > 0) q += "&duration=" + duration;
             String body = get("https://lrclib.net/api/get?" + q);
-            if (body != null) best = new JSONObject(body);
-            if (best == null || (isEmpty(best.optString("syncedLyrics")) && !best.optBoolean("instrumental"))) {
-                String s = get("https://lrclib.net/api/search?track_name=" + enc(t) + "&artist_name=" + enc(primaryArtist(artist)));
-                if (s != null) {
+            if (body != null) { try { cands.add(new JSONObject(body)); } catch (Exception ignored) {} }
+            String s = get("https://lrclib.net/api/search?track_name=" + enc(t) + "&artist_name=" + enc(primaryArtist(artist)));
+            if (s != null) {
+                try {
                     JSONArray arr = new JSONArray(s);
-                    JSONObject plain = null;
-                    for (int i = 0; i < arr.length(); i++) {
-                        JSONObject o = arr.getJSONObject(i);
-                        int d = o.optInt("duration", 0);
-                        boolean durOk = duration == 0 || d == 0 || Math.abs(d - duration) <= 4;
-                        if (!durOk) continue;
-                        if (!isEmpty(o.optString("syncedLyrics"))) { best = o; plain = null; break; }
-                        if (plain == null && !isEmpty(o.optString("plainLyrics"))) plain = o;
-                    }
-                    if (plain != null && (best == null || isEmpty(best.optString("plainLyrics")))) best = plain;
-                }
+                    for (int i = 0; i < arr.length(); i++) cands.add(arr.getJSONObject(i));
+                } catch (Exception ignored) {}
             }
+            JSONObject best = pick(cands, duration);
+            if (best != null) app.pochette.tv.core.Journal.i("Lyrics", "\"" + t + "\": " + cands.size() + " version(s), kept "
+                    + new String[]{"word timing", "line timing", "plain text", "instrumental"}[rank(best)]
+                    + (duration > 0 && best.optInt("duration", 0) > 0 ? ", " + Math.abs(best.optInt("duration", 0) - duration) + " s from the track" : ""));
             if (best == null) { r.notFound = true; return r; }
             if (best.optBoolean("instrumental")) { r.instrumental = true; return r; }
             String synced = best.optString("syncedLyrics");
@@ -155,6 +152,29 @@ public final class Lyrics {
             r.notFound = true;
         }
         return r;
+    }
+
+    /** Rank 0 = word-by-word timing, 1 = line timing, 2 = plain text, 3 = instrumental, -1 = unusable. */
+    private static int rank(JSONObject o) {
+        String sy = o.optString("syncedLyrics");
+        if (!isEmpty(sy)) return WORD.matcher(sy).find() ? 0 : 1;
+        if (!isEmpty(o.optString("plainLyrics"))) return 2;
+        return o.optBoolean("instrumental") ? 3 : -1;
+    }
+
+    /** The best version: best rank, then the duration closest to the track's (more than 4 s away = another version). */
+    static JSONObject pick(List<JSONObject> cands, int duration) {
+        JSONObject best = null;
+        int bestRank = 99, bestGap = Integer.MAX_VALUE;
+        for (JSONObject o : cands) {
+            int rk = rank(o);
+            if (rk < 0) continue;
+            int d = o.optInt("duration", 0);
+            int gap = duration > 0 && d > 0 ? Math.abs(d - duration) : 0;
+            if (gap > 4) continue;
+            if (rk < bestRank || (rk == bestRank && gap < bestGap)) { best = o; bestRank = rk; bestGap = gap; }
+        }
+        return best;
     }
 
     private static final Pattern WORD = Pattern.compile("<(\\d+):(\\d+)(?:[.:](\\d+))?>");

@@ -343,7 +343,6 @@ public final class Poller {
                     if (!wanted.contains(coordUuid)) {
                         SonosClient.delegate(coord.ip, wanted.get(0));
                         currentCoordUuid = wanted.get(0);
-                        if (prefs.roomUuid().equals(coordUuid)) prefs.roomUuid(wanted.get(0));
                     }
                 } catch (Exception e) {
                     err = e.getMessage();
@@ -449,21 +448,36 @@ public final class Poller {
 
 
     SonosClient.Room chooseTarget() throws Exception {
-        String wanted = prefs.roomUuid();
-        if (wanted.length() > 0 && topo.byUuid.containsKey(wanted)) {
-            return topo.coordinatorFor(wanted);
+        // Default rooms first: their group while it plays music.
+        SonosClient.Room def = null;
+        for (String u : prefs.defaultRooms()) {
+            if (!topo.byUuid.containsKey(u)) continue;
+            SonosClient.Room c = topo.coordinatorFor(u);
+            if (c == null) continue;
+            if (def == null) def = c;
+            if (isPlayingMusic(c)) return c;
         }
-        // Automatic: stick with the current group while it plays, otherwise take any group playing music.
+        // Automatic: stick with the current group while it plays, otherwise take any group playing music
+        // (silent default rooms do not hide music playing elsewhere); nothing plays: back to the default rooms.
         List<SonosClient.Room> coords = topo.coordinators();
         SonosClient.Room current = currentCoordUuid == null ? null : topo.byUuid.get(currentCoordUuid);
         if (current != null && !current.isCoordinator()) current = topo.coordinatorFor(current.uuid);
-        if (coords.size() <= 1) return coords.isEmpty() ? current : coords.get(0);
-        if (current != null && isPlayingMusic(current)) return current;
+        if (coords.size() <= 1) return coords.isEmpty() ? (def != null ? def : current) : coords.get(0);
+        if (current != null && current != def && isPlayingMusic(current)) return current;
         for (SonosClient.Room r : coords) {
-            if (r == current) continue;
+            if (r == current || r == def) continue;
             if (isPlayingMusic(r)) return r;
         }
-        return current != null ? current : coords.get(0);
+        return def != null ? def : current != null ? current : coords.get(0);
+    }
+
+    /** Rooms for a launch that has none of its own: the default rooms when the current group plays nothing, else none (= the playing group). */
+    List<String> launchRooms(SonosClient.Topology t) {
+        List<String> out = new ArrayList<String>();
+        SonosClient.Room cur = currentCoordUuid != null && t.byUuid.containsKey(currentCoordUuid) ? t.coordinatorFor(currentCoordUuid) : null;
+        if (cur != null && isPlayingMusic(cur)) return out;
+        for (String u : prefs.defaultRooms()) if (t.byUuid.containsKey(u)) out.add(u);
+        return out;
     }
 
     boolean isPlayingMusic(SonosClient.Room r) {
@@ -904,7 +918,7 @@ public final class Poller {
 
                     // 1. rooms
                     List<SonosClient.Room> wanted = new ArrayList<SonosClient.Room>();
-                    for (String u : a.rooms) { SonosClient.Room r = t.byUuid.get(u); if (r != null) wanted.add(r); }
+                    for (String u : a.rooms.isEmpty() ? launchRooms(t) : a.rooms) { SonosClient.Room r = t.byUuid.get(u); if (r != null) wanted.add(r); }
                     SonosClient.Room coord = null;
                     if (wanted.isEmpty()) {
                         coord = currentCoordUuid != null ? t.coordinatorFor(currentCoordUuid) : null;

@@ -661,6 +661,10 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         return null;
     }
 
+    @Override public void starToggle(int section, MenuOverlay.Row row) {
+        if (section == MenuOverlay.SEC_ROOMS) roomsMenu.star(row.id);
+    }
+
     @Override public String sortDelete(int section, MenuOverlay.Row row) {
         if (row.id == null) return null;
         if (section == MenuOverlay.SEC_GAMES) return games.sortDelete(row.id);
