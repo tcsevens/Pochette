@@ -196,9 +196,15 @@ public final class InfoView extends View {
 
     @Override protected void onDraw(Canvas c) {
         float W = getWidth(), H = getHeight(), s = H / 1080f;
-        c.drawColor(BG);
+        // A veil over the music screen (still visible, dimmed), and a glassy rounded panel.
+        c.drawColor(0xD90C0818);
         float pl = W * 0.07f, pr = W * 0.93f, pt = H * 0.09f, pb = H * 0.91f;
-        rect(c, pl, pt, pr, pb, PANEL);
+        panelRf.set(pl, pt, pr, pb);
+        fill.setColor(0xB3231A42);
+        c.drawRoundRect(panelRf, 34f * s, 34f * s, fill);
+        fill.setStyle(Paint.Style.STROKE); fill.setStrokeWidth(1.5f * s); fill.setColor(0x33FFFFFF);
+        c.drawRoundRect(panelRf, 34f * s, 34f * s, fill);
+        fill.setStyle(Paint.Style.FILL);
         float pad = 44f * s, x = pl + pad, w = pr - pl - 2 * pad;
 
         drawPager(c, W, H, s, pl, pr, pt, pb, x);
@@ -209,19 +215,17 @@ public final class InfoView extends View {
         }
 
         String head = page != null ? page.title : (title.length() > 0 ? title : artist);
-        text(c, head, x, pt + 128f * s, 44f * s, 0xFFFFFFFF, bold, Paint.Align.LEFT);
+        text(c, head, x, pt + 150f * s, 46f * s, 0xFFFFFFFF, bold, Paint.Align.LEFT);
         String sub = artist;
         if (which == 0 && album.length() > 0) sub = artist.length() > 0 ? artist + "  ·  " + album : album;
-        if (sub.length() > 0 && !(page != null && which == 1)) text(c, sub, x, pt + 166f * s, 24f * s, LABEL, regular, Paint.Align.LEFT);
+        if (sub.length() > 0 && !(page != null && which == 1)) text(c, sub, x, pt + 190f * s, 24f * s, LABEL, regular, Paint.Align.LEFT);
 
-        float bodyTop = pt + 200f * s, bodyBot = pb - 84f * s;
+        float bodyTop = pt + 226f * s, bodyBot = pb - 84f * s;
         if (loading) {
             text(c, T.t("Chargement…"), pl + (pr - pl) / 2f, (bodyTop + bodyBot) / 2f, 28f * s, LABEL, regular, Paint.Align.CENTER);
         } else if (page == null) {
-            float cx = pl + (pr - pl) / 2f, cy = (bodyTop + bodyBot) / 2f, b = 52f * s;
-            rect(c, cx - b / 2f, cy - b - 6f * s, cx + b / 2f, cy - 6f * s, LABEL);
-            rect(c, cx - b / 2f + 3f * s, cy - b - 3f * s, cx + b / 2f - 3f * s, cy - 9f * s, PANEL);
-            text(c, "i", cx, cy - 18f * s, 34f * s, LABEL, medium, Paint.Align.CENTER);
+            float cx = pl + (pr - pl) / 2f, cy = (bodyTop + bodyBot) / 2f;
+            infoIcon(c, cx, cy - 34f * s, 26f * s, LABEL, s);
             text(c, T.t("Pas d'information disponible"), cx, cy + 40f * s, 30f * s, 0xFFFFFFFF, regular, Paint.Align.CENTER);
         } else {
             float size = 26f * s, lh = size * 1.42f;
@@ -266,7 +270,7 @@ public final class InfoView extends View {
         }
         // the list: one header per session, then its songs
         float qrSize = 300f * s, listR = pr - pad - qrSize - 60f * s;
-        float top = pt + 108f * s, bottom = pb - 70f * s, lh = 46f * s;
+        float top = pt + 116f * s, bottom = pb - 70f * s, lh = 46f * s;
         int rows = Math.max(1, (int) ((bottom - top) / lh));
         List<Object> lines = new ArrayList<Object>();               // String = header, Entry = song
         int selLine = 0, k = 0;
@@ -308,25 +312,40 @@ public final class InfoView extends View {
     /** Tabs (with their small icons), side arrows and dots: shows that ◀ ▶ leads to the other pages. */
     private void drawPager(Canvas c, float W, float H, float s, float pl, float pr, float pt, float pb, float x) {
         int[] pages = pages();
-        float size = 22f * s, ty = pt + 58f * s, tx = x, gap = 44f * s, ic = 22f * s;
-        float mid = ty - size * 0.36f;                                   // optical middle of the label, for the icons
+        // Tabs as pills, centred at the top of the panel: the current one white, the others on a faint track.
+        float size = 22f * s, ph = 52f * s, ic = 22f * s, padX = 26f * s, gapIn = 10f * s, track = 6f * s;
+        float[] wsz = new float[pages.length];
+        float total = 0;
+        for (int k = 0; k < pages.length; k++) {
+            String name = tabName(pages[k]);
+            wsz[k] = padX * 2 + ic + gapIn + measure(name, size, bold);
+            total += wsz[k];
+        }
+        float tx = (pl + pr) / 2f - total / 2f, top = pt + 26f * s;
+        if (pages.length > 1) {
+            panelRf.set(tx - track, top - track, tx + total + track, top + ph + track);
+            fill.setColor(0x1FFFFFFF);
+            c.drawRoundRect(panelRf, (ph + 2 * track) / 2f, (ph + 2 * track) / 2f, fill);
+        }
         for (int k = 0; k < pages.length; k++) {
             int pg = pages[k];
             boolean on = pg == which;
-            String name = pg == 0 ? T.t("Musique") : pg == 1 ? T.t("Artiste(s)") : T.t("Historique");
-            int col = on ? GOLD : LABEL;
-            if (pg == 2) historyIcon(c, tx + ic / 2f, mid, ic / 2f, col, s); else infoIcon(c, tx + ic / 2f, mid, ic / 2f, col, s);
-            float lx = tx + ic + 10f * s, lw = measure(name, size, on ? bold : medium);
-            text(c, name, lx, ty, size, col, on ? bold : medium, Paint.Align.LEFT);
-            if (on) rect(c, tx, ty + 14f * s, lx + lw, ty + 18f * s, GOLD);
-            tx = lx + lw + gap;
+            if (on) {
+                panelRf.set(tx, top, tx + wsz[k], top + ph);
+                fill.setColor(0xFFFFFFFF);
+                c.drawRoundRect(panelRf, ph / 2f, ph / 2f, fill);
+            }
+            int col = on ? 0xFF26215C : LABEL;
+            float mid = top + ph / 2f;
+            if (pg == 2) historyIcon(c, tx + padX + ic / 2f, mid, ic / 2f, col, s); else infoIcon(c, tx + padX + ic / 2f, mid, ic / 2f, col, s);
+            text(c, tabName(pg), tx + padX + ic + gapIn, mid + size * 0.36f, size, col, on ? bold : medium, Paint.Align.LEFT);
+            tx += wsz[k];
         }
-        rect(c, x, ty + 18f * s, pr - 44f * s, ty + 19.5f * s, 0x33FFFFFF);
         if (pages.length < 2) return;
         float cy = (pt + pb) / 2f, ch = 34f * s;                          // side chevrons
         chevron(c, pl / 2f, cy, ch, false, s);
         chevron(c, W - pl / 2f, cy, ch, true, s);
-        float dy = pb + (H - pb) / 2f, dw = 10f * s, on = 30f * s, dg = 12f * s, total = 0;   // dots
+        float dy = pb + (H - pb) / 2f, dw = 10f * s, on = 30f * s, dg = 12f * s; total = 0;   // dots
         for (int pg : pages) total += (pg == which ? on : dw) + dg;
         float dx = W / 2f - (total - dg) / 2f;
         for (int pg : pages) {
@@ -336,6 +355,10 @@ public final class InfoView extends View {
             dx += w + dg;
         }
     }
+
+    private final android.graphics.RectF panelRf = new android.graphics.RectF();
+
+    private String tabName(int pg) { return pg == 0 ? T.t("Musique") : pg == 1 ? T.t("Artiste(s)") : T.t("Historique"); }
 
     private void chevron(Canvas c, float cx, float cy, float h, boolean right, float s) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -385,11 +408,8 @@ public final class InfoView extends View {
     }
 
     private void qr(Canvas c, String text, float x0, float y0, float size) {
-        boolean[][] m = app.pochette.tv.core.QrCode.encode(text);
-        int n = m.length;
-        float q = size / (n + 4);
-        fill.setColor(0xFFFFFFFF); c.drawRect(x0, y0, x0 + size, y0 + size, fill);
-        fill.setColor(0xFF000000);
-        for (int r = 0; r < n; r++) for (int k = 0; k < n; k++) if (m[r][k]) c.drawRect(x0 + (k + 2) * q, y0 + (r + 2) * q, x0 + (k + 3) * q, y0 + (r + 3) * q, fill);
+        fill.setShader(null);
+        fill.setColor(0xFFFFFFFF); c.drawRoundRect(new android.graphics.RectF(x0, y0, x0 + size, y0 + size), size * 0.04f, size * 0.04f, fill);
+        QrDraw.draw(c, text, x0, y0, size);
     }
 }

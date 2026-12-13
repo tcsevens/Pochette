@@ -70,6 +70,23 @@ public final class PartyView extends View {
     }
 
     public void setHost(Host h) { host = h; }
+
+    /** Keeps the game in progress so it can be resumed (cleared at the end). */
+    public interface Saver { void save(String state); void clear(); }
+    private Saver saver;
+    private int cat, resumeTurn;
+    private int[] resumeScores;
+    public void setSaver(Saver s) { saver = s; }
+    /** Resume: the turn to play again and the scores (call before start()). */
+    public void resumeAt(int turn, int[] sc) { resumeTurn = turn; resumeScores = sc; }
+    private String state() {
+        StringBuilder b = new StringBuilder();
+        b.append(game).append(';').append(teams).append(';').append(turns).append(';').append(duration).append(';')
+         .append(cat).append(';').append(turn).append(';');
+        for (int i = 0; i < teams; i++) { if (i > 0) b.append(','); b.append(scores[i]); }
+        return b.toString();
+    }
+    private void save() { if (saver != null && scores != null && turn < total) saver.save(state()); }
     /** QR payload to join the guest network ("" = no Wi-Fi step). Call before start(). */
     public void setWifi(String qr, String name) { wifiQr = qr == null ? "" : qr; wifiName = name == null ? "" : name; }
     public boolean active() { return getVisibility() == VISIBLE; }
@@ -85,8 +102,11 @@ public final class PartyView extends View {
 
     public void start(int game, int teams, int turns, int duration, int cat) {
         this.game = game; this.teams = Math.max(2, teams); this.turns = Math.max(1, turns); this.duration = duration;
+        this.cat = cat;
         scores = new int[this.teams];
-        turn = 0; wi = 0; sel = 0;
+        if (resumeScores != null) for (int i = 0; i < scores.length && i < resumeScores.length; i++) scores[i] = resumeScores[i];
+        turn = Math.max(0, resumeTurn); wi = 0; sel = 0;
+        resumeTurn = 0; resumeScores = null;
         total = game == QUIZ ? this.turns : this.teams * this.turns;
         pool = game == QUIZ ? PartyData.quizPool(cat) : null;
         int n = game == QUIZ ? pool.length : game == TABOO ? PartyData.tabooCount() : PartyData.drawCount();
@@ -99,13 +119,14 @@ public final class PartyView extends View {
         server = null;
         serverOk = true;
         if (game != QUIZ) { server = new PartyServer(); serverOk = server.start(); }
-        wifiStep = game != QUIZ && wifiQr.length() > 0;
+        wifiStep = false;                         // the Wi-Fi panel now sits beside the join code
         setVisibility(VISIBLE);
         beginTurn();
         postInvalidateOnAnimation();
     }
 
     public void close() {
+        save();
         if (server != null) { server.stop(); server = null; }
         setVisibility(GONE);
         if (host != null) host.partyClosed();
@@ -116,7 +137,8 @@ public final class PartyView extends View {
     private int teamNow() { return turn % teams; }
 
     private void beginTurn() {
-        if (turn >= total) { if (server != null) server.idle(); setPhase(P_END); return; }
+        if (turn >= total) { if (server != null) server.idle(); setPhase(P_END); if (saver != null) saver.clear(); return; }
+        save();
         found = 0; lastFound = ""; sel = game == QUIZ ? 0 : (teamNow() + 1) % teams;
         if (game == QUIZ) { card = pool[deal()].split("\\|"); wi++; setPhase(P_PLAY); }
         else { if (server != null) server.idle(); setPhase(P_READY); }
@@ -198,10 +220,6 @@ public final class PartyView extends View {
         boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
         boolean left = code == KeyEvent.KEYCODE_DPAD_LEFT, right = code == KeyEvent.KEYCODE_DPAD_RIGHT, down = code == KeyEvent.KEYCODE_DPAD_DOWN;
         if (phase == P_END) { if (ok) close(); return; }
-        if (game != QUIZ && phase == P_READY && wifiQr.length() > 0) {
-            if (wifiStep) { if (ok || right) wifiStep = false; invalidate(); return; }
-            if (left) { wifiStep = true; invalidate(); return; }
-        }
         if (game == QUIZ) {
             if (phase == P_PLAY && ok) setPhase(P_REVEAL);
             else if (phase == P_PLAY && right) { card = pool[deal()].split("\\|"); wi++; setPhase(P_PLAY); }   // ▶ skips this question
@@ -332,45 +350,31 @@ public final class PartyView extends View {
 
     // ---- qr / phone link
     private void drawQr(Canvas c, float x, float y, float size) {
-        boolean[][] m = QrCode.encode(server.url());
-        int n = m.length;
-        float q = size / (n + 4);
-        fill.setColor(0xFFFFFFFF); c.drawRect(x, y, x + size, y + size, fill);
-        fill.setColor(0xFF000000);
-        for (int r = 0; r < n; r++) for (int k = 0; k < n; k++) if (m[r][k]) c.drawRect(x + (k + 2) * q, y + (r + 2) * q, x + (k + 3) * q, y + (r + 3) * q, fill);
+        fill.setShader(null);
+        fill.setColor(0xFFFFFFFF); c.drawRoundRect(new android.graphics.RectF(x, y, x + size, y + size), size * 0.04f, size * 0.04f, fill);
+        app.pochette.tv.ui.QrDraw.draw(c, server.url(), x, y, size);
     }
 
     private void drawReady(Canvas c, String what) {
         int tc = teamNow();
-        if (wifiStep && serverOk && server != null && server.connected()) wifiStep = false;      // the phone is already here
-        if (wifiStep && wifiQr.length() > 0) {
-            txt(T.t("Étape 1 sur 2"), 90 * s, 110 * s, 30, 0xB0FFFFFF, regular, Paint.Align.LEFT);
-            txt(T.t("Rejoindre le Wi-Fi"), 90 * s, 200 * s, 72, 0xFFFFFFFF, bold, Paint.Align.LEFT);
-            txt(T.t("Scanne ce QR code avec l'appareil photo du téléphone."), 90 * s, 270 * s, 36, 0xFFF2C66B, regular, Paint.Align.LEFT);
-            txt(T.t("Réseau : ") + wifiName, 90 * s, 335 * s, 34, 0xFFFFFFFF, bold, Paint.Align.LEFT);
-            txt(T.t("Déjà connecté ? OK pour passer à l'étape 2"), 90 * s, 1030 * s, 26, 0x90FFFFFF, regular, Paint.Align.LEFT);
-            float sz = 620 * s, x0 = W - 90 * s - sz;
-            boolean[][] m = QrCode.encode(wifiQr);
-            int n = m.length;
-            float q = sz / (n + 4);
-            fill.setColor(0xFFFFFFFF); c.drawRect(x0, 300 * s, x0 + sz, 300 * s + sz, fill);
-            fill.setColor(0xFF000000);
-            for (int r = 0; r < n; r++) for (int k = 0; k < n; k++) if (m[r][k]) c.drawRect(x0 + (k + 2) * q, 300 * s + (r + 2) * q, x0 + (k + 3) * q, 300 * s + (r + 3) * q, fill);
-            return;
-        }
         fill.setColor(PartyColors.team(tc)); c.drawRect(90 * s, 90 * s, 102 * s, 230 * s, fill);
         txt(teamName(tc).toUpperCase(T.locale()), 130 * s, 150 * s, 60, 0xFFFFFFFF, bold, Paint.Align.LEFT);
         wrap(what, 130 * s, 170 * s, 1500 * s, 30, 0xE0FFFFFF, regular, Layout.Alignment.ALIGN_NORMAL);
         if (!serverOk) { txt(T.t("Impossible de démarrer la page pour téléphone"), W / 2f, 600 * s, 36, 0xFFFFB199, medium, Paint.Align.CENTER); return; }
+        // One screen, like Infiltrators and Friends: the big join code on the left, the Wi-Fi panel on the right.
         boolean con = server.connected();
-        txt(con ? T.t("Téléphone connecté") : T.t("Scanne ce QR code avec ton téléphone"), W / 2f, 330 * s, 48, con ? 0xFF7CFF8A : 0xFFFFFFFF, bold, Paint.Align.CENTER);
-        float qs = 500 * s;
-        drawQr(c, (W - qs) / 2f, 360 * s, qs);
-        txt(server.url().replace("http://", "").replaceAll("/\\?t=.*", "") + "   ·   " + T.t("(même Wi-Fi que la télé)"), W / 2f, 895 * s, 24, 0x90FFFFFF, regular, Paint.Align.CENTER);
-        float bw = 520 * s, bx = (W - bw) / 2f;
-        fill.setColor(0xFF3FB87A); c.drawRect(bx, 925 * s, bx + bw, 1010 * s, fill);
-        txt(T.t("OK : commencer"), W / 2f, 982 * s, 42, 0xFF05200F, bold, Paint.Align.CENTER);
-        if (wifiQr.length() > 0) txt(T.t("◀ : QR code du Wi-Fi"), 90 * s, 1050 * s, 22, 0x90FFFFFF, regular, Paint.Align.LEFT);
+        float qs = 480 * s, qx = 120 * s, qy = 380 * s;
+        drawQr(c, qx, qy, qs);
+        float tx = qx + qs + 50 * s;
+        txt(con ? T.t("Téléphone connecté") : T.t("Scanne pour jouer"), tx, qy + 60 * s, 42, con ? 0xFF7CFF8A : 0xFFFFFFFF, bold, Paint.Align.LEFT);
+        txt(T.t("Même Wi-Fi que la télé."), tx, qy + 120 * s, 28, 0xB0FFFFFF, regular, Paint.Align.LEFT);
+        txt(T.t("ou tape"), tx, qy + 280 * s, 24, 0x90FFFFFF, regular, Paint.Align.LEFT);
+        txt(server.url().replace("http://", "").replaceAll("/\\?t=.*", ""), tx, qy + 320 * s, 30, 0xFFFFFFFF, bold, Paint.Align.LEFT);
+        float rx = 1080 * s, rw = W - 90 * s - rx;
+        if (wifiQr.length() > 0) app.pochette.tv.ui.WifiCard.joinPanel(c, rx, qy, rw, wifiQr, wifiName, bold, regular, s);
+        float bx = rx;
+        fill.setColor(0xFF3FB87A); c.drawRoundRect(new android.graphics.RectF(bx, 925 * s, bx + rw, 1010 * s), 42 * s, 42 * s, fill);
+        txt(T.t("OK : commencer"), bx + rw / 2f, 982 * s, 42, 0xFF05200F, bold, Paint.Align.CENTER);
     }
 
     // ---- taboo

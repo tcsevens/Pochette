@@ -31,9 +31,9 @@ import java.util.List;
  * (a click makes some soundbars switch to the TV input and cut the music).
  */
 public class MenuOverlay extends View {
-    public static final int SEC_PLAY = 0, SEC_AMB = 1, SEC_FAV = 2, SEC_GAMES = 3, SEC_ROOMS = 4, SEC_DISPLAY = 5, SEC_SETTINGS = 6, SEC_HELP = 7;
-    public static final String[] SEC_NAMES = {"Lecture", "Ambiances", "Favoris", "Party games", "Pièces", "Affichage", "Réglages", "À propos"};
-    private static final int[] SEC_ICONS = {0, 5, 8, 6, 1, 2, 3, 4};
+    public static final int SEC_PLAY = 0, SEC_AMB = 1, SEC_FAV = 2, SEC_ROOMS = 3, SEC_GAMES = 4, SEC_DISPLAY = 5, SEC_SETTINGS = 6, SEC_HELP = 7;
+    public static final String[] SEC_NAMES = {"Lecture", "Ambiances", "Favoris", "Pièces", "Party games", "Affichage", "Réglages", "À propos"};
+    private static final int[] SEC_ICONS = {0, 5, 8, 1, 6, 2, 3, 4};
 
     /** One ambiance card of the grid. theme = Ambiance.T_*, or -1 for the "new" card. */
     public static final class Card {
@@ -164,6 +164,13 @@ public class MenuOverlay extends View {
         String sortMove(int section, Row row, int dir);
         /** Deletes that item of a list to rearrange; the id of the row to put the cursor on afterwards, or null. */
         String sortDelete(int section, Row row);
+        /** The shared queue's card over the music (« File » button of the bottom bar). */
+        void openQueueCard();
+        /** OK held 3 s on « File »: the queue's code on screen, on or off; returns the new state. */
+        boolean queueQrToggle();
+        /** Ring of a held OK on « File » (0..1), -1 hides it. */
+        void queueHold(float p);
+        void toast(String t);
         /** ▶ on a check row with a star: toggles the star. */
         void starToggle(int section, Row row);
         /** Next tracks of the queue and jumping to one of them. */
@@ -496,17 +503,19 @@ public class MenuOverlay extends View {
             boolean hasQ = !host.upNext().isEmpty();
             boolean goRight = code == KeyEvent.KEYCODE_DPAD_RIGHT, goLeft = code == KeyEvent.KEYCODE_DPAD_LEFT;
             if (tIdx == 5 && (goRight || goLeft) && first) {                // the alarm clock, far right
-                if (goLeft) {
-                    if (hasQ) { zone = Z_QUEUE; qIdx = Math.max(0, Math.min(qShown, Math.min(3, host.upNext().size())) - 1); }
-                    else tIdx = 3;
-                } else if (toEdge) { zone = Z_RAIL; enterRailItem(); }
+                if (goLeft) tIdx = 6;
+                else if (toEdge) { zone = Z_RAIL; enterRailItem(); }
+            } else if (tIdx == 6 && (goRight || goLeft) && first) {         // « File » (shared queue), left of the alarm clock
+                if (goRight) tIdx = 5;
+                else if (hasQ) { zone = Z_QUEUE; qIdx = Math.max(0, Math.min(qShown, Math.min(3, host.upNext().size())) - 1); }
+                else tIdx = 3;
             } else if ((goRight || goLeft) && first) {
                 // left to right: info (4), previous (0), play (1), next (2), volume (3), alarm (5)
                 int pos = tIdx == 4 ? 0 : tIdx + 1;
                 if (goRight && pos < 4) tIdx = T_ORDER[pos + 1];
                 else if (goLeft && pos > 0) tIdx = T_ORDER[pos - 1];
                 else if (goRight && hasQ) { zone = Z_QUEUE; qIdx = 0; }
-                else if (goRight && !toEdge) tIdx = 5;
+                else if (goRight && !toEdge) tIdx = 6;
                 else if (toEdge) { zone = Z_RAIL; enterRailItem(); }
             } else if (tIdx == 3 && (up || down)) {
                 host.volumeStep(up ? 1 : -1, e.getRepeatCount());
@@ -521,6 +530,18 @@ public class MenuOverlay extends View {
                 }
             } else if (ok && first && tIdx == 5) {
                 tm = true; tmRow = 0; tmMin = host.timerMin();
+            } else if (ok && tIdx == 6) {                                    // « File »: OK = its card, OK held 3 s = its code on screen on / off
+                long now = android.os.SystemClock.uptimeMillis();
+                if (first) { okDown = true; okLong = false; qDownAt = now; }
+                else if (okDown && !okLong) {
+                    long held = now - qDownAt;
+                    if (held >= 3000) {
+                        okLong = true;
+                        host.queueHold(-1f);
+                        boolean on = host.queueQrToggle();
+                        host.toast(on ? T.t("QR de la file affiché à l'écran") : T.t("QR de la file masqué"));
+                    } else if (held >= 350) host.queueHold(held / 3000f);    // the same filling ring as the remote mode
+                }
             } else if (ok && first) {
                 host.transport(tIdx);
             }
@@ -534,7 +555,7 @@ public class MenuOverlay extends View {
             if (qIdx >= n) qIdx = n - 1;
             if (code == KeyEvent.KEYCODE_DPAD_RIGHT && first) {
                 if (qIdx < n - 1) qIdx++;
-                else { zone = Z_TRANSPORT; tIdx = 5; }
+                else { zone = Z_TRANSPORT; tIdx = 6; }
             } else if (code == KeyEvent.KEYCODE_DPAD_LEFT && first) {
                 if (qIdx > 0) qIdx--;
                 else { zone = Z_TRANSPORT; tIdx = 3; }
@@ -740,6 +761,8 @@ public class MenuOverlay extends View {
         if (okKey && visible && zone == Z_TRANSPORT && okDown) {
             okDown = false;
             if (!okLong && tIdx == 3) host.transport(3);
+            if (tIdx == 6) host.queueHold(-1f);
+            if (!okLong && tIdx == 6) host.openQueueCard();
             bump();
             return true;
         }
@@ -1683,7 +1706,8 @@ public class MenuOverlay extends View {
         return w + 16f * s;
     }
 
-    private int qShown = 3;   // queue items that fit left of the room / Spotify marks
+    private int qShown = 3;
+    private boolean marksTop;   // the room / Spotify marks sit on the time line (a track with a length is playing)   // queue items that fit left of the room / Spotify marks
 
     private float markWidth(String label, float s) {
         resetTp();
@@ -1701,9 +1725,11 @@ public class MenuOverlay extends View {
         int a = (int) (255 * stripA);
         String rlab = host.roomsLabel();
         boolean hasRooms = rlab != null && rlab.length() > 0;
-        float mt = top + 24f * s;                                                      // first mark on the baseline of the elapsed / remaining times
-        int lines = roomsMark(c, marksR, mt, s, true, a);
-        spotifyMark(c, marksR, hasRooms ? mt + ((lines - 1) * MARK_LINE + 20f) * s : mt, s, true, a);
+        if (!marksTop) {
+            float mt = top + 24f * s;                                                  // first mark on the baseline of the elapsed / remaining times
+            int lines = roomsMark(c, marksR, mt, s, true, a);
+            spotifyMark(c, marksR, hasRooms ? mt + ((lines - 1) * MARK_LINE + 20f) * s : mt, s, true, a);
+        }
         boolean f = visible && zone == Z_TRANSPORT && tIdx == 5, run = KitchenTimer.running();
         float ax = rEdge - 12f * s;
         drawAlarm(c, ax, ulY - (run ? 34f : 21f) * s, s, al(run ? 0xFF5DCAA5 : f ? 0xFFFFFFFF : 0x99FFFFFF));
@@ -1715,7 +1741,36 @@ public class MenuOverlay extends View {
             postInvalidateDelayed(500);
         }
         if (f) { fill.setColor(al(ACCENT)); c.drawRect(ax - 16f * s, ulY, ax + 16f * s, ulY + 3f * s, fill); }
+        {   // « File »: two notes and a plus (guests add songs)
+            boolean fq = visible && zone == Z_TRANSPORT && tIdx == 6;
+            float qx = ax - 54f * s, qy = ulY - 21f * s, h = 11f * s;
+            int col = al(fq ? 0xFFFFFFFF : 0x99FFFFFF);
+            fill.setShader(null);
+            fill.setStyle(Paint.Style.FILL); fill.setColor(col);
+            float nx = qx - 9f * s, ny = qy + 6f * s;                        // beamed notes
+            c.drawOval(new RectF(nx - 4f * s, ny - 3f * s, nx + 3f * s, ny + 3f * s), fill);
+            c.drawOval(new RectF(nx + 6f * s, ny - 5f * s, nx + 13f * s, ny + 1f * s), fill);
+            c.drawRect(nx + 1.6f * s, ny - 14f * s, nx + 3f * s, ny, fill);
+            c.drawRect(nx + 11.6f * s, ny - 16f * s, nx + 13f * s, ny - 2f * s, fill);
+            Path beam = new Path();
+            beam.moveTo(nx + 1.6f * s, ny - 14f * s); beam.lineTo(nx + 13f * s, ny - 16f * s);
+            beam.lineTo(nx + 13f * s, ny - 12.5f * s); beam.lineTo(nx + 1.6f * s, ny - 10.5f * s); beam.close();
+            c.drawPath(beam, fill);
+            float px = qx + 10f * s, py = qy - 6f * s;                       // plus
+            c.drawRect(px - 5f * s, py - 1.2f * s, px + 5f * s, py + 1.2f * s, fill);
+            c.drawRect(px - 1.2f * s, py - 5f * s, px + 1.2f * s, py + 5f * s, fill);
+            if (fq) {
+                fill.setColor(al(ACCENT));
+                c.drawRect(qx - 16f * s, ulY, qx + 16f * s, ulY + 3f * s, fill);
+                resetTp();
+                tp.setTypeface(medium); tp.setTextSize(11f * s); tp.setColor(al(0xFFB8A8F0)); tp.setTextAlign(Paint.Align.CENTER);
+                c.drawText(T.t("File partagée"), qx, qy - h - 8f * s, tp);
+                tp.setTextAlign(Paint.Align.LEFT);
+            }
+        }
     }
+    private final RectF qrRf = new RectF();
+    private long qDownAt;
 
     private void drawTransport(Canvas c, int W, int H, float s) {
         List<SonosClient.Item> q = host.upNext();
@@ -1741,13 +1796,26 @@ public class MenuOverlay extends View {
             long p = host.positionMs() / 1000, d = dur / 1000, rem = Math.max(0, d - p);
             c.drawText(p / 60 + ":" + (p % 60 < 10 ? "0" : "") + p % 60, x0, top + 24f * s, tp);
             tp.setTextAlign(Paint.Align.RIGHT);
-            c.drawText("-" + rem / 60 + ":" + (rem % 60 < 10 ? "0" : "") + rem % 60, W - x0 + 60f * s, top + 24f * s, tp);
+            String remT = "-" + rem / 60 + ":" + (rem % 60 < 10 ? "0" : "") + rem % 60;
+            c.drawText(remT, W - x0 + 60f * s, top + 24f * s, tp);
+            float remW = tp.measureText(remT);
+            tp.setTextAlign(Paint.Align.LEFT);
             rowCy = top + 64f * s;
+            // The room / Spotify marks go on this line, left of the remaining time: the row below keeps its whole
+            // width for the "up next" titles (3 fit even with a long group name).
+            marksTop = true;
+            int a = (int) (255 * stripA);
+            float xr = W - x0 + 60f * s - remW - 28f * s;
+            if (host.spotifyState() != 0) { spotifyMark(c, xr, top + 24f * s, s, true, a); xr -= markWidth("SPOTIFY", s) + 22f * s; }
+            String rl = host.roomsLabel();
+            if (rl != null && rl.length() > 0) roomsMark(c, xr - markWidth(rl.toUpperCase(T.locale()), s), top + 24f * s, s, false, a);
+        } else {
+            marksTop = false;
         }
         // The fewer titles are queued, the more room the controls get (and when none, they sit in the middle).
         final float k = n >= 3 ? 1f : n == 2 ? 1.15f : n == 1 ? 1.35f : 1.5f;
         final float rEdge = W - x0 + 60f * s;                 // right edge shared by the end time, the alarm clock and its time
-        final float marksR = rEdge - 52f * s;
+        final float marksR = rEdge - 104f * s;                // room for the « File » button and the alarm clock
         // The controls group, measured from its origin ox: three transport icons, then the volume.
         // A bigger volume gets longer, not thicker: its squares keep the same height.
         float vxOff = 188f * k * s;
@@ -1768,8 +1836,10 @@ public class MenuOverlay extends View {
         float markLeft = marksR;
         if (n > 0) {
             float mwMax = 0;
-            mwMax = Math.max(mwMax, roomsMarkWidth(s));
-            if (host.spotifyState() != 0) mwMax = Math.max(mwMax, markWidth("SPOTIFY", s));
+            if (!marksTop) {
+                mwMax = Math.max(mwMax, roomsMarkWidth(s));
+                if (host.spotifyState() != 0) mwMax = Math.max(mwMax, markWidth("SPOTIFY", s));
+            }
             markLeft = marksR - mwMax;
             float avail = markLeft - 24f * s - qx;
             for (int cnt = n; cnt >= 1; cnt--) {

@@ -20,7 +20,7 @@ final class TimerPill {
     }
 
     /** True while something is drawn, so the caller keeps the screen refreshing. */
-    boolean draw(Canvas c, Paint tp, Typeface regular, Typeface bold, int W, int H, float bottomInset) {
+    boolean draw(Canvas c, Paint tp, Typeface regular, Typeface bold, int W, int H, float bottomInset, float maxBottom) {
         boolean running = KitchenTimer.running(), done = !running && KitchenTimer.doneShown();
         if (!running && !done) return false;
         if (running && KitchenTimer.remaining() > 60000) return false;     // the alarm clock of the bottom bar shows it before that
@@ -31,7 +31,7 @@ final class TimerPill {
         tp.setTypeface(bold); tp.setTextSize(h * 0.40f);
         float tw = tp.measureText(time);
         float w = h * 0.30f + r * 2 + h * 0.28f + tw + h * 0.42f;
-        float bottom = Math.min(H * 0.885f, H - bottomInset - H * 0.015f);       // always above the bottom bar when it shows
+        float bottom = Math.min(Math.min(H * 0.885f, H - bottomInset - H * 0.015f), maxBottom);   // above the bottom bar, and above a code in the corner
         float x = W * 0.97f - w, y = bottom - h;
         float pulse = done ? 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 220.0) : 0f;
         fill.setStyle(Paint.Style.FILL);

@@ -84,6 +84,7 @@ public final class SpotifySetupView extends View {
         boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
         if (page == 0 && ok) { page = 1; startServer(); invalidate(); }
         else if (page == 1 && code == KeyEvent.KEYCODE_DPAD_LEFT) { page = 0; invalidate(); }
+        else if (page == 1 && ok && server != null && server.signedIn()) close(spotify.connected());
         return true;
     }
 
@@ -165,9 +166,7 @@ public final class SpotifySetupView extends View {
         float side = mp * (n + 4);
         float l = cx - side / 2f;
         rect(c, l, top, l + side, top + side, 0xFFFFFFFF);
-        for (int y = 0; y < n; y++)
-            for (int x = 0; x < n; x++)
-                if (qr[y][x]) rect(c, l + (x + 2) * mp, top + (y + 2) * mp, l + (x + 3) * mp, top + (y + 3) * mp, BG);
+        app.pochette.tv.ui.QrDraw.draw(c, content, l, top, side, BG, 0xFF1DB954);
     }
 
     // ------------------------------------------------------------------ drawing
@@ -209,17 +208,22 @@ public final class SpotifySetupView extends View {
             y += 14f * s;
         }
         // button + hint
-        float by = H * 0.90f;
-        String b = T.t("OK : j'ai tout");
-        float bw = measure(b, 28f * s, medium) + 56f * s;
-        rect(c, x0, by - 34f * s, x0 + bw, by + 18f * s, ACCENT);
-        text(c, b, x0 + bw / 2f, by + 3f * s, 28f * s, BG, medium, Paint.Align.CENTER);
-        text(c, T.t("Retour : fermer"), x0 + bw + 36f * s, by + 3f * s, 24f * s, LABEL, regular, Paint.Align.LEFT);
+        greenButton(c, W / 2f, H * 0.885f, s, T.t("OK, j'ai tout"));
+        text(c, T.t("Retour : fermer"), W / 2f, H * 0.965f, 22f * s, LABEL, regular, Paint.Align.CENTER);
 
         float cx = W * 0.79f, q = H * 0.44f, top = H * 0.24f;
         drawQr(c, cx, top, q, DASHBOARD);
         text(c, "developer.spotify.com/dashboard", cx, top + q + 62f * s, 26f * s, 0xFFFFFFFF, mono, Paint.Align.CENTER);
         text(c, T.t("Cette étape ne se fait qu'une fois."), cx, top + q + 112f * s, 24f * s, LABEL, regular, Paint.Align.CENTER);
+    }
+
+    /** Spotify's big round green button, centred on (cx, cy). */
+    private void greenButton(Canvas c, float cx, float cy, float s, String label) {
+        float ts = 34f * s, bh = 84f * s, bw = Math.max(380f * s, measure(label, ts, bold) + 120f * s);
+        android.graphics.RectF r = new android.graphics.RectF(cx - bw / 2f, cy - bh / 2f, cx + bw / 2f, cy + bh / 2f);
+        fill.setColor(0xFF1DB954);
+        c.drawRoundRect(r, bh / 2f, bh / 2f, fill);
+        text(c, label, cx, cy + ts * 0.36f, ts, 0xFF000000, bold, Paint.Align.CENTER);
     }
 
     private void drawConnect(Canvas c, float W, float H, float s, float x0, float y, float colW, float size) {
@@ -247,7 +251,8 @@ public final class SpotifySetupView extends View {
         String[] st = {T.t("En attente du téléphone…"), T.t("En attente du Client ID…"),
                 T.t("En attente de la connexion…"), T.t("En attente de l'adresse collée…")};
         String status = current < 0 ? T.t("Spotify est connecté.") : st[current];
-        text(c, status + "  ·  " + T.t("Retour pour fermer"), x0 + 4 * (sq + 10f * s) + 14f * s, fy - 4f * s, 24f * s, LABEL, regular, Paint.Align.LEFT);
+        if (current < 0) greenButton(c, W / 2f, H * 0.885f, s, T.t("OK, terminé"));
+        else text(c, status + "  ·  " + T.t("Retour pour fermer"), x0 + 4 * (sq + 10f * s) + 14f * s, fy - 4f * s, 24f * s, LABEL, regular, Paint.Align.LEFT);
 
         float cx = W * 0.77f, q = H * 0.46f, top = H * 0.22f;
         if (serverFailed || server == null || !server.isRunning()) {

@@ -50,6 +50,12 @@ public final class Prefs {
     private static String newToken() { return Long.toString(Math.abs(new java.util.Random().nextLong()), 36).substring(0, 8); }
     /** Keep the shared-queue page up whenever Pochette is open, so saved links work. */
     public boolean queueKeep() { return p.getBoolean("queue_keep", true); }
+    /** The shared queue's code always on the music screen: 0 hidden, 1 top right (under the clock), 2 bottom right. */
+    public int queuePos() { return p.getInt("queue_pos", 0); }
+    public void queuePos(int v) { p.edit().putInt("queue_pos", v).apply(); if (v > 0) p.edit().putInt("queue_pos_last", v).apply(); }
+    /** Where it goes when turned on with OK held on « File » (top right the first time). */
+    public int queuePosLast() { return p.getInt("queue_pos_last", 1); }
+    public boolean queueShow() { return queuePos() > 0; }
     public void queueKeep(boolean v) { p.edit().putBoolean("queue_keep", v).apply(); }
     public String manualIp() { return p.getString("manual_ip", ""); }
     public void manualIp(String v) { p.edit().putString("manual_ip", v).apply(); }
@@ -208,6 +214,9 @@ public final class Prefs {
     // game settings
     public int gameInt(String k, int d) { return p.getInt("g_" + k, d); }
     public void setGameInt(String k, int v) { p.edit().putInt("g_" + k, v).apply(); }
+    /** A saved game in progress ("" = none), per game ("m0".."m2" music games, "p4".."p6" party games). */
+    public String savedGame(String k) { return p.getString("save_" + k, ""); }
+    public void savedGame(String k, String v) { p.edit().putString("save_" + k, v == null ? "" : v).apply(); }
     public String gameFav() { return p.getString("g_fav", ""); }
     public void gameFav(String v) { p.edit().putString("g_fav", v).apply(); }
     /** Ambiance favourite of « Les Consiglieri » ("" = no music). One per pack, Mafia only for now. */

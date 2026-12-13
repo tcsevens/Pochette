@@ -756,9 +756,7 @@ public final class ConsiglieriView extends View {
         int n = m.length;
         float q = size / (n + 4);
         rect(x, y, x + size, y + size, 0xFFFFFFFF);
-        fill.setColor(0xFF1A0E08);
-        for (int r = 0; r < n; r++) for (int k = 0; k < n; k++)
-            if (m[r][k]) c.drawRect(X(x + (k + 2) * q), Y(y + (r + 2) * q), X(x + (k + 3) * q) + 0.5f, Y(y + (r + 3) * q) + 0.5f, fill);
+        app.pochette.tv.ui.QrDraw.draw(c, url, X(x), Y(y), X(x + size) - X(x), 0xFF1A0E08, BORDEAUX);
     }
 
     /** Place card (name card at the table). */

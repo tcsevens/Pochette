@@ -40,8 +40,16 @@ public class RemoteView extends View {
         line.setStrokeCap(Paint.Cap.ROUND);
     }
 
+    /** True while the menu or its bottom bar is up: the badge steps aside (it sits where the bar's « i » is). */
+    public interface Cover { boolean covered(); }
+    private Cover cover;
+    public void setCover(Cover c) { cover = c; }
+
     /** Progress of the held OK (0..1), or -1 to hide the ring. */
-    public void ring(float p) { ring = p; invalidate(); }
+    public void ring(float p) { ring = p; ringLabel = null; invalidate(); }
+    /** Same ring with its own words (the shared queue's code uses it). */
+    public void ring(float p, String label) { ring = p; ringLabel = label; invalidate(); }
+    private String ringLabel;
 
     /** Mode on or off; showBadge = the small mark of the settings. */
     public void setOn(boolean v, boolean showBadge) {
@@ -65,7 +73,10 @@ public class RemoteView extends View {
         long now = SystemClock.uptimeMillis();
         boolean again = false;
         if (ring >= 0) drawRing(c, W / 2f, H / 2f, s);
-        if (on && badge) again |= drawBadge(c, H, s, now);
+        if (on && badge) {
+            if (cover != null && cover.covered()) again = true;          // checked again until the bar goes away
+            else again |= drawBadge(c, H, s, now);
+        }
         if (on && now < volUntil) { drawVolume(c, W, H, s); again = true; }
         if (again) postInvalidateDelayed(200);
     }
@@ -81,7 +92,7 @@ public class RemoteView extends View {
         rf.set(cx - r, cy - r, cx + r, cy + r);
         c.drawArc(rf, -90, 360 * Math.min(1, ring), false, line);
         icon(c, cx, cy, 58 * s, GOLD, s);
-        text(c, on ? T.t("Désactiver le mode télécommande") : T.t("Mode télécommande"), cx, cy + r + 62 * s, 30 * s, INK, medium, Paint.Align.CENTER);
+        text(c, ringLabel != null ? ringLabel : on ? T.t("Désactiver le mode télécommande") : T.t("Mode télécommande"), cx, cy + r + 62 * s, 30 * s, INK, medium, Paint.Align.CENTER);
     }
 
     /** Bottom left; the word goes after a few seconds. Returns true while it still changes. */
@@ -90,7 +101,7 @@ public class RemoteView extends View {
         boolean word = since < WORD_MS;
         double t = System.currentTimeMillis() / 1000.0;
         float dx = (float) (Math.sin(t / 37.0) * 8 * s), dy = (float) (Math.cos(t / 53.0) * 6 * s);   // burn-in drift
-        float x = 44 * s + dx, h = 46 * s, y = H - 44 * s - h + dy;
+        float x = 44 * s + dx, h = 46 * s, y = H - 44 * s - h + dy;       // bottom left (hidden while the menu bar covers this corner)
         tp.setTypeface(medium); tp.setTextSize(22 * s);
         String label = T.t("Télécommande");
         float w = h + (word ? tp.measureText(label) + 16 * s : 0);

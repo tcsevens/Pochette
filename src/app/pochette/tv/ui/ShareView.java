@@ -40,10 +40,16 @@ public final class ShareView extends View {
 
     public boolean active() { return getVisibility() == VISIBLE; }
     /** wifiQr = QR payload to join the guest network, "" to skip step 1. */
+    private boolean cardMode;            // the queue as a card over the music (from the bottom bar)
+    public void openCard(QueueServer s, String wifiQr, String wifiName) {
+        open(s, wifiQr, wifiName);
+        cardMode = true;
+    }
     public void open(QueueServer s, String wifiQr, String wifiName) {
+        cardMode = false;
         server = s; setup = null;
         this.wifiQr = wifiQr; this.wifiName = wifiName;
-        stage = wifiQr.length() > 0 ? 0 : 1;
+        stage = 1;                               // one screen: the Wi-Fi panel sits beside the queue code
         setVisibility(VISIBLE); invalidate();
     }
     /** The screen with the address where the phone enters the Wi-Fi name and password. */
@@ -60,6 +66,7 @@ public final class ShareView extends View {
     public void openBirthday(app.pochette.tv.party.BirthdayFormServer b) { bday = b; themeSrv = null; logMode = false; backupMode = false; bgSrv = null; setup = null; server = null; setVisibility(VISIBLE); invalidate(); }
     public void openBackup(BgSetupServer b) { logMode = false; backupMode = true; bgSrv = b; setup = null; server = null; setVisibility(VISIBLE); invalidate(); }
     public void close() {
+        cardMode = false;
         boolean reload = backupMode && bgSrv != null && bgSrv.restored() > 0;
         backupMode = false;
         if (setup != null) { setup.stop(); setup = null; }
@@ -74,7 +81,6 @@ public final class ShareView extends View {
         if (code == KeyEvent.KEYCODE_BACK) close();
         else if (setup != null || bgSrv != null || themeSrv != null || bday != null) { if (ok) close(); }
         else if (stage == 0 && (ok || code == KeyEvent.KEYCODE_DPAD_RIGHT)) { stage = 1; invalidate(); }
-        else if (stage == 1 && wifiQr.length() > 0 && code == KeyEvent.KEYCODE_DPAD_LEFT) { stage = 0; invalidate(); }
         else if (ok) close();
     }
 
@@ -98,12 +104,9 @@ public final class ShareView extends View {
     }
 
     private void qr(Canvas c, String text, float x0, float y0, float size) {
-        boolean[][] m = QrCode.encode(text);
-        int n = m.length;
-        float q = size / (n + 4);
-        fill.setColor(0xFFFFFFFF); c.drawRect(x0, y0, x0 + size, y0 + size, fill);
-        fill.setColor(0xFF000000);
-        for (int r = 0; r < n; r++) for (int k = 0; k < n; k++) if (m[r][k]) c.drawRect(x0 + (k + 2) * q, y0 + (r + 2) * q, x0 + (k + 3) * q, y0 + (r + 3) * q, fill);
+        fill.setShader(null);
+        fill.setColor(0xFFFFFFFF); c.drawRoundRect(new android.graphics.RectF(x0, y0, x0 + size, y0 + size), size * 0.04f, size * 0.04f, fill);
+        QrDraw.draw(c, text, x0, y0, size);
     }
 
     /** Why the guest Wi-Fi is worth setting up (left column, under the setup instructions). */
@@ -117,9 +120,31 @@ public final class ShareView extends View {
         return y;
     }
 
+    /** The shared queue over the music: a white card on the right with its code, the Wi-Fi panel under it. */
+    private void drawCard(Canvas c, int W, int H, float s) {
+        float cw = 520 * s, x = W - 80 * s - cw, y = 90 * s, qs = 400 * s, ch = 600 * s;
+        android.graphics.RectF r = new android.graphics.RectF(x, y, x + cw, y + ch);
+        fill.setColor(0x66000000);
+        c.drawRoundRect(new android.graphics.RectF(x + 6 * s, y + 10 * s, x + cw + 6 * s, y + ch + 10 * s), 30 * s, 30 * s, fill);
+        fill.setColor(0xFFFFFFFF);
+        c.drawRoundRect(r, 30 * s, 30 * s, fill);
+        tp.setLetterSpacing(0.16f);
+        txt(c, T.t("File partagée").toUpperCase(T.locale()), x + cw / 2f, y + 58 * s, 24, QrDraw.ACCENT, bold, Paint.Align.CENTER, s);
+        tp.setLetterSpacing(0f);
+        QrDraw.draw(c, server.url(), x + (cw - qs) / 2f, y + 80 * s, qs);
+        txt(c, T.t("Scanne pour ajouter une chanson"), x + cw / 2f, y + 528 * s, 28, 0xFF26215C, bold, Paint.Align.CENTER, s);
+        int n = server.recent().size();
+        String sub = n == 0 ? T.t("Même Wi-Fi que la télé.") : n + (n == 1 ? T.t(" chanson ajoutée ce soir") : T.t(" chansons ajoutées ce soir"));
+        txt(c, sub, x + cw / 2f, y + 570 * s, 22, 0xFF534AB7, regular, Paint.Align.CENTER, s);
+        if (wifiQr.length() > 0) WifiCard.joinPanel(c, x - 60 * s, y + ch + 24 * s, cw + 60 * s, wifiQr, wifiName, bold, regular, s);
+        txt(c, T.t("OK ou Retour : fermer (la file reste ouverte)"), x + cw, H - 30 * s, 22, 0xB0FFFFFF, regular, Paint.Align.RIGHT, s);
+        postInvalidateDelayed(1000);
+    }
+
     @Override protected void onDraw(Canvas c) {
         int W = getWidth(), H = getHeight();
         float s = H / 1080f;
+        if (cardMode && server != null) { drawCard(c, W, H, s); return; }
         fill.setColor(0xFF16102E);
         c.drawRect(0, 0, W, H, fill);
         float size = 620 * s, x0 = W - 90 * s - size, y0 = 300 * s;
@@ -229,22 +254,26 @@ public final class ShareView extends View {
             txt(c, T.t("Déjà connecté ? OK pour passer à l'étape 2"), 90 * s, 1030 * s, 26, 0x90FFFFFF, regular, Paint.Align.LEFT, s);
             return;
         }
-        if (two) txt(c, T.t("Étape 2 sur 2"), 90 * s, 110 * s, 30, 0xB0FFFFFF, regular, Paint.Align.LEFT, s);
         txt(c, T.t("File d'attente partagée"), 90 * s, 190 * s, 72, 0xFFFFFFFF, bold, Paint.Align.LEFT, s);
         txt(c, T.t("Scanne le QR code pour ajouter une chanson"), 90 * s, 255 * s, 36, 0xFFF2C66B, regular, Paint.Align.LEFT, s);
         txt(c, T.t("Aucune appli, aucun compte : juste ton navigateur (même Wi-Fi)."), 90 * s, 302 * s, 28, 0xB0FFFFFF, regular, Paint.Align.LEFT, s);
-        txt(c, T.t("Ajoutées récemment"), 90 * s, 440 * s, 32, 0xFFFFFFFF, bold, Paint.Align.LEFT, s);
+        float ly = 440;
+        if (two) {
+            WifiCard.joinPanel(c, 90 * s, 360 * s, x0 - 90 * s - 110 * s, wifiQr, wifiName, bold, regular, s);
+            ly = 690;
+        }
+        txt(c, T.t("Ajoutées récemment"), 90 * s, ly * s, 32, 0xFFFFFFFF, bold, Paint.Align.LEFT, s);
         List<String> rec = server.recent();
-        if (rec.isEmpty()) txt(c, T.t("Rien pour l'instant"), 90 * s, 500 * s, 30, 0x80FFFFFF, regular, Paint.Align.LEFT, s);
-        for (int i = 0; i < rec.size() && i < 7; i++) {
-            fill.setColor(0xFFFF7A5C); c.drawRect(90 * s, (470 + i * 62) * s, 98 * s, (520 + i * 62) * s, fill);
+        if (rec.isEmpty()) txt(c, T.t("Rien pour l'instant"), 90 * s, (ly + 60) * s, 30, 0x80FFFFFF, regular, Paint.Align.LEFT, s);
+        for (int i = 0; i < rec.size() && i < (two ? 4 : 7); i++) {
+            fill.setColor(0xFFFF7A5C); c.drawRect(90 * s, (ly + 30 + i * 62) * s, 98 * s, (ly + 80 + i * 62) * s, fill);
             tp.setTypeface(regular); tp.setTextSize(32 * s); tp.setColor(0xFFFFFFFF); tp.setTextAlign(Paint.Align.LEFT);
             String l = android.text.TextUtils.ellipsize(rec.get(i), new android.text.TextPaint(tp), 900 * s, android.text.TextUtils.TruncateAt.END).toString();
-            c.drawText(l, 120 * s, (508 + i * 62) * s, tp);
+            c.drawText(l, 120 * s, (ly + 68 + i * 62) * s, tp);
         }
         qr(c, server.url(), x0, y0, size);
         txt(c, server.url().replace("http://", "").replaceAll("/\\?t=.*", ""), x0 + size / 2f, y0 + size + 50 * s, 24, 0x90FFFFFF, regular, Paint.Align.CENTER, s);
-        txt(c, two ? T.t("◀ étape 1   ·   OK ou Retour : fermer (la file reste ouverte)") : T.t("OK ou Retour : fermer (la file reste ouverte)"), 90 * s, 1030 * s, 26, 0x90FFFFFF, regular, Paint.Align.LEFT, s);
+        txt(c, T.t("OK ou Retour : fermer (la file reste ouverte)"), 90 * s, 1030 * s, 26, 0x90FFFFFF, regular, Paint.Align.LEFT, s);
         postInvalidateDelayed(1000);
     }
 }

@@ -228,12 +228,20 @@ public class NowPlayingView extends View {
     private String wifiPayload = "", wifiSsid = "";
     /** The guest Wi-Fi QR code in a bottom corner (2 left, 3 right), or not (other values). */
     public void setWifi(int pos, String payload, String ssid) { wifiPos = pos; wifiPayload = payload; wifiSsid = ssid; invalidate(); }
+    private String queueUrl = "";
+    private int queuePos;
+    private RemoteView.Cover queueCover;
+    /** The shared queue's code, always on screen; pos 1 top right (under the clock), 2 bottom right; "" = hidden. */
+    public void setQueueQr(String url, int pos) { queueUrl = url == null ? "" : url; queuePos = pos; invalidate(); }
+    /** While the menu or its bar is up, the code steps aside (like the remote mode badge). */
+    public void setQueueCover(RemoteView.Cover c) { queueCover = c; }
 
     // ---- weather mode
     private final WeatherCard weatherCard = new WeatherCard();
     private final TimerPill timerPill = new TimerPill();
+    private float timerMaxBottom = Float.MAX_VALUE;   // above the queue code when it sits bottom right
     private void drawTimer(Canvas c, int W, int H) {
-        if (timerPill.draw(c, tp, regular, bold, W, H, insB)) postInvalidateDelayed(250);
+        if (timerPill.draw(c, tp, regular, bold, W, H, insB, timerMaxBottom)) postInvalidateDelayed(250);
     }
     private boolean wxCard = true, wxF;
     public void setWeatherCard(boolean show, boolean fahrenheit) { wxCard = show; wxF = fahrenheit; invalidate(); }
@@ -271,14 +279,20 @@ public class NowPlayingView extends View {
     }
 
     /** A help card at the bottom of the screen (dismissed by time or by hideNotice). */
-    public void showNotice(String title, String body, long ms) {
+    public void showNotice(String title, String body, long ms) { showNotice(title, body, ms, false); }
+
+    /** Sticky: keys do not dismiss it, it stays its whole time (centred, higher on the screen). */
+    public void showNotice(String title, String body, long ms, boolean sticky) {
         notice = title;
         noticeBody = body;
         noticeUntil = SystemClock.uptimeMillis() + ms;
+        noticeSticky = sticky;
         invalidate();
     }
+    private boolean noticeSticky;
 
     public boolean hideNotice() {
+        if (noticeSticky && notice != null && SystemClock.uptimeMillis() < noticeUntil) return false;
         boolean was = notice != null && SystemClock.uptimeMillis() < noticeUntil;
         notice = null;
         invalidate();
@@ -716,10 +730,28 @@ public class NowPlayingView extends View {
             c.drawText(clockFmt.format(new Date()), W * 0.985f, H * 0.075f, tp);
         }
         if (weatherCardShown()) weatherCard.draw(c, tp, light, regular, W, H, wxF);
+        float qRight = W * 0.975f;
+        timerMaxBottom = Float.MAX_VALUE;
         if ((wifiPos == 2 || wifiPos == 3) && wifiPayload.length() > 0) {   // guests scan it to join the Wi-Fi
             float s = H / 1080f, qs = 150f * s, w = qs + 20f * s;
             float x = wifiPos == 2 ? W * 0.025f : W * 0.975f - w, y = H * 0.965f - WifiCard.height(qs, s);
             WifiCard.draw(c, x, y, qs, wifiPayload, wifiSsid, bold, regular, s, 235);
+            if (wifiPos == 3) { qRight = x - 16f * s; timerMaxBottom = y - 30f * s; }
+        }
+        if (queueUrl.length() > 0 && queuePos > 0 && !cur.idle) {        // guests scan it to add a song, any time
+            float s = H / 1080f, qs = 150f * s, w = qs + 20f * s;
+            if (queuePos == 1) {
+                // top right, under the clock and flush with its right edge; always there (it hides nothing)
+                float qy = clockEnabled && mode != MODE_BARE ? H * 0.095f : H * 0.035f;
+                WifiCard.drawLabeled(c, W * 0.985f - w, qy, qs, queueUrl, T.t("File partagée"), T.t("Ajoute ta chanson"), bold, regular, s, 235);
+            } else if (queueCover != null && queueCover.covered()) {
+                postInvalidateDelayed(250);                               // bottom right: back when the bar goes away
+            } else {
+                float qy = H * 0.965f - WifiCard.height(qs, s);
+                WifiCard.drawLabeled(c, qRight - w, qy, qs, queueUrl, T.t("File partagée"), T.t("Ajoute ta chanson"), bold, regular, s, 235);
+                timerMaxBottom = qy - 30f * s;                            // the kitchen timer goes a good 2 cm above it
+                if (queueCover != null) postInvalidateDelayed(250);       // notices the bar opening
+            }
         }
         drawTimer(c, W, H);
         c.restore();
@@ -1180,7 +1212,7 @@ public class NowPlayingView extends View {
             StaticLayout body = Draw.layout(noticeBody, regular, H * 0.026f, 0xE6FFFFFF, (int) (cw - 2 * pad - H * 0.05f), 6,
                     Layout.Alignment.ALIGN_NORMAL, 0f);
             float ch = pad * 2 + H * 0.04f + H * 0.012f + body.getHeight();
-            float cx = (W - cw) / 2f, cy = H - H * 0.06f - ch;
+            float cx = (W - cw) / 2f, cy = noticeSticky ? H * 0.30f - ch / 2f : H - H * 0.06f - ch;
             rf.set(cx, cy, cx + cw, cy + ch);
             fill.setColor(0xF0201418);
             c.drawRoundRect(rf, H * 0.02f, H * 0.02f, fill);

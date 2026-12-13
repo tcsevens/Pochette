@@ -211,7 +211,7 @@ public final class GamesMenu {
             String theme = themeOf(gameSel);
             boolean saved = theme.equals(ConsiglieriView.savedTheme(env.activity()));
             if (saved) out.add(MenuOverlay.Row.button("cresume", T.t("▶  REPRENDRE LA PARTIE EN COURS")));
-            out.add(MenuOverlay.Row.button("cstart", saved ? T.t("Nouvelle partie (efface la partie en cours)") : T.t("▶  LANCER LA PARTIE")));
+            out.add(MenuOverlay.Row.button("cstart", saved ? T.t("Nouvelle partie") : T.t("▶  LANCER LA PARTIE")));
             String cf = fav("t_" + theme);
             if (env.poller() != null)
                 out.add(MenuOverlay.Row.action("cpick", T.t("Ambiance : ") + (cf.length() > 0 ? Ambiance.label(cf) : T.t("pas de musique, le son actuel continue"))));
@@ -225,7 +225,9 @@ public final class GamesMenu {
             return out;
         }
         if (gameSel >= 4) {
-            out.add(MenuOverlay.Row.button("pstart", T.t("▶  LANCER LA PARTIE")));
+            boolean psaved = prefs.savedGame("p" + gameSel).length() > 0;
+            if (psaved) out.add(MenuOverlay.Row.button("presume", T.t("▶  REPRENDRE LA PARTIE EN COURS")));
+            out.add(MenuOverlay.Row.button("pstart", psaved ? T.t("Nouvelle partie") : T.t("▶  LANCER LA PARTIE")));
             out.add(MenuOverlay.Row.chips("pteams", T.t("Équipes"), new String[]{"2", "3", "4", "5", "6"}, Math.max(0, Math.min(4, prefs.gameInt("pteams", 3) - 2))));
             if (env.poller() != null) {                                 // background music and its rooms: optional, nothing chosen = nothing changes
                 String pf = fav("p" + gameSel);
@@ -252,7 +254,9 @@ public final class GamesMenu {
             return out;
         }
         int mode = gameSel >= 0 && gameSel < 4 ? gameSel : prefs.gameInt("mode", 0);
-        out.add(MenuOverlay.Row.button("glaunch", T.t("▶  LANCER LA PARTIE")));
+        boolean gsaved = prefs.savedGame("m" + mode).length() > 0;
+        if (gsaved) out.add(MenuOverlay.Row.button("gresume", T.t("▶  REPRENDRE LA PARTIE EN COURS")));
+        out.add(MenuOverlay.Row.button("glaunch", gsaved ? T.t("Nouvelle partie") : T.t("▶  LANCER LA PARTIE")));
         String fav = fav("m" + mode);
         out.add(MenuOverlay.Row.action("gpick", T.t("Playlist : ") + (fav.length() > 0 ? Ambiance.label(fav) : T.t("à choisir"))));
         if (mode != Game.CHAIRS) out.add(MenuOverlay.Row.chips("gteams", T.t("Équipes"), new String[]{"2", "3", "4", "5", "6"}, Math.max(0, Math.min(4, prefs.gameInt("teams", 3) - 2))));
@@ -333,12 +337,27 @@ public final class GamesMenu {
             gamePick = true;
             favorites.load();
             menu.refresh();
-        } else if ("pstart".equals(id)) {
+        } else if ("pstart".equals(id) || "presume".equals(id)) {
             menu.hide();
-            int gs = gameSel;
+            final int gs = gameSel;
             gameSel = -1;
             partyMusic(gs);
             partyView.setWifi(prefs.wifiQr(), prefs.wifiSsid());
+            partyView.setSaver(new app.pochette.tv.party.PartyView.Saver() {
+                @Override public void save(String st) { prefs.savedGame("p" + gs, st); }
+                @Override public void clear() { prefs.savedGame("p" + gs, ""); }
+            });
+            String sv = prefs.savedGame("p" + gs);
+            if ("presume".equals(id) && sv.length() > 0) {
+                // game;teams;turns;duration;cat;turn;scores
+                String[] f = sv.split(";", -1);
+                try {
+                    partyView.resumeAt(Integer.parseInt(f[5]), ints(f[6]));
+                    partyView.start(gs - 4, Integer.parseInt(f[1]), Integer.parseInt(f[2]), Integer.parseInt(f[3]), Integer.parseInt(f[4]));
+                    return;
+                } catch (Exception e) { prefs.savedGame("p" + gs, ""); }
+            }
+            prefs.savedGame("p" + gs, "");
             partyView.start(gs - 4, prefs.gameInt("pteams", 3), gs == 4 ? Q_ROUNDS[Math.max(0, Math.min(3, prefs.gameInt("pq", 1)))] : TURN_VALUES[Math.max(0, Math.min(3, prefs.gameInt("pt", 1)))],
                     DUR_VALUES[Math.max(0, Math.min(3, prefs.gameInt("pd", 1)))], prefs.gameInt("pm", 0));
         } else if (id.startsWith("pcat:")) {
@@ -348,7 +367,9 @@ public final class GamesMenu {
             prefs.setGameInt("gshuffle", prefs.gameInt("gshuffle", 1) == 1 ? 0 : 1);
             menu.refresh();
         } else if ("glaunch".equals(id)) {
-            launchGame();
+            launchGame(false);
+        } else if ("gresume".equals(id)) {
+            launchGame(true);
         } else if (id.startsWith("groom:")) {
             java.util.List<String> rs = prefs.gameRooms();
             String u = id.substring(6);
@@ -357,9 +378,17 @@ public final class GamesMenu {
             menu.refresh();
         }
     }
-    private void launchGame() {
+    private static int[] ints(String csv) {
+        if (csv == null || csv.length() == 0) return new int[0];
+        String[] p = csv.split(",");
+        int[] out = new int[p.length];
+        for (int i = 0; i < p.length; i++) out[i] = Integer.parseInt(p[i].trim());
+        return out;
+    }
+
+    private void launchGame(boolean resume) {
         if (env.poller() == null) return;
-        int mode = prefs.gameInt("mode", 0);
+        final int mode = prefs.gameInt("mode", 0);
         if (fav("m" + mode).length() == 0) {
             view.showToast(T.t("Choisis d'abord la playlist du jeu"), 3000);
             pickForConsiglieri = false;
@@ -385,6 +414,22 @@ public final class GamesMenu {
         game.lyricOffset = prefs.lyricsOffset();
         game.configure(prefs.gameInt("mode", 0), prefs.gameInt("teams", 3), prefs.gameInt("rounds", 20),
                 prefs.gameInt("diff", 0), prefs.gameInt("start", 1));
+        game.saver = new Game.Saver() {
+            @Override public void save(String st) { prefs.savedGame("m" + mode, st); }
+            @Override public void clear() { prefs.savedGame("m" + mode, ""); }
+        };
+        String sv = prefs.savedGame("m" + mode);
+        if (resume && sv.length() > 0) {
+            // mode;teams;rounds;round;difficulty;startMode;scores
+            try {
+                String[] f = sv.split(";", -1);
+                game.configure(mode, Integer.parseInt(f[1]), Integer.parseInt(f[2]), Integer.parseInt(f[4]), Integer.parseInt(f[5]));
+                game.resumeRound = Integer.parseInt(f[3]);
+                game.resumeScores = ints(f[6]);
+            } catch (Exception e) { prefs.savedGame("m" + mode, ""); }
+        } else {
+            prefs.savedGame("m" + mode, "");
+        }
         gameView.bind(game);
         gameView.setVisibility(View.VISIBLE);
         menu.hide();
@@ -415,6 +460,19 @@ public final class GamesMenu {
         if (queueServer != null) queueServer.stop();
         queueServer = null;
         keepQueue();
+    }
+
+    /** Address of the queue page for the big code of « File » ("" when it cannot run; a message says so). */
+    public String queueCardUrl() {
+        if (env.poller() == null) return "";
+        if (!startQueue()) { view.showToast(T.t("Impossible de démarrer la page pour téléphone"), 3000); return ""; }
+        return queueServer.url();
+    }
+
+    /** Address of the queue page for the permanent code on screen ("" when it cannot run). */
+    public String queueUrl() {
+        if (env.poller() == null || !startQueue()) return "";
+        return queueServer.url();
     }
 
     private void openShare() {

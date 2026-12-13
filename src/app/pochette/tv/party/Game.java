@@ -38,6 +38,22 @@ public final class Game {
         void gameFinished();
     }
 
+    /** Keeps the game in progress so it can be resumed: called at every round, cleared when the game is over. */
+    public interface Saver { void save(String state); void clear(); }
+    public Saver saver;
+    /** Resume: the round to play again and the scores (set before start()). */
+    public int resumeRound;
+    public int[] resumeScores;
+
+    public String state() {
+        StringBuilder b = new StringBuilder();
+        b.append(mode).append(';').append(teams).append(';').append(rounds).append(';').append(round).append(';')
+         .append(difficulty).append(';').append(startMode).append(';');
+        for (int i = 0; i < teams; i++) { if (i > 0) b.append(','); b.append(scores[i]); }
+        return b.toString();
+    }
+    private void save() { if (saver != null && round > 0) saver.save(state()); }
+
     private final Poller poller;
     private final Host host;
     private final Random rnd = new Random();
@@ -57,6 +73,7 @@ public final class Game {
     public String message = "";
     public boolean active;
     public boolean finalPodium;
+    private boolean finished;             // all the rounds were played: nothing left to resume
 
     // current track
     public String title = "", artist = "";
@@ -103,9 +120,11 @@ public final class Game {
     public void start(Ambiance a) {
         active = true;
         finalPodium = false;
-        round = 0;
+        finished = false;
+        round = Math.max(0, resumeRound - 1);              // resuming: the interrupted round is played again
         skips = 0;
-        for (int i = 0; i < scores.length; i++) scores[i] = 0;
+        for (int i = 0; i < scores.length; i++) scores[i] = resumeScores != null && i < resumeScores.length ? resumeScores[i] : 0;
+        resumeRound = 0; resumeScores = null;
         teamSel = 0;
         message = T.t("Lancement de la playlist…");
         setPhase(P_LOAD, 0);
@@ -122,13 +141,14 @@ public final class Game {
     public void stop() {
         if (!active) return;
         active = false;
+        if (!finished) save();
         poller.setInterval(1000);
         poller.gamePause();
         host.gameFinished();
     }
 
     /** The screen went away: forget the game without touching the speakers. */
-    public void abort() { active = false; }
+    public void abort() { if (active && !finished) save(); active = false; }
 
     private void fail(String msg) {
         message = msg;
@@ -149,7 +169,8 @@ public final class Game {
 
     private void nextRound(boolean first) {
         round++;
-        if (rounds > 0 && round > rounds) { round = rounds; showPodium(); return; }
+        if (rounds > 0 && round > rounds) { round = rounds; finished = true; if (saver != null) saver.clear(); showPodium(); return; }
+        save();
         firstRound = first;
         awarded = false;
         teamSel = 0;
@@ -409,6 +430,7 @@ public final class Game {
         if (awarded || team < 0 || team >= teams) return;
         scores[team]++;
         awarded = true;
+        save();
         teamSel = team;
     }
 

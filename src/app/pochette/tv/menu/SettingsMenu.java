@@ -115,7 +115,7 @@ public final class SettingsMenu {
                 }
                 if (setSub == 2) {
                     out.add(MenuOverlay.Row.head(T.t("Avancé")));
-                    out.add(MenuOverlay.Row.action("sounds", T.t("Sons système de la télé") + (systemSoundsOn() ? "  ⚠" : "  ✓")));
+                    out.add(MenuOverlay.Row.action("sounds", soundsName() + (systemSoundsOn() ? "  ⚠" : "  ✓")));
                     String ip2 = prefs.manualIp().length() > 0 ? prefs.manualIp() : "auto";
                     out.add(MenuOverlay.Row.action("ip", T.t("Adresse IP de l'enceinte : ") + ip2));
                     out.add(MenuOverlay.Row.head(T.t("Invités")));
@@ -145,6 +145,7 @@ public final class SettingsMenu {
                 out.add(MenuOverlay.Row.toggle("rembadge", T.t("Afficher l'icône du mode à l'écran"), prefs.remoteBadge()));
                 out.add(MenuOverlay.Row.head(T.t("Invités")));
                 out.add(MenuOverlay.Row.action("wifi", T.t("Wi-Fi des invités : ") + (prefs.wifiSsid().length() > 0 ? prefs.wifiSsid() : T.t("non configuré"))));
+                out.add(MenuOverlay.Row.chips("qpos", T.t("QR de la file à l'écran"), new String[]{T.t("Masqué"), T.t("En haut à droite"), T.t("En bas à droite")}, prefs.queuePos()));
                 if (prefs.wifiSsid().length() > 0) {
                     out.add(MenuOverlay.Row.toggle("wifioffer", T.t("Proposer le QR Wi-Fi aux invités"), prefs.wifiOffer()));
                     out.add(MenuOverlay.Row.action("wififorget", T.t("Oublier le Wi-Fi des invités")));
@@ -190,6 +191,7 @@ public final class SettingsMenu {
             view.setTheme(index, name);
         }
         else if ("lang".equals(id)) { prefs.lang(index); T.set(index); activity.recreate(); }
+        else if ("qpos".equals(id)) { prefs.queuePos(index); env.queueQrChanged(); }
         else if ("wifishow".equals(id)) { prefs.wifiShow(index); view.setWifi(index, prefs.wifiPayload(), prefs.wifiSsid()); }
         else if ("strip".equals(id)) { int v = index == 0 ? 0 : 10; prefs.stripSec(v); menu.setAutoHide(v); }
         else if ("opacity".equals(id)) { prefs.menuTransparency(index); menu.setTransparency(index); }
@@ -313,13 +315,16 @@ public final class SettingsMenu {
     }
     /** Pochette cannot (and no longer asks to) change system settings: it only explains how to turn the sounds off. */
     private void toggleSystemSounds() {
-        if (!systemSoundsOn()) { menu.say("", T.t("Sons système désactivés"), 2500); return; }
-        menu.say(T.t("Sons système de la télé activés"), soundsHelp(), 15000);
+        if (!systemSoundsOn()) { menu.say("", soundsName() + T.t(" : désactivé"), 2500); return; }
+        menu.say(soundsName() + T.t(" : activé"), soundsHelp(), 15000);
     }
+    public static boolean fireTv() { return "Amazon".equalsIgnoreCase(android.os.Build.MANUFACTURER); }
+    /** Name of the setting on this device: « Son de navigation » on Fire TV, « Sons système » elsewhere. */
+    public static String soundsName() { return T.t("Sons système de la télé"); }
+    /** Kept general on purpose: the menus differ from one TV model to another. */
     public String soundsHelp() {
-        return T.t("Si ta Sonos est une barre de son branchée sur la télé, chaque son de navigation peut couper la musique. ")
-                + T.t("Pour une utilisation optimale, désactive-les : ")
-                + T.t("Paramètres de la télé › Écran et son › Sons système. ");
+        return T.t("Utile seulement avec un home cinéma Sonos (barre de son branchée sur la télé) : chaque son de la télé coupe alors la musique de la pièce. ")
+                + T.t("Désactive les sons système dans les paramètres de ta télé pour éviter ce conflit.");
     }
     private int lyrOffIndex() {
         int v = prefs.lyricsOffset();
@@ -359,7 +364,7 @@ public final class SettingsMenu {
         menu.hide();
         spotifyView.open(setupServer, env.poller().spotify, !env.poller().spotify.configured());
     }
-    private void startWifiSetup() {
+    public void startWifiSetup() {
         if (wifiServer == null) wifiServer = new WifiSetupServer(prefs);
         if (!wifiServer.start()) { menu.say("", T.t("Impossible de démarrer la page pour téléphone"), 3000); return; }
         menu.hide();

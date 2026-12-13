@@ -123,7 +123,7 @@ public final class QueueServer {
             Long last;
             synchronized (this) { last = lastAdd.get(ip); }
             if (!uri.startsWith("spotify:track:")) { send(out, "text/plain", T.t("Morceau invalide")); return; }
-            if (last != null && now - last < 12000) { send(out, "text/plain", T.t("Doucement : un morceau toutes les 12 secondes.")); return; }
+            if (last != null && now - last < 1000) { send(out, "text/plain", T.t("Doucement : un morceau par seconde.")); return; }
             try {
                 if (listener == null || !listener.enqueue(uri, title)) spotify.addToQueue(uri);
                 synchronized (this) {

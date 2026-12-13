@@ -95,6 +95,11 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         dimView.setLevel(prefs.dim());
         root.addView(dimView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         remoteView = new app.pochette.tv.ui.RemoteView(this);    // remote mode: held-OK ring, badge, volume of all rooms
+        app.pochette.tv.ui.RemoteView.Cover barCover = new app.pochette.tv.ui.RemoteView.Cover() {
+            @Override public boolean covered() { return menu != null && (menu.isOpen() || menu.stripUp()); }
+        };
+        remoteView.setCover(barCover);
+        view.setQueueCover(barCover);
         root.addView(remoteView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.addView(menu, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         gameView = new GameView(this);
@@ -154,7 +159,9 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         wifiBig = new WifiBigView(this);
         guideView = new GuideView(this);
         guideView.setHost(new GuideView.Host() {
-            @Override public void guideClosed() { backEaten = true; guideClosedAt = android.os.SystemClock.uptimeMillis(); menu.invalidate(); view.invalidate(); }
+            @Override public void guideClosed() { backEaten = true; guideClosedAt = android.os.SystemClock.uptimeMillis(); menu.invalidate(); view.invalidate(); showSoundsWarn(); }
+            @Override public boolean wifiMissing() { return prefs.wifiSsid().length() == 0; }
+            @Override public void setupWifi() { if (settings != null) settings.startWifiSetup(); }
         });
         root.addView(guideView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.addView(wifiBig, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -194,6 +201,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         poller = new Poller(this, prefs, 1000, this);
         poller.start();
         games.keepQueue();
+        queueQrChanged();
         if (consiglieriView != null) consiglieriView.wake();   // back from HOME: the phones find the table again
         weatherRefresh(false);
     }
@@ -312,8 +320,8 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         if (!soundsWarned && warned < 3 && settings.systemSoundsOn()) {
             soundsWarned = true;
             prefs.setGameInt("soundwarn", warned + 1);
-            view.showNotice(T.t("Sons système de la télé activés") + "  (" + T.t("avertissement ") + (warned + 1) + T.t(" sur ") + "3)",
-                    settings.soundsHelp(), 14000);
+            soundsWarnText = SettingsMenu.soundsName() + T.t(" : activé") + "  (" + T.t("avertissement ") + (warned + 1) + T.t(" sur ") + "3)";
+            showSoundsWarn();                     // waits for the guide (and a Wi-Fi setup opened from it) to close
         }
         menu.refresh();
     }
@@ -430,6 +438,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         }
         if (shareView != null && shareView.active()) {
             if (e.getRepeatCount() == 0) { shareView.handleKey(code); if (code == KeyEvent.KEYCODE_BACK) backEaten = true; }
+            if (!shareView.active()) showSoundsWarn();
             return true;
         }
         if (partyView != null && partyView.active()) {
@@ -589,6 +598,20 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     private app.pochette.tv.party.ConsiglieriView consiglieriView;
     private ShareView shareView;
     private GuideView guideView;
+    private String soundsWarnText;        // the sounds warning, waiting for the guide to close
+
+    /** Shows the waiting sounds warning once nothing covers the screen (guide, Wi-Fi setup…): its 15 s start then. */
+    private void showSoundsWarn() {
+        if (soundsWarnText == null) return;
+        view.post(new Runnable() {
+            @Override public void run() {
+                if (soundsWarnText == null) return;
+                if ((guideView != null && guideView.active()) || (shareView != null && shareView.active())) return;   // tried again when it closes
+                view.showNotice(soundsWarnText, settings.soundsHelp(), 15000, true);
+                soundsWarnText = null;
+            }
+        });
+    }
     private WifiBigView wifiBig;
     private long wifiClosedAt;
     private long guideClosedAt;
@@ -804,6 +827,25 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     @Override public String coordinatorUuid() { return last != null ? last.coordinatorUuid : null; }
 
     @Override public GamesMenu games() { return games; }
+    @Override public void queueQrChanged() { view.setQueueQr(prefs.queueShow() ? games.queueUrl() : "", prefs.queuePos()); }
+    @Override public boolean queueQrToggle() {
+        prefs.queuePos(prefs.queueShow() ? 0 : prefs.queuePosLast());
+        queueQrChanged();
+        menu.refresh();
+        return prefs.queueShow();
+    }
+    @Override public void openQueueCard() {
+        String u = games.queueCardUrl();
+        if (u.length() == 0) return;
+        menu.hide();
+        wifiBig.openQueue(u, prefs.wifiQr(), prefs.wifiSsid());
+    }
+    @Override public void toast(String t) { view.showToast(t, 2500); }
+    @Override public void queueHold(float p) {
+        if (remoteView == null) return;
+        if (p < 0) { remoteView.ring(-1); return; }
+        remoteView.ring(p, prefs.queueShow() ? T.t("Masquer le QR de la file partagée") : T.t("Afficher le QR de la file partagée en permanence"));
+    }
     /**
      * Versions up to 1.1 had a background watcher ("Show when music starts") with its own notification channel:
      * remove the channel left behind on Android 8+ (reflection: we compile against API 23).

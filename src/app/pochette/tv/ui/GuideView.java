@@ -17,11 +17,18 @@ import java.util.Random;
  * Shown once at the first launch, and again from Settings › Guide.
  */
 public final class GuideView extends View {
-    public interface Host { void guideClosed(); }
+    public interface Host {
+        void guideClosed();
+        /** No guest Wi-Fi saved yet: the guide ends with a page that offers to set it up. */
+        boolean wifiMissing();
+        void setupWifi();
+    }
 
     private static final int BG = 0xFF160E12, INK = 0xFFF4ECE0, DIM = 0xFFB0A6A0, ACC = 0xFFF2C66B, CORAL = 0xFFFF7A5C;
     private int mode;                     // 0 the app's guide, 1 The Infiltrators (how to play, where the game comes from)
-    private int pages() { return mode == 1 ? 2 : 5; }
+    private boolean wifiPage;             // last page « Wi-Fi des invités » (only while none is saved)
+    private int wifiSel;                  // 0 set it up now, 1 later
+    private int pages() { return mode == 1 ? 2 : wifiPage ? 6 : 5; }
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -48,7 +55,11 @@ public final class GuideView extends View {
     public void setHost(Host h) { host = h; }
     public boolean active() { return getVisibility() == VISIBLE; }
 
-    public void open() { mode = 0; page = 0; setVisibility(VISIBLE); invalidate(); }
+    public void open() {
+        mode = 0; page = 0; wifiSel = 0;
+        wifiPage = host != null && host.wifiMissing();
+        setVisibility(VISIBLE); invalidate();
+    }
 
     /** The Infiltrators: its rules, then where the game comes from (credits). */
     public void openInfiltrators() { mode = 1; page = 0; setVisibility(VISIBLE); invalidate(); }
@@ -62,7 +73,15 @@ public final class GuideView extends View {
     public void handleKey(int code) {
         boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
         if (code == KeyEvent.KEYCODE_BACK) close();
-        else if (code == KeyEvent.KEYCODE_DPAD_RIGHT || code == KeyEvent.KEYCODE_DPAD_DOWN || ok) {
+        else if (mode == 0 && wifiPage && page == 5 && (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            if (code == KeyEvent.KEYCODE_DPAD_RIGHT && wifiSel == 0) wifiSel = 1;
+            else if (code == KeyEvent.KEYCODE_DPAD_LEFT && wifiSel == 1) wifiSel = 0;
+            else if (code == KeyEvent.KEYCODE_DPAD_LEFT) page--;
+            invalidate();
+        } else if (mode == 0 && wifiPage && page == 5 && ok) {
+            close();
+            if (wifiSel == 0 && host != null) host.setupWifi();
+        } else if (code == KeyEvent.KEYCODE_DPAD_RIGHT || code == KeyEvent.KEYCODE_DPAD_DOWN || ok) {
             if (page < pages() - 1) { page++; invalidate(); } else if (ok) close();
         } else if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_UP) {
             if (page > 0) { page--; invalidate(); }
@@ -152,7 +171,7 @@ public final class GuideView extends View {
         c.drawRect(0, 0, W, H, fill);
 
         String[] titles = mode == 1 ? new String[]{T.t("The Infiltrators : les règles"), T.t("D'où vient ce jeu")}
-                : new String[]{T.t("Bienvenue dans Pochette"), T.t("Le menu (1/2)"), T.t("Le menu (2/2)"), T.t("Le mode télécommande"), T.t("À toi de jouer !")};
+                : new String[]{T.t("Bienvenue dans Pochette"), T.t("Le menu (1/2)"), T.t("Le menu (2/2)"), T.t("Le mode télécommande"), T.t("À toi de jouer !"), T.t("Wi-Fi des invités")};
         txt(c, titles[page], 110, 140, 64, INK, bold, Paint.Align.LEFT);
         line(c, 110, 170, 560, 170, ACC, 5, 2);
         txt(c, (page + 1) + " / " + pages(), w - 110, 118, 30, DIM, medium, Paint.Align.RIGHT);
@@ -163,14 +182,17 @@ public final class GuideView extends View {
         else if (page == 1) pageMenuReading(c, w);
         else if (page == 3) pageRemote(c, w);
         else if (page == 4) pageStart(c, w);
-        else pageMenu(c, w, new int[]{4, 5, 6, 7}, new String[]{"Pièces", "Affichage", "Réglages", "À propos"},
-                new String[]{T.t("Choisis où le son est diffusé, et tes pièces par défaut (▶)."),
+        else if (page == 5) pageWifi(c, w);
+        else pageMenu(c, w, new int[]{4, 5, 6, 7}, new String[]{"Party games", "Affichage", "Réglages", "À propos"},
+                new String[]{T.t("La section des party games : blind test, quiz et autres, à jouer avec tes invités."),
                         T.t("Tout se configure ici : style, vinyle, paroles, fond d'écran, horloge, transparence. Tu peux tout tester en direct."),
                         T.t("Lancement automatique, langue, Wi-Fi des invités, Spotify, et ce Guide."),
                         T.t("Version, crédits et vie privée.")},
                 "", false);
 
-        String nav = page < pages() - 1 ? T.t("▶ ou OK : suivant   ·   Retour : fermer") : T.t("◀ : précédent   ·   OK ou Retour : fermer");
+        String nav = page < pages() - 1 ? T.t("▶ ou OK : suivant   ·   Retour : fermer")
+                : mode == 0 && wifiPage ? T.t("◀ ▶ : choisir   ·   OK : valider   ·   Retour : plus tard")
+                : T.t("◀ : précédent   ·   OK ou Retour : fermer");
         txt(c, nav, w - 110, 1030, 26, DIM, regular, Paint.Align.RIGHT);
     }
 
@@ -222,7 +244,7 @@ public final class GuideView extends View {
         float x = 460, mw = w - 110 - x, y = 205;
         y = para(c, x, y, T.t("Ambiances"), T.t("Des présélections en un clic : la musique, les pièces, le volume, le fond d'écran et le style d'affichage sont mémorisés ensemble. Le mode Météo en est une : le fond d'écran s'adapte seul selon la météo et l'heure de chez toi."), mw);
         y = para(c, x, y, T.t("Favoris"), T.t("Tes favoris Sonos, à lancer depuis la télé."), mw);
-        y = para(c, x, y, "Party games", T.t("La section des party games : blind test, quiz et autres, à jouer avec tes invités."), mw);
+        y = para(c, x, y, T.t("Pièces"), T.t("Choisis où le son est diffusé, et tes pièces par défaut (▶)."), mw);
         y = para(c, x, y, T.t("Lecture"), T.t("La barre du bas commande la musique, comme dessiné ci-dessous."), mw);
 
         // bottom bar sketch
@@ -385,6 +407,71 @@ public final class GuideView extends View {
         y = para(c, x, y, T.t("◀ ▶"), T.t("Titre précédent, titre suivant."), mw);
         y = para(c, x, y, T.t("▲ ▼"), T.t("Volume des pièces qui diffusent la musique, toutes ensemble."), mw);
         para(c, x, y, T.t("Bon à savoir"), T.t("OK ouvre toujours le menu. Le mode ne touche ni aux jeux ni aux menus, et s'arrête quand tu quittes Pochette. Réglages › Mode télécommande peut l'activer seul 30 s après le lancement d'une musique."), mw);
+    }
+
+    /** Last page while no guest Wi-Fi is saved: set it up now, or later (Réglages › Wi-Fi des invités). */
+    private void pageWifi(Canvas c, float w) {
+        // the TV shows a QR code; Wi-Fi waves go from it to a phone, which connects
+        rect(c, 110, 360, 540, 650, INK, 5, 3);                       // television
+        line(c, 250, 650, 250, 678, INK, 5, 2); line(c, 400, 650, 400, 678, INK, 5, 2);
+        float qx = 235, qy = 395, cell = 20;                         // QR code: 9 × 9 cells, three corner eyes
+        fill.setStyle(Paint.Style.FILL);
+        fill.setColor(INK);
+        c.drawRect(qx * s - 8 * s, qy * s - 8 * s, (qx + 9 * cell + 8) * s, (qy + 9 * cell + 8) * s, fill);
+        fill.setColor(BG);
+        int[][] eyes = {{0, 0}, {0, 6}, {6, 0}};
+        long bits = 0x5A3C96E1B4D27L;
+        for (int r = 0; r < 9; r++) for (int k = 0; k < 9; k++) {
+            boolean eye = (r < 3 && k < 3) || (r < 3 && k > 5) || (r > 5 && k < 3);
+            if (eye) continue;
+            if (((bits >> ((r * 9 + k) % 50)) & 1) == 0) continue;
+            c.drawRect((qx + k * cell + 2) * s, (qy + r * cell + 2) * s, (qx + (k + 1) * cell - 2) * s, (qy + (r + 1) * cell - 2) * s, fill);
+        }
+        for (int[] e : eyes) {
+            float ex = qx + e[1] * cell, ey = qy + e[0] * cell;
+            c.drawRect(ex * s, ey * s, (ex + 3 * cell) * s, (ey + 3 * cell) * s, fill);
+            fill.setColor(INK);
+            c.drawRect((ex + 6) * s, (ey + 6) * s, (ex + 3 * cell - 6) * s, (ey + 3 * cell - 6) * s, fill);
+            fill.setColor(BG);
+            c.drawRect((ex + 14) * s, (ey + 14) * s, (ex + 3 * cell - 14) * s, (ey + 3 * cell - 14) * s, fill);
+        }
+        waves(c, 560, 505, CORAL, 3);                                  // they stop before the phone
+        float px = 660, py = 360;                                      // smartphone, upright
+        rrect(c, px, py, px + 170, py + 340, 30, INK, 5);
+        rrect(c, px + 12, py + 14, px + 158, py + 326, 20, DIM, 3);
+        rrect(c, px + 58, py + 22, px + 112, py + 36, 7, INK, 3);
+        line(c, px + 60, py + 314, px + 110, py + 314, INK, 5, 1);
+        float wx = px + 85, wy = py + 200;                             // on its screen: the Wi-Fi sign, joined
+        for (int i = 0; i < 3; i++) {
+            float r = 22 + i * 20;
+            path.reset();
+            for (int a = -135; a <= -45; a += 9) {
+                double ang = Math.toRadians(a);
+                float x = (float) (wx + r * Math.cos(ang)), y = (float) (wy + r * Math.sin(ang));
+                if (a == -135) path.moveTo(x * s, y * s); else path.lineTo(x * s, y * s);
+            }
+            stroke.setColor(ACC); stroke.setStrokeWidth(5 * s);
+            c.drawPath(path, stroke);
+        }
+        fill.setColor(ACC);
+        c.drawCircle(wx * s, (wy - 4) * s, 7 * s, fill);
+        line(c, px + 62, py + 248, px + 78, py + 264, ACC, 5, 1);     // ✓
+        line(c, px + 78, py + 264, px + 110, py + 232, ACC, 5, 1);
+        float x = 900, mw = w - 110 - x, y = 250;
+        y = para(c, x, y, T.t("Optionnel, mais pratique"), T.t("Pour les jeux et la file d'attente partagée, les téléphones de tes invités doivent être sur le même Wi-Fi que la télé."), mw);
+        y = para(c, x, y, T.t("Un seul scan"), T.t("Enregistre le réseau invités une fois : Pochette affichera un petit QR code pour s'y connecter, sans donner le mot de passe."), mw);
+        String[] b = {T.t("Configurer maintenant"), T.t("Plus tard")};
+        float bx = x, by = y + 40;
+        for (int i = 0; i < 2; i++) {
+            tp.setTypeface(bold); tp.setTextSize(32 * s);
+            float bw = tp.measureText(b[i]) / s + 80;
+            boolean on = wifiSel == i;
+            fill.setColor(on ? ACC : 0x22FFFFFF);
+            c.drawRoundRect(new android.graphics.RectF(bx * s, by * s, (bx + bw) * s, (by + 76) * s), 38 * s, 38 * s, fill);
+            txt(c, b[i], bx + bw / 2f, by + 50, 32, on ? BG : INK, bold, Paint.Align.CENTER);
+            bx += bw + 30;
+        }
+        txt(c, T.t("Tu pourras le faire plus tard dans Réglages › Wi-Fi des invités."), x, by + 140, 26, DIM, regular, Paint.Align.LEFT);
     }
 
     private void pageStart(Canvas c, float w) {

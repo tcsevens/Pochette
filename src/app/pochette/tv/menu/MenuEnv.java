@@ -35,6 +35,8 @@ public interface MenuEnv {
     /** Starts or stops the background service that brings the app forward when music starts. */
     /** The Games section controller (also owns the shared-queue page). */
     GamesMenu games();
+    /** The permanent queue code was turned on or off. */
+    void queueQrChanged();
     /** Weather mode: refresh now and restart the timer. */
     void weatherRefresh(boolean menuAfter);
     /** Starts or stops the demo that walks through every weather background. */
