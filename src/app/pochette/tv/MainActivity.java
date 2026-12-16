@@ -198,8 +198,19 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         super.onStart();
         resumeChecked = false;
         visible = true;
-        poller = new Poller(this, prefs, 1000, this);
-        poller.start();
+        bgHandler.removeCallbacks(bgStop);
+        bgHandler.removeCallbacks(bgBeat);
+        long since = prefs.getLong("bg_since", 0), beat = prefs.getLong("bg_beat", 0);
+        if (since > 0) {                                       // the shared queue was kept running while Pochette was away
+            long now = System.currentTimeMillis();
+            if (poller == null && bgStopped == 0)               // the process was closed by Android before the hour
+                app.pochette.tv.core.Journal.i("Queue", "background: Android closed Pochette after about " + Math.max(0, (beat - since) / 60000) + " min");
+            else app.pochette.tv.core.Journal.i("Queue", "background: back after " + (now - since) / 60000 + " min" + (bgStopped > 0 ? " (stopped at 1 h)" : ", still running"));
+            prefs.putLong("bg_since", 0);
+        }
+        bgStopped = 0;
+        if (poller != null) { poller.setInterval(1000); }      // still running in the background: reuse it
+        else { poller = new Poller(this, prefs, 1000, this); poller.start(); }
         games.keepQueue();
         queueQrChanged();
         if (consiglieriView != null) consiglieriView.wake();   // back from HOME: the phones find the table again
@@ -293,7 +304,9 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         visible = false;
         remoteOff();                                           // the remote mode ends when Pochette is left
         wxHandler.removeCallbacks(wxTick);
-        games.shutdown();
+        // The shared queue (with Spotify) stays reachable for an hour after Pochette is left, so guests can come and go.
+        boolean keep = games.queueRunning() && spotifyReady() && !isFinishing();
+        games.shutdown(keep);
         if (spotifyView != null && spotifyView.active()) spotifyView.close(false);
         if (infoView != null && infoView.active()) infoView.close();
         if (partyView != null && partyView.active()) partyView.close();
@@ -302,10 +315,43 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
             prefs.setGameInt("cport", consiglieriView.port());
         }
         settings.shutdown();
-        if (poller != null) poller.stop();
-        poller = null;
+        if (keep && poller != null) {
+            poller.setInterval(5000);                          // slower: only the queue needs it now
+            long now = System.currentTimeMillis();
+            prefs.putLong("bg_since", now); prefs.putLong("bg_beat", now);
+            bgHandler.postDelayed(bgStop, BG_KEEP_MS);
+            bgHandler.postDelayed(bgBeat, 60000);
+            app.pochette.tv.core.Journal.i("Queue", "Pochette left: the shared queue stays up for 1 h");
+        } else {
+            if (poller != null) poller.stop();
+            poller = null;
+        }
         menu.hide();
     }
+
+    private static final long BG_KEEP_MS = 3600000L;
+    private long bgStopped;
+    private final android.os.Handler bgHandler = new android.os.Handler();
+    /** The hour is over: the queue page and the speakers link stop. */
+    private final Runnable bgStop = new Runnable() {
+        @Override public void run() {
+            if (visible) return;
+            bgHandler.removeCallbacks(bgBeat);
+            games.stopQueue();
+            if (poller != null) poller.stop();
+            poller = null;
+            bgStopped = System.currentTimeMillis();
+            app.pochette.tv.core.Journal.i("Queue", "background hour over: shared queue stopped");
+        }
+    };
+    /** Every minute in the background: tells the next launch how long the process lived. */
+    private final Runnable bgBeat = new Runnable() {
+        @Override public void run() {
+            if (visible) return;
+            prefs.putLong("bg_beat", System.currentTimeMillis());
+            bgHandler.postDelayed(this, 60000);
+        }
+    };
 
     @Override protected void onPause() {
         super.onPause();
@@ -639,12 +685,16 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     @Override public String gameGridTitle() { return games.gridTitle(); }
     @Override public String gameGridSub() { return games.gridSub(); }
     @Override public String[] wifiInMenu() { return prefs.wifiShow() == 1 && prefs.wifiPayload().length() > 0 ? new String[]{prefs.wifiPayload(), prefs.wifiSsid()} : null; }
-    @Override public void showWifi() { wifiBig.open(prefs.wifiPayload(), prefs.wifiSsid()); }
+    @Override public void showWifi() {
+        String q = spotifyReady() ? games.queueUrl() : "";           // with Spotify: the shared queue's code beside the Wi-Fi
+        if (q.length() > 0) wifiBig.openQueue(q, prefs.wifiPayload(), prefs.wifiSsid());
+        else wifiBig.open(prefs.wifiPayload(), prefs.wifiSsid());
+    }
     @Override public android.graphics.Typeface gameFont(int which) { return consiglieriView == null ? null : which == 0 ? consiglieriView.serif() : consiglieriView.lutinsTitle(); }
 
     @Override public void onOpen(int section) {
         if (section == MenuOverlay.SEC_FAV) fav.open();
-        else if (section == MenuOverlay.SEC_SETTINGS) settings.open();
+        else if (section == MenuOverlay.SEC_SETTINGS || section == MenuOverlay.SEC_HELP) settings.open();
         else if (section == MenuOverlay.SEC_ROOMS) roomsMenu.open();
     }
 
@@ -652,7 +702,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         switch (section) {
             case MenuOverlay.SEC_AMB: return amb.back();
             case MenuOverlay.SEC_GAMES: return games.back();
-            case MenuOverlay.SEC_SETTINGS: return settings.back();
+            case MenuOverlay.SEC_SETTINGS: case MenuOverlay.SEC_HELP: return settings.back();
             case MenuOverlay.SEC_FAV: return fav.back();
             default: return false;
         }
@@ -827,7 +877,9 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     @Override public String coordinatorUuid() { return last != null ? last.coordinatorUuid : null; }
 
     @Override public GamesMenu games() { return games; }
-    @Override public void queueQrChanged() { view.setQueueQr(prefs.queueShow() ? games.queueUrl() : "", prefs.queuePos()); }
+    @Override public void queueQrChanged() { view.setQueueQr(prefs.queueShow() && spotifyReady() ? games.queueUrl() : "", prefs.queuePos()); }
+    @Override public boolean spotifyReady() { return poller != null && poller.spotify != null && poller.spotify.connected(); }
+    @Override public boolean queueAvailable() { return spotifyReady(); }
     @Override public boolean queueQrToggle() {
         prefs.queuePos(prefs.queueShow() ? 0 : prefs.queuePosLast());
         queueQrChanged();

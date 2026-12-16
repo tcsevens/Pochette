@@ -357,13 +357,14 @@ public final class PartyView extends View {
 
     private void drawReady(Canvas c, String what) {
         int tc = teamNow();
-        fill.setColor(PartyColors.team(tc)); c.drawRect(90 * s, 90 * s, 102 * s, 230 * s, fill);
-        txt(teamName(tc).toUpperCase(T.locale()), 130 * s, 150 * s, 60, 0xFFFFFFFF, bold, Paint.Align.LEFT);
-        wrap(what, 130 * s, 170 * s, 1500 * s, 30, 0xE0FFFFFF, regular, Layout.Alignment.ALIGN_NORMAL);
+        // below the game's name and « Tour n / N » of the header (they sit at the top left)
+        fill.setColor(PartyColors.team(tc)); c.drawRect(90 * s, 170 * s, 102 * s, 300 * s, fill);
+        txt(teamName(tc).toUpperCase(T.locale()), 130 * s, 222 * s, 56, 0xFFFFFFFF, bold, Paint.Align.LEFT);
+        wrap(what, 130 * s, 240 * s, 1100 * s, 28, 0xE0FFFFFF, regular, Layout.Alignment.ALIGN_NORMAL);
         if (!serverOk) { txt(T.t("Impossible de démarrer la page pour téléphone"), W / 2f, 600 * s, 36, 0xFFFFB199, medium, Paint.Align.CENTER); return; }
         // One screen, like Infiltrators and Friends: the big join code on the left, the Wi-Fi panel on the right.
         boolean con = server.connected();
-        float qs = 480 * s, qx = 120 * s, qy = 380 * s;
+        float qs = 470 * s, qx = 120 * s, qy = 410 * s;
         drawQr(c, qx, qy, qs);
         float tx = qx + qs + 50 * s;
         txt(con ? T.t("Téléphone connecté") : T.t("Scanne pour jouer"), tx, qy + 60 * s, 42, con ? 0xFF7CFF8A : 0xFFFFFFFF, bold, Paint.Align.LEFT);

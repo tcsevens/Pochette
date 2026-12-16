@@ -159,10 +159,11 @@ public final class GamesMenu {
         String[] subs = {T.t("Devinez le morceau"), T.t("Dansez, stop !"), T.t("Finissez la phrase"), "", T.t("Culture générale"), T.t("Faites deviner sans le dire"), T.t("Dessinez, les autres devinent")};
         int[][] cols = {{0xFF8A3FD8, 0xFF2A0F4A}, {0xFFE8674A, 0xFF6A1E12}, {0xFF2B9FD0, 0xFF0F3050}, {0xFF3FC88A, 0xFF0C4028},
                 {0xFFF0BE3A, 0xFF7A4A08}, {0xFFE8524F, 0xFF5A0E1E}, {0xFF4A9AF0, 0xFF0F3070}};
-        for (int i = 0; i < names.length; i++) if (i != Game.PIXEL_SLOT) out.add(new MenuOverlay.Card(T.t(names[i]), T.t(subs[i]), cols[i][0], cols[i][1], i));
+        String[] imgs = {"game_blindtest", "game_chaise", "game_paroles", null, "game_quiz", "game_devine", "game_dessine"};
+        for (int i = 0; i < names.length; i++) if (i != Game.PIXEL_SLOT) out.add(new MenuOverlay.Card(T.t(names[i]), T.t(subs[i]), cols[i][0], cols[i][1], i).img(imgs[i]));
         SpotifyClient sp = env.poller() != null ? env.poller().spotify : null;
         if (sp != null && sp.connected() && prefs.spotifyOn())
-            out.add(new MenuOverlay.Card(T.t("File d'attente partagée"), T.t("Chacun ajoute un morceau"), 0xFF1DB954, 0xFF0B4A22, SHARE_CARD));
+            out.add(new MenuOverlay.Card(T.t("File d'attente partagée"), T.t("Chacun ajoute un morceau"), 0xFF1DB954, 0xFF0B4A22, SHARE_CARD).img("game_file"));
         if (consiglieri != null) out.add(new MenuOverlay.Card("The Infiltrators", T.t("Les Infiltrés · rôles cachés, 5 à 10 joueurs"), 0xFF3A2A4A, 0xFF0E0A14, INFILTRATORS).wide());
         return out;
     }
@@ -570,10 +571,16 @@ public final class GamesMenu {
     }
 
     /** Stops what runs in the background (game, shared-queue page); used when the app stops. */
-    public void shutdown() {
+    public void shutdown() { shutdown(false); }
+
+    /** keepQueue: the shared-queue page stays up (Pochette left for a while, see MainActivity.onStop). */
+    public void shutdown(boolean keepQueue) {
         if (gameActive()) { game.abort(); gameView.setVisibility(View.GONE); }
-        if (queueServer != null) queueServer.stop();
+        if (!keepQueue && queueServer != null) queueServer.stop();
     }
+
+    public boolean queueRunning() { return queueServer != null && queueServer.isRunning(); }
+    public void stopQueue() { if (queueServer != null) queueServer.stop(); }
 
     // ---- menu events
 

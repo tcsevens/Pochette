@@ -748,6 +748,12 @@ public final class T {
         add("QR de la file masqué", "Queue QR hidden", "QR de la cola oculto");
         add("Masquer le QR de la file partagée", "Hide the shared queue QR", "Ocultar el QR de la cola compartida");
         add("Afficher le QR de la file partagée en permanence", "Always show the shared queue QR", "Mostrar siempre el QR de la cola compartida");
+        add("Vie privée", "Privacy", "Privacidad");
+        add("Crédits et licences", "Credits and licences", "Créditos y licencias");
+        add("Ton Sonos sur grand écran. Gratuite, libre, sans pub.", "Your Sonos on the big screen. Free, open source, no ads.", "Tu Sonos en la pantalla grande. Gratis, libre, sin anuncios.");
+        add("Envie d'aider Pochette ?", "Want to help Pochette?", "¿Quieres ayudar a Pochette?");
+        add("Une étoile sur GitHub, une idée ou un bug à signaler : tout aide. Scanne le code avec ton téléphone.", "A star on GitHub, an idea or a bug to report: it all helps. Scan the code with your phone.", "Una estrella en GitHub, una idea o un error que señalar: todo ayuda. Escanea el código con tu teléfono.");
+        add("Non affiliée à Sonos ni à Spotify · Développé avec l'assistance de Claude (Anthropic).", "Not affiliated with Sonos or Spotify · Developed with the assistance of Claude (Anthropic).", "No afiliada a Sonos ni a Spotify · Desarrollado con la asistencia de Claude (Anthropic).");
         add("Doucement : un morceau par seconde.", "Easy: one song per second.", "Con calma: una canción por segundo.");
         add("D'abord, le Wi-Fi", "First, the Wi-Fi", "Primero, el Wi-Fi");
         add("Pas sur le réseau « ", "Not on “", "¿No estás en la red « ");

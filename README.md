@@ -2,6 +2,8 @@
 
 # Pochette — a "now playing" screen for Sonos on Android TV
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/tcsevens)
+
 Pochette fills your TV with what your Sonos is playing: cover art, title, artist, progress bar and optional synced lyrics.
 It talks straight to your speakers on the local network. No account, no cloud. Plain Java, no Gradle, no AndroidX, Android 7+ (targets Android 16).
 Tested on a Google TV Chromecast; interface in English, French and Spanish.

@@ -101,6 +101,8 @@ public final class SettingsMenu {
                 if (prefs.wifiSsid().length() > 0)
                     out.add(MenuOverlay.Row.chips("wifishow", T.t("QR du Wi-Fi invité"), new String[]{T.t("Masqué"), T.t("Dans le menu"), T.t("Coin bas gauche"), T.t("Coin bas droit")}, prefs.wifiShow()));
                 else out.add(MenuOverlay.Row.text(T.t("QR du Wi-Fi invité : configure d'abord le Wi-Fi des invités (Réglages)."))); 
+                if (env.spotifyReady())                                     // the shared queue needs Spotify
+                    out.add(MenuOverlay.Row.chips("qpos", T.t("QR de la file à l'écran"), new String[]{T.t("Masqué"), T.t("En haut à droite"), T.t("En bas à droite")}, prefs.queuePos()));
                 out.add(MenuOverlay.Row.chips("strip", T.t("Menu du contrôleur"), new String[]{T.t("Toujours visible"), T.t("S'efface après 10 s")}, prefs.stripSec() == 0 ? 0 : 1));
                 out.add(MenuOverlay.Row.slider("stripT", T.t("Transparence du menu du contrôleur"), prefs.stripTransparency(), 10));
                 out.add(MenuOverlay.Row.slider("opacity", T.t("Transparence du menu"), prefs.menuTransparency(), 10));
@@ -145,7 +147,6 @@ public final class SettingsMenu {
                 out.add(MenuOverlay.Row.toggle("rembadge", T.t("Afficher l'icône du mode à l'écran"), prefs.remoteBadge()));
                 out.add(MenuOverlay.Row.head(T.t("Invités")));
                 out.add(MenuOverlay.Row.action("wifi", T.t("Wi-Fi des invités : ") + (prefs.wifiSsid().length() > 0 ? prefs.wifiSsid() : T.t("non configuré"))));
-                out.add(MenuOverlay.Row.chips("qpos", T.t("QR de la file à l'écran"), new String[]{T.t("Masqué"), T.t("En haut à droite"), T.t("En bas à droite")}, prefs.queuePos()));
                 if (prefs.wifiSsid().length() > 0) {
                     out.add(MenuOverlay.Row.toggle("wifioffer", T.t("Proposer le QR Wi-Fi aux invités"), prefs.wifiOffer()));
                     out.add(MenuOverlay.Row.action("wififorget", T.t("Oublier le Wi-Fi des invités")));
@@ -158,16 +159,27 @@ public final class SettingsMenu {
                 break;
             }
             case MenuOverlay.SEC_HELP:
-                out.add(MenuOverlay.Row.text("Pochette " + versionName()));
-                out.add(MenuOverlay.Row.text(T.t("Un écran « en cours de lecture » pour tes enceintes Sonos, avec des ambiances et des jeux. Projet indépendant, non affilié à Sonos ni à Spotify.")));
-                out.add(MenuOverlay.Row.text(T.t("Vie privée : Pochette parle à tes enceintes sur ton réseau local, sans compte ni cloud. Seules les paroles (lrclib.net) et les résumés (Wikipédia, CC BY-SA) sont cherchés en ligne, et Spotify si tu l'actives. Le mode météo, si tu l'actives, interroge Open-Meteo.")));
-                out.add(MenuOverlay.Row.text(T.t("Politique de confidentialité : https://github.com/tcsevens/Pochette/blob/main/PRIVACY.md")));
-                out.add(MenuOverlay.Row.text(T.t("Vidéos d'ambiance sur Pixabay, merci à leurs auteurs : Monk_Vadim, JusticeTran, LofiPlace, Joe_hackney, victorsteep, BackgroundsCHAIR, doktorkleinmusic, Girl_From_Nowhere, tramp963, Mohamed_hassan, dlabiebrzy et Pauline_17.")));
-                out.add(MenuOverlay.Row.text("Weather data by Open-Meteo.com (CC BY 4.0) : https://open-meteo.com/"));
-                out.add(MenuOverlay.Row.text(T.t("Questions du quiz « Pop & geek » : Open Trivia DB (opentdb.com), licence CC BY-SA 4.0, sélectionnées et traduites.")));
-                out.add(MenuOverlay.Row.text(T.t("Jeu The Infiltrators : mécanique de Secret Hitler (Mike Boxleiter, Tommy Maranges, Max Temkin, Mac Schubert), licence CC BY-NC-SA 4.0, règles réécrites et thèmes originaux. Polices Playfair Display (OFL), Special Elite et Mountains of Christmas (Apache 2.0).")));
-                out.add(MenuOverlay.Row.text(T.t("Sonos et Spotify sont des marques de leurs propriétaires.")));
-                out.add(MenuOverlay.Row.text(T.t("Développé avec l'IA Claude.")));
+                if (setSub == 11) {                                         // Vie privée
+                    out.add(MenuOverlay.Row.head(T.t("Vie privée")));
+                    out.add(MenuOverlay.Row.text(T.t("Vie privée : Pochette parle à tes enceintes sur ton réseau local, sans compte ni cloud. Seules les paroles (lrclib.net) et les résumés (Wikipédia, CC BY-SA) sont cherchés en ligne, et Spotify si tu l'actives. Le mode météo, si tu l'actives, interroge Open-Meteo.")));
+                    out.add(MenuOverlay.Row.text(T.t("Politique de confidentialité : https://github.com/tcsevens/Pochette/blob/main/PRIVACY.md")));
+                    break;
+                }
+                if (setSub == 12) {                                         // Crédits et licences
+                    out.add(MenuOverlay.Row.head(T.t("Crédits et licences")));
+                    out.add(MenuOverlay.Row.text(T.t("Vidéos d'ambiance sur Pixabay, merci à leurs auteurs : Monk_Vadim, JusticeTran, LofiPlace, Joe_hackney, victorsteep, BackgroundsCHAIR, doktorkleinmusic, Girl_From_Nowhere, tramp963, Mohamed_hassan, dlabiebrzy et Pauline_17.")));
+                    out.add(MenuOverlay.Row.text("Weather data by Open-Meteo.com (CC BY 4.0) : https://open-meteo.com/"));
+                    out.add(MenuOverlay.Row.text(T.t("Questions du quiz « Pop & geek » : Open Trivia DB (opentdb.com), licence CC BY-SA 4.0, sélectionnées et traduites.")));
+                    out.add(MenuOverlay.Row.text(T.t("Jeu The Infiltrators : mécanique de Secret Hitler (Mike Boxleiter, Tommy Maranges, Max Temkin, Mac Schubert), licence CC BY-NC-SA 4.0, règles réécrites et thèmes originaux. Polices Playfair Display (OFL), Special Elite et Mountains of Christmas (Apache 2.0).")));
+                    out.add(MenuOverlay.Row.text(T.t("Sonos et Spotify sont des marques de leurs propriétaires.")));
+                    break;
+                }
+                out.add(MenuOverlay.Row.text("Pochette " + versionName() + " · " + T.t("Ton Sonos sur grand écran. Gratuite, libre, sans pub.")));
+                out.add(MenuOverlay.Row.qr("https://github.com/tcsevens/Pochette", T.t("Envie d'aider Pochette ?"),
+                        T.t("Une étoile sur GitHub, une idée ou un bug à signaler : tout aide. Scanne le code avec ton téléphone."), "github.com/tcsevens/Pochette"));
+                out.add(MenuOverlay.Row.action("about11", T.t("Vie privée")));
+                out.add(MenuOverlay.Row.action("about12", T.t("Crédits et licences")));
+                out.add(MenuOverlay.Row.text(T.t("Non affiliée à Sonos ni à Spotify · Développé avec l'assistance de Claude (Anthropic).")));
                 break;
         }
         return out;
@@ -210,6 +222,9 @@ public final class SettingsMenu {
             toggleSystemSounds();
         } else if ("spon".equals(id)) {
             prefs.spotifyOn(!prefs.spotifyOn());
+        } else if ("about11".equals(id) || "about12".equals(id)) {
+            setSub = "about11".equals(id) ? 11 : 12;
+            menu.refresh();
         } else if ("sub1".equals(id) || "sub2".equals(id)) {
             setSub = "sub1".equals(id) ? 1 : 2;
             menu.refresh();

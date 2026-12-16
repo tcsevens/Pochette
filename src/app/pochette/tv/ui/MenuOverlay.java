@@ -50,10 +50,13 @@ public class MenuOverlay extends View {
         public boolean pill;
         public Card pill() { mini = true; pill = true; return this; }
         public Card art(int a) { art = a; return this; }
+        /** Illustrated game card: a res/raw picture (810 × 300), its drawing on the right, the text on the left. */
+        public String img;
+        public Card img(String name) { img = name; return this; }
         public Card(String name, String sub, int theme) { this.name = name; this.sub = sub; this.theme = theme; }
         public Card(String name, String sub, int c0, int c1, int icon) { this.name = name; this.sub = sub; this.theme = -2; this.c0 = c0; this.c1 = c1; this.icon = icon; }
     }
-    public static final int ROW_CHIPS = 0, ROW_TOGGLE = 1, ROW_ACTION = 2, ROW_CHECK = 3, ROW_TEXT = 4, ROW_BUTTON = 5, ROW_SLIDER = 6;
+    public static final int ROW_CHIPS = 0, ROW_TOGGLE = 1, ROW_ACTION = 2, ROW_CHECK = 3, ROW_TEXT = 4, ROW_BUTTON = 5, ROW_SLIDER = 6, ROW_QR = 7;
 
     public static final class Row {
         public String id, label;
@@ -93,9 +96,13 @@ public class MenuOverlay extends View {
         public static Row check(String id, String label, boolean on) { Row r = make(id, ROW_CHECK, label); r.on = on; return r; }
         public static Row button(String id, String label) { return make(id, ROW_BUTTON, label); }
         public static Row text(String label) { return make(null, ROW_TEXT, label); }
+        /** A card with a QR code on the left and a title, a text and an address on the right (not focusable). */
+        public static Row qr(String url, String title, String text, String shown) {
+            Row r = make(null, ROW_QR, title); r.options = new String[]{url, text, shown}; return r;
+        }
         public static Row head(String label) { Row r = make(null, ROW_TEXT, label); r.dot = -1; return r; }
         public static Row status(String label, int dot) { Row r = make(null, ROW_TEXT, label); r.dot = dot; return r; }
-        boolean focusable() { return kind != ROW_TEXT; }
+        boolean focusable() { return kind != ROW_TEXT && kind != ROW_QR; }
     }
 
     public interface Host {
@@ -166,6 +173,8 @@ public class MenuOverlay extends View {
         String sortDelete(int section, Row row);
         /** The shared queue's card over the music (« File » button of the bottom bar). */
         void openQueueCard();
+        /** « File » shows only when the shared queue can work (Spotify set up). */
+        boolean queueAvailable();
         /** OK held 3 s on « File »: the queue's code on screen, on or off; returns the new state. */
         boolean queueQrToggle();
         /** Ring of a held OK on « File » (0..1), -1 hides it. */
@@ -503,8 +512,11 @@ public class MenuOverlay extends View {
             boolean hasQ = !host.upNext().isEmpty();
             boolean goRight = code == KeyEvent.KEYCODE_DPAD_RIGHT, goLeft = code == KeyEvent.KEYCODE_DPAD_LEFT;
             if (tIdx == 5 && (goRight || goLeft) && first) {                // the alarm clock, far right
-                if (goLeft) tIdx = 6;
-                else if (toEdge) { zone = Z_RAIL; enterRailItem(); }
+                if (goLeft) {
+                    if (host.queueAvailable()) tIdx = 6;
+                    else if (hasQ) { zone = Z_QUEUE; qIdx = Math.max(0, Math.min(qShown, Math.min(3, host.upNext().size())) - 1); }
+                    else tIdx = 3;
+                } else if (toEdge) { zone = Z_RAIL; enterRailItem(); }
             } else if (tIdx == 6 && (goRight || goLeft) && first) {         // « File » (shared queue), left of the alarm clock
                 if (goRight) tIdx = 5;
                 else if (hasQ) { zone = Z_QUEUE; qIdx = Math.max(0, Math.min(qShown, Math.min(3, host.upNext().size())) - 1); }
@@ -515,7 +527,7 @@ public class MenuOverlay extends View {
                 if (goRight && pos < 4) tIdx = T_ORDER[pos + 1];
                 else if (goLeft && pos > 0) tIdx = T_ORDER[pos - 1];
                 else if (goRight && hasQ) { zone = Z_QUEUE; qIdx = 0; }
-                else if (goRight && !toEdge) tIdx = 6;
+                else if (goRight && !toEdge) tIdx = host.queueAvailable() ? 6 : 5;
                 else if (toEdge) { zone = Z_RAIL; enterRailItem(); }
             } else if (tIdx == 3 && (up || down)) {
                 host.volumeStep(up ? 1 : -1, e.getRepeatCount());
@@ -555,7 +567,7 @@ public class MenuOverlay extends View {
             if (qIdx >= n) qIdx = n - 1;
             if (code == KeyEvent.KEYCODE_DPAD_RIGHT && first) {
                 if (qIdx < n - 1) qIdx++;
-                else { zone = Z_TRANSPORT; tIdx = 6; }
+                else { zone = Z_TRANSPORT; tIdx = host.queueAvailable() ? 6 : 5; }
             } else if (code == KeyEvent.KEYCODE_DPAD_LEFT && first) {
                 if (qIdx > 0) qIdx--;
                 else { zone = Z_TRANSPORT; tIdx = 3; }
@@ -1113,7 +1125,33 @@ public class MenuOverlay extends View {
                 continue;
             }
             int fg = 0xFFFFFFFF;
-            if (cd.icon >= 0) {
+            android.graphics.Bitmap gi = null;
+            if (cd.img != null) {                                      // a drawing with words has one picture per language
+                int lg = T.lang();
+                if (lg == 1) gi = gameImage(cd.img + "_en"); else if (lg == 2) gi = gameImage(cd.img + "_es");
+                if (gi == null) gi = gameImage(cd.img);
+            }
+            if (gi != null) {
+                // Its own blurred colours fill the card; the drawing, bigger, sits centred above the band of the name
+                // (a margin under it: the text never touches the drawing).
+                android.graphics.Bitmap gb = gameImage(cd.img + "_bg");
+                if (gb != null) {
+                    android.graphics.BitmapShader bs = GAME_SH.get(cd.img);
+                    if (bs == null) { bs = new android.graphics.BitmapShader(gb, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP); GAME_SH.put(cd.img, bs); }
+                    float kb = Math.max(cardW / gb.getWidth(), ch / gb.getHeight());
+                    imgM.reset(); imgM.postScale(kb, kb); imgM.postTranslate(x + (cardW - gb.getWidth() * kb) / 2f, y + (ch - gb.getHeight() * kb) / 2f);
+                    bs.setLocalMatrix(imgM);
+                    fill.setShader(bs);
+                } else fill.setShader(Shaders.lin(x, y, x + cw, y + ch, cd.c0, cd.c1));
+                c.drawRoundRect(rf, rad, rad, fill);
+                fill.setShader(null);
+                float iTop = y + 10f * s, iBot = y + ch - 80f * s, iL = x + 24f * s, iR = x + cardW - 24f * s;
+                float k = Math.min((iR - iL) / gi.getWidth(), (iBot - iTop) / gi.getHeight());
+                float dw = gi.getWidth() * k, dh = gi.getHeight() * k, dx = (iL + iR) / 2f - dw / 2f + cardW * 0.08f;
+                dx = Math.min(dx, iR - dw);
+                imgRf.set(dx, iTop + (iBot - iTop - dh) / 2f, dx + dw, iTop + (iBot - iTop + dh) / 2f);
+                c.drawBitmap(gi, null, imgRf, imgP);
+            } else if (cd.icon >= 0) {
                 fill.setShader(Shaders.lin(x, y, x + cw, y + ch, cd.c0, cd.c1));
                 c.drawRoundRect(rf, rad, rad, fill);
                 fill.setShader(null);
@@ -1277,6 +1315,7 @@ public class MenuOverlay extends View {
             case ROW_TOGGLE: return 46f * s;
             case ROW_SLIDER: return 70f * s;
             case ROW_BUTTON: return 84f * s;
+            case ROW_QR: return qrRowHeight(r, cw, s);
             case ROW_ACTION: case ROW_CHECK: return 50f * s;
             default: return r.dot == -1 ? 44f * s : textLayout(r.label, cw, s).getHeight();
         }
@@ -1303,6 +1342,25 @@ public class MenuOverlay extends View {
     private final java.util.LinkedHashMap<String, StaticLayout> layouts = new java.util.LinkedHashMap<String, StaticLayout>(64, 0.75f, true) {
         @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, StaticLayout> e) { return size() > 48; }
     };
+
+    private static final float QR_SIDE = 150f;
+    private StaticLayout qrTitle(String t, float w, float s) {
+        String key = "T|" + (int) w + "|" + Math.round(s * 100) + "|" + t;
+        StaticLayout l = layouts.get(key);
+        if (l == null) {
+            TextPaint p = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+            p.setTypeface(bold); p.setTextSize(22f * s); p.setColor(0xFFFFFFFF);
+            l = StaticLayout.Builder.obtain(t, 0, t.length(), p, (int) w).setLineSpacing(0f, 1.05f).setIncludePad(false).build();
+            layouts.put(key, l);
+        }
+        return l;
+    }
+    /** Height of a QR card: the code, or the three blocks of text if they are taller. */
+    private float qrRowHeight(Row r, float cw, float s) {
+        float pad = 20f * s, tw = cw - pad - (QR_SIDE * s + 24f * s) - pad;
+        float text = qrTitle(r.label, tw, s).getHeight() + 8f * s + textLayout(r.options[1], tw, s).getHeight() + 10f * s + 20f * s;
+        return Math.max(QR_SIDE * s, text) + 2 * pad;
+    }
 
     private StaticLayout textLayout(String t, float cw, float s) {
         String key = (int) cw + "|" + Math.round(s * 100) + "|" + t;
@@ -1471,7 +1529,7 @@ public class MenuOverlay extends View {
 
     private void drawRow(Canvas c, Row r, float x, float y, float cw, float h, float s, boolean focused) {
         if (r.num > 0) { drawSortRow(c, r, x, y, cw, h, s, focused); return; }
-        if (r.kind != ROW_TEXT && r.kind != ROW_BUTTON && !(r.kind == ROW_CHIPS && r.cards)) plate(c, x, y, cw, h, s, focused);
+        if (r.kind != ROW_TEXT && r.kind != ROW_QR && r.kind != ROW_BUTTON && !(r.kind == ROW_CHIPS && r.cards)) plate(c, x, y, cw, h, s, focused);
         if (r.kind == ROW_CHIPS && r.cards) { drawCardStrip(c, r, x, y, cw, s, focused); return; }
         if (r.kind == ROW_SLIDER) {
             resetTp();
@@ -1547,6 +1605,29 @@ public class MenuOverlay extends View {
             c.drawRect(x, y + 38f * s, x + cw, y + 39f * s, fill);
             return;
         }
+        if (r.kind == ROW_QR) {
+            // A darker card: the code on the left, then the title (wraps), the text and the address, one under the other.
+            float q = QR_SIDE * s, pad = 20f * s;
+            rf.set(x, y, x + cw, y + h);
+            fill.setShader(null);
+            fill.setColor(0x8C000000); c.drawRoundRect(rf, 22f * s, 22f * s, fill);
+            stroke.setColor(0x99F2C46A); stroke.setStrokeWidth(2f * s); c.drawRoundRect(rf, 22f * s, 22f * s, stroke);
+            float qx = x + pad, qy = y + (h - q) / 2f;
+            rf.set(qx, qy, qx + q, qy + q);
+            fill.setColor(0xFFFFFFFF); c.drawRoundRect(rf, 12f * s, 12f * s, fill);
+            QrDraw.draw(c, r.options[0], qx + 5f * s, qy + 5f * s, q - 10f * s);
+            float tx = qx + q + 24f * s, tw = x + cw - pad - tx;
+            StaticLayout lt = qrTitle(r.label, tw, s), lb = textLayout(r.options[1], tw, s);
+            float ty = y + pad;
+            c.save(); c.translate(tx, ty); lt.draw(c); c.restore();
+            ty += lt.getHeight() + 8f * s;
+            c.save(); c.translate(tx, ty); lb.draw(c); c.restore();
+            ty += lb.getHeight() + 10f * s;
+            resetTp();
+            tp.setTypeface(regular); tp.setTextSize(15f * s); tp.setColor(0x99FFFFFF);
+            c.drawText(ellipsize(r.options[2], tw), tx, ty + 15f * s, tp);
+            return;
+        }
         if (r.kind == ROW_TEXT) {
             float ind = r.dot != 0 ? 30f * s : 0f;
             StaticLayout l = textLayout(r.label, cw - ind, s);
@@ -1610,6 +1691,22 @@ public class MenuOverlay extends View {
         starPath.close();
         if (on) { fill.setColor(0xFFFAC775); c.drawPath(starPath, fill); }
         else { stroke.setColor(0x66FFFFFF); stroke.setStrokeWidth(1.6f * s); c.drawPath(starPath, stroke); }
+    }
+
+    private final android.graphics.Matrix imgM = new android.graphics.Matrix();
+    private final RectF imgRf = new RectF();
+    private final Paint imgP = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+    private static final java.util.Map<String, android.graphics.Bitmap> GAME_IMG = new java.util.HashMap<String, android.graphics.Bitmap>();
+    private static final java.util.Map<String, android.graphics.BitmapShader> GAME_SH = new java.util.HashMap<String, android.graphics.BitmapShader>();
+    private android.graphics.Bitmap gameImage(String name) {
+        if (GAME_IMG.containsKey(name)) return GAME_IMG.get(name);
+        android.graphics.Bitmap b = null;
+        try {
+            int id = app.pochette.tv.core.Res.raw(getContext(), name);
+            if (id != 0) b = android.graphics.BitmapFactory.decodeResource(getResources(), id);
+        } catch (Throwable ignored) {}
+        GAME_IMG.put(name, b);
+        return b;
     }
 
     private String ellipsize(String t, float w) {
@@ -1741,7 +1838,7 @@ public class MenuOverlay extends View {
             postInvalidateDelayed(500);
         }
         if (f) { fill.setColor(al(ACCENT)); c.drawRect(ax - 16f * s, ulY, ax + 16f * s, ulY + 3f * s, fill); }
-        {   // « File »: two notes and a plus (guests add songs)
+        if (host.queueAvailable()) {   // « File »: two notes and a plus (guests add songs)
             boolean fq = visible && zone == Z_TRANSPORT && tIdx == 6;
             float qx = ax - 54f * s, qy = ulY - 21f * s, h = 11f * s;
             int col = al(fq ? 0xFFFFFFFF : 0x99FFFFFF);

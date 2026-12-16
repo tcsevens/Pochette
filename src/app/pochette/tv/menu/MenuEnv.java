@@ -37,6 +37,8 @@ public interface MenuEnv {
     GamesMenu games();
     /** The permanent queue code was turned on or off. */
     void queueQrChanged();
+    /** Spotify is set up and signed in: the shared queue can work. */
+    boolean spotifyReady();
     /** Weather mode: refresh now and restart the timer. */
     void weatherRefresh(boolean menuAfter);
     /** Starts or stops the demo that walks through every weather background. */

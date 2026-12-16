@@ -2,6 +2,8 @@
 
 # Pochette — écran « en cours de lecture » pour Sonos sur Android TV
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/tcsevens)
+
 Pochette remplit ta télé avec ce que joue ta Sonos : pochette, titre, artiste, barre de progression et paroles synchronisées en option.
 Elle parle directement à tes enceintes sur le réseau local. Pas de compte, pas de cloud. Java pur, sans Gradle ni AndroidX, Android 7+ (cible Android 16).
 Testée sur un Chromecast Google TV ; interface en français, anglais et espagnol.

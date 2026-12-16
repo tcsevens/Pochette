@@ -55,6 +55,8 @@ public final class Prefs {
     public void queuePos(int v) { p.edit().putInt("queue_pos", v).apply(); if (v > 0) p.edit().putInt("queue_pos_last", v).apply(); }
     /** Where it goes when turned on with OK held on « File » (top right the first time). */
     public int queuePosLast() { return p.getInt("queue_pos_last", 1); }
+    public long getLong(String k, long d) { return p.getLong(k, d); }
+    public void putLong(String k, long v) { p.edit().putLong(k, v).apply(); }
     public boolean queueShow() { return queuePos() > 0; }
     public void queueKeep(boolean v) { p.edit().putBoolean("queue_keep", v).apply(); }
     public String manualIp() { return p.getString("manual_ip", ""); }
