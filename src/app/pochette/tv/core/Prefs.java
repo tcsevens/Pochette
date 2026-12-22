@@ -121,6 +121,10 @@ public final class Prefs {
     /** Controller bar transparency, 0 (most solid) to 10 (see-through); 2 = 20 % by default. */
     public int stripTransparency() { return Math.max(0, Math.min(10, p.getInt("strip_transp", 2))); }
     public void stripTransparency(int v) { p.edit().putInt("strip_transp", v).apply(); }
+    /** "Up next" titles shown in the player bar: 0 (none) to 3. */
+    public int upNextMax() { return p.getInt("upnext_max", 3); }
+    public void upNextMax(int v) { p.edit().putInt("upnext_max", Math.max(0, Math.min(3, v))).apply(); }
+
     public int stripSec() { return p.getInt("strip_sec", 10); }
     public void stripSec(int v) { p.edit().putInt("strip_sec", v).apply(); }
     /** Menu transparency, 0 (almost opaque) to 10. Older builds stored three levels under another key. */
@@ -266,6 +270,9 @@ public final class Prefs {
         if (refresh != null && refresh.length() > 0) e.putString("sp_refresh", refresh);
         e.apply();
     }
+    /** The permissions Spotify granted (its "scope" answer), "" when not known yet. */
+    public String spScope() { return p.getString("sp_scope", ""); }
+    public void spScope(String v) { p.edit().putString("sp_scope", v == null ? "" : v).apply(); }
     public String spVerifier() { return p.getString("sp_ver", ""); }
     public String spState() { return p.getString("sp_state", ""); }
     public void spPending(String verifier, String state) { p.edit().putString("sp_ver", verifier).putString("sp_state", state).apply(); }

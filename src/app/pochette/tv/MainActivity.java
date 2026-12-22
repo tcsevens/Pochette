@@ -626,13 +626,15 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
 
     @Override public List<SonosClient.Item> upNext() {
         if (last == null || !view.isShowingMusic()) return new ArrayList<SonosClient.Item>();
-        return last.upNext;
+        int max = prefs.upNextMax();             // Affichage > Titres à suivre
+        List<SonosClient.Item> q = last.upNext;
+        return q.size() <= max ? q : new ArrayList<SonosClient.Item>(q.subList(0, max));
     }
 
     @Override public void queueJump(int index) {
         List<SonosClient.Item> q = upNext();
         if (poller == null || index < 0 || index >= q.size()) return;
-        if (q.get(index).kind == 5) poller.next();
+        if (q.get(index).kind == 5) poller.skip(Math.max(1, q.get(index).trackNr));
         else if (q.get(index).kind == 4) poller.spotifyJump(q.get(index).trackNr);
         else poller.jumpTo(q.get(index).trackNr);
     }

@@ -1048,10 +1048,9 @@ public class NowPlayingView extends View {
         tp.setTextSize(H * 0.024f);
         tp.setColor(ink(0x99FFFFFF));
         float ty = y + bh + H * 0.036f;
-        tp.setTextAlign(Paint.Align.LEFT);
-        c.drawText(fmt(pos / 1000), x, ty, tp);
-        tp.setTextAlign(Paint.Align.RIGHT);
+        tp.setTextAlign(Paint.Align.RIGHT);                    // only the remaining time
         c.drawText("-" + fmt(Math.max(0, st.durationSec - pos / 1000)), x + w, ty, tp);
+        tp.setTextAlign(Paint.Align.LEFT);
     }
 
     private static String fmt(long s) {

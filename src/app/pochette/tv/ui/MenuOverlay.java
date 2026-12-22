@@ -511,23 +511,22 @@ public class MenuOverlay extends View {
         if (zone == Z_TRANSPORT) {
             boolean hasQ = !host.upNext().isEmpty();
             boolean goRight = code == KeyEvent.KEYCODE_DPAD_RIGHT, goLeft = code == KeyEvent.KEYCODE_DPAD_LEFT;
-            if (tIdx == 5 && (goRight || goLeft) && first) {                // the alarm clock, far right
+            if (tIdx == 5 && (goRight || goLeft) && first) {                // the timer, left of « File »
                 if (goLeft) {
-                    if (host.queueAvailable()) tIdx = 6;
-                    else if (hasQ) { zone = Z_QUEUE; qIdx = Math.max(0, Math.min(qShown, Math.min(3, host.upNext().size())) - 1); }
+                    if (hasQ) { zone = Z_QUEUE; qIdx = Math.max(0, Math.min(qShown, Math.min(3, host.upNext().size())) - 1); }
                     else tIdx = 3;
-                } else if (toEdge) { zone = Z_RAIL; enterRailItem(); }
-            } else if (tIdx == 6 && (goRight || goLeft) && first) {         // « File » (shared queue), left of the alarm clock
-                if (goRight) tIdx = 5;
-                else if (hasQ) { zone = Z_QUEUE; qIdx = Math.max(0, Math.min(qShown, Math.min(3, host.upNext().size())) - 1); }
-                else tIdx = 3;
+                } else if (host.queueAvailable()) tIdx = 6;
+                else if (toEdge) { zone = Z_RAIL; enterRailItem(); }
+            } else if (tIdx == 6 && (goRight || goLeft) && first) {         // « File » (shared queue), far right
+                if (goLeft) tIdx = 5;
+                else if (toEdge) { zone = Z_RAIL; enterRailItem(); }
             } else if ((goRight || goLeft) && first) {
                 // left to right: info (4), previous (0), play (1), next (2), volume (3), alarm (5)
                 int pos = tIdx == 4 ? 0 : tIdx + 1;
                 if (goRight && pos < 4) tIdx = T_ORDER[pos + 1];
                 else if (goLeft && pos > 0) tIdx = T_ORDER[pos - 1];
                 else if (goRight && hasQ) { zone = Z_QUEUE; qIdx = 0; }
-                else if (goRight && !toEdge) tIdx = host.queueAvailable() ? 6 : 5;
+                else if (goRight && !toEdge) tIdx = 5;
                 else if (toEdge) { zone = Z_RAIL; enterRailItem(); }
             } else if (tIdx == 3 && (up || down)) {
                 host.volumeStep(up ? 1 : -1, e.getRepeatCount());
@@ -567,7 +566,7 @@ public class MenuOverlay extends View {
             if (qIdx >= n) qIdx = n - 1;
             if (code == KeyEvent.KEYCODE_DPAD_RIGHT && first) {
                 if (qIdx < n - 1) qIdx++;
-                else { zone = Z_TRANSPORT; tIdx = host.queueAvailable() ? 6 : 5; }
+                else { zone = Z_TRANSPORT; tIdx = 5; }
             } else if (code == KeyEvent.KEYCODE_DPAD_LEFT && first) {
                 if (qIdx > 0) qIdx--;
                 else { zone = Z_TRANSPORT; tIdx = 3; }
@@ -1372,7 +1371,23 @@ public class MenuOverlay extends View {
     private StaticLayout makeTextLayout(String t, float cw, float s) {
         TextPaint p = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         p.setTypeface(regular); p.setTextSize(17f * s); p.setColor(0xCCFFFFFF);
-        return StaticLayout.Builder.obtain(t, 0, t.length(), p, (int) cw).setAlignment(Layout.Alignment.ALIGN_NORMAL)
+        // "*word*" in a text row is shown in italics (the stars are removed).
+        CharSequence cs = t;
+        if (t.indexOf('*') >= 0) {
+            android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder();
+            int i = 0;
+            while (i < t.length()) {
+                int a = t.indexOf('*', i), z = a < 0 ? -1 : t.indexOf('*', a + 1);
+                if (a < 0 || z < 0) { b.append(t.substring(i)); break; }
+                b.append(t.substring(i, a));
+                int st = b.length();
+                b.append(t.substring(a + 1, z));
+                b.setSpan(new android.text.style.StyleSpan(Typeface.ITALIC), st, b.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                i = z + 1;
+            }
+            cs = b;
+        }
+        return StaticLayout.Builder.obtain(cs, 0, cs.length(), p, (int) cw).setAlignment(Layout.Alignment.ALIGN_NORMAL)
                 .setLineSpacing(0f, 1.15f).setIncludePad(false).setEllipsize(TextUtils.TruncateAt.END).setMaxLines(12).build();
     }
 
@@ -1743,6 +1758,8 @@ public class MenuOverlay extends View {
         resetTp();
         tp.setTypeface(medium); tp.setTextSize(11f * s); tp.setLetterSpacing(0.12f);
         tp.setColor((alpha << 24) | 0xB8A8F0);
+        // One line from the left (above the "i"): a long group name is cut with "…" so it never runs into the right side.
+        if (!alignRight) lines = java.util.Collections.singletonList(ellipsize(lines.get(0), getWidth() * 0.3f));
         float sq = 8f * s, gap = 8f * s;
         float tw = 0f;
         for (String l : lines) tw = Math.max(tw, tp.measureText(l));
@@ -1825,22 +1842,44 @@ public class MenuOverlay extends View {
         if (!marksTop) {
             float mt = top + 24f * s;                                                  // first mark on the baseline of the elapsed / remaining times
             int lines = roomsMark(c, marksR, mt, s, true, a);
-            spotifyMark(c, marksR, hasRooms ? mt + ((lines - 1) * MARK_LINE + 20f) * s : mt, s, true, a);
+            if (host.spotifyState() == 1) spotifyMark(c, marksR, hasRooms ? mt + ((lines - 1) * MARK_LINE + 20f) * s : mt, s, true, a);
         }
+        // Right end of the row, on the controls' middle line (barCy): the timer, then « File » far right (when the
+        // shared queue exists). Same size; the focused one shows its name above it. A running timer turns green
+        // with its remaining time small under it.
         boolean f = visible && zone == Z_TRANSPORT && tIdx == 5, run = KitchenTimer.running();
-        float ax = rEdge - 12f * s;
-        drawAlarm(c, ax, ulY - (run ? 34f : 21f) * s, s, al(run ? 0xFF5DCAA5 : f ? 0xFFFFFFFF : 0x99FFFFFF));
+        boolean hasFile = host.queueAvailable();
+        final float cy = barCy, uy = barCy + 20f * s;      // middle line and focus underline, as the transport icons
+        float fileX = rEdge - 12f * s;
+        float ax = hasFile ? fileX - 58f * s : fileX;
+        if (marksTop) {   // a thin divider before the timer, centred like the one before "up next"
+            float dx = ax - 36f * s;
+            fill.setShader(null);
+            fill.setColor(al(0x26FFFFFF));
+            c.drawRect(dx, cy - 20f * s, dx + 1f * s, cy + 20f * s, fill);
+        }
+        float acy = cy - (run ? 7f : 1.5f) * s;
+        c.save();
+        c.scale(0.8f, 0.8f, ax, acy);                       // the alarm clock at the size of the « File » notes
+        drawAlarm(c, ax, acy, s, al(run ? 0xFF5DCAA5 : f ? 0xFFFFFFFF : 0x99FFFFFF));
+        c.restore();
         if (run) {
             resetTp();
-            tp.setTypeface(medium); tp.setTextSize(11f * s); tp.setColor(al(0xFF5DCAA5)); tp.setTextAlign(Paint.Align.RIGHT);
-            c.drawText(KitchenTimer.format(KitchenTimer.remaining()), rEdge, ulY - 8f * s, tp);
+            tp.setTypeface(medium); tp.setTextSize(11f * s); tp.setColor(al(0xFF5DCAA5)); tp.setTextAlign(Paint.Align.CENTER);
+            c.drawText(KitchenTimer.format(KitchenTimer.remaining()), ax, cy + 15f * s, tp);
             tp.setTextAlign(Paint.Align.LEFT);
             postInvalidateDelayed(500);
         }
-        if (f) { fill.setColor(al(ACCENT)); c.drawRect(ax - 16f * s, ulY, ax + 16f * s, ulY + 3f * s, fill); }
-        if (host.queueAvailable()) {   // « File »: two notes and a plus (guests add songs)
+        if (f) {
+            fill.setColor(al(ACCENT)); c.drawRect(ax - 16f * s, uy, ax + 16f * s, uy + 3f * s, fill);
+            resetTp();
+            tp.setTypeface(medium); tp.setTextSize(11f * s); tp.setColor(al(0xFFB8A8F0)); tp.setTextAlign(Paint.Align.CENTER);
+            c.drawText(T.t("Minuteur"), ax, cy - (run ? 24f : 18f) * s, tp);
+            tp.setTextAlign(Paint.Align.LEFT);
+        }
+        if (hasFile) {   // « File »: two notes and a plus (guests add songs)
             boolean fq = visible && zone == Z_TRANSPORT && tIdx == 6;
-            float qx = ax - 54f * s, qy = ulY - 21f * s, h = 11f * s;
+            float qx = fileX, qy = cy + 1f * s, h = 11f * s;     // the notes' middle on the middle line
             int col = al(fq ? 0xFFFFFFFF : 0x99FFFFFF);
             fill.setShader(null);
             fill.setStyle(Paint.Style.FILL); fill.setColor(col);
@@ -1858,7 +1897,7 @@ public class MenuOverlay extends View {
             c.drawRect(px - 1.2f * s, py - 5f * s, px + 1.2f * s, py + 5f * s, fill);
             if (fq) {
                 fill.setColor(al(ACCENT));
-                c.drawRect(qx - 16f * s, ulY, qx + 16f * s, ulY + 3f * s, fill);
+                c.drawRect(qx - 16f * s, uy, qx + 16f * s, uy + 3f * s, fill);
                 resetTp();
                 tp.setTypeface(medium); tp.setTextSize(11f * s); tp.setColor(al(0xFFB8A8F0)); tp.setTextAlign(Paint.Align.CENTER);
                 c.drawText(T.t("File partagée"), qx, qy - h - 8f * s, tp);
@@ -1868,6 +1907,8 @@ public class MenuOverlay extends View {
     }
     private final RectF qrRf = new RectF();
     private long qDownAt;
+    /** Middle line of the player bar's row (controls, "up next", timer, « File »), set by drawTransport. */
+    private float barCy;
 
     private void drawTransport(Canvas c, int W, int H, float s) {
         List<SonosClient.Item> q = host.upNext();
@@ -1891,21 +1932,21 @@ public class MenuOverlay extends View {
             resetTp();
             tp.setTypeface(regular); tp.setTextSize(13f * s); tp.setColor(al(f ? 0xFFFFFFFF : 0xB3FFFFFF));
             long p = host.positionMs() / 1000, d = dur / 1000, rem = Math.max(0, d - p);
-            c.drawText(p / 60 + ":" + (p % 60 < 10 ? "0" : "") + p % 60, x0, top + 24f * s, tp);
-            tp.setTextAlign(Paint.Align.RIGHT);
+            tp.setTextAlign(Paint.Align.RIGHT);                // only the remaining time (no elapsed time on the left)
             String remT = "-" + rem / 60 + ":" + (rem % 60 < 10 ? "0" : "") + rem % 60;
             c.drawText(remT, W - x0 + 60f * s, top + 24f * s, tp);
             float remW = tp.measureText(remT);
             tp.setTextAlign(Paint.Align.LEFT);
-            rowCy = top + 64f * s;
+            rowCy = top + 58f * s;                             // the controls sit in the middle of the strip, not low
             // The room / Spotify marks go on this line, left of the remaining time: the row below keeps its whole
             // width for the "up next" titles (3 fit even with a long group name).
             marksTop = true;
             int a = (int) (255 * stripA);
-            float xr = W - x0 + 60f * s - remW - 28f * s;
-            if (host.spotifyState() != 0) { spotifyMark(c, xr, top + 24f * s, s, true, a); xr -= markWidth("SPOTIFY", s) + 22f * s; }
-            String rl = host.roomsLabel();
-            if (rl != null && rl.length() > 0) roomsMark(c, xr - markWidth(rl.toUpperCase(T.locale()), s), top + 24f * s, s, false, a);
+            // Far left, above the "i" (the left is free since only the remaining time shows): the rooms that play,
+            // then the Spotify mark under them. The right of the line keeps only the remaining time.
+            int rlines = roomsMark(c, 24f * s, top + 24f * s, s, false, a);
+            // Spotify in the bar only when it works: a broken link shows (in red) in the left menu only.
+            if (host.spotifyState() == 1) spotifyMark(c, 24f * s, top + (rlines > 0 ? 40f : 24f) * s, s, false, a);
         } else {
             marksTop = false;
         }
@@ -1922,10 +1963,12 @@ public class MenuOverlay extends View {
         tp.setTypeface(medium); tp.setTextSize(13f * k * s);
         final float numW = tp.measureText(muted ? T.t("MUET") : "100");
         final float volW = 32f * k * s + 10f * (sqW + sqGap) + 10f * k * s + numW;
-        float ox = x0, infoShift = 0f;
-        if (n == 0) {          // nothing queued: info and controls together in the middle
-            infoShift = W / 2f - (44f * s + x0 + vxOff + volW) / 2f + 22f * s;
-            ox = x0 + infoShift;
+        float ox = x0;
+        if (n == 0) {
+            // Nothing queued: the controls take the middle of the room between the info bubble (always small, far left)
+            // and the « File » / alarm clock buttons, so a little left of the screen's middle.
+            float zoneL = 36f * s + 52f * s, zoneR = marksR - 40f * s;
+            ox = Math.max(x0, zoneL + (zoneR - zoneL - (vxOff + volW)) / 2f);
         }
         // Up next: as many titles as fit left of the room / Spotify marks, sharing the free width (3 when there is room).
         float qx = ox + vxOff + volW + 52f * s, iw = 272f * s, ta = 44f * s;
@@ -1935,7 +1978,7 @@ public class MenuOverlay extends View {
             float mwMax = 0;
             if (!marksTop) {
                 mwMax = Math.max(mwMax, roomsMarkWidth(s));
-                if (host.spotifyState() != 0) mwMax = Math.max(mwMax, markWidth("SPOTIFY", s));
+                if (host.spotifyState() == 1) mwMax = Math.max(mwMax, markWidth("SPOTIFY", s));
             }
             markLeft = marksR - mwMax;
             float avail = markLeft - 24f * s - qx;
@@ -1959,7 +2002,7 @@ public class MenuOverlay extends View {
                 iw = Math.min(iw, Math.max(need, 240f * s));
                 float qx2 = markLeft - 24f * s - shown * iw;
                 if (qx2 > qx) qx = qx2;
-                float zoneL = 58f * s + 52f * s;                  // right of the info bubble
+                float zoneL = 36f * s + 52f * s;                  // right of the info bubble
                 float zoneR = qx - 52f * s;                       // left of the divider
                 // part of the free room goes between the transport icons and the volume, so they do not stick together
                 float free = zoneR - zoneL - (vxOff + volW);
@@ -1968,6 +2011,7 @@ public class MenuOverlay extends View {
                 if (centered > ox) ox = centered;
             }
         }
+        barCy = rowCy;
         // transport icons
         float[] cxs = {ox + 16f * k * s, ox + 80f * k * s, ox + 144f * k * s};
         for (int i = 0; i < 3; i++) {
@@ -1976,30 +2020,31 @@ public class MenuOverlay extends View {
             icons.icon(c, kind, cxs[i], rowCy, (i == 1 ? 30f : 26f) * k * s, al(f ? 0xFFFFFFFF : 0xCCFFFFFF));
             if (f) { fill.setColor(al(ACCENT)); c.drawRect(cxs[i] - 16f * k * s, rowCy + 20f * k * s, cxs[i] + 16f * k * s, rowCy + 23f * k * s, fill); }
         }
+        final float rowCyBar = rowCy;
         {   // info: small square speech bubble with an "i", bottom left (always its small size)
             boolean f = visible && zone == Z_TRANSPORT && tIdx == 4;
-            c.save();
-            c.translate(infoShift, 0f);
-            float ix = 58f * s, h = 12f * s;
+            float ix = 36f * s, h = 12f * s;          // far left, in line with the rooms / Spotify marks
+            // With the rooms / Spotify marks above it, the "i" sits lower (same place for 0, 1, 2 or 3 titles),
+            // leaving room under them.
+            final float iy = marksTop ? top + 74f * s : rowCyBar;
             int col = al(f ? 0xFFFFFFFF : 0x99FFFFFF);
             fill.setShader(null);
             fill.setColor(col);
-            c.drawRect(ix - h, rowCy - h, ix + h, rowCy + h, fill);
+            c.drawRect(ix - h, iy - h, ix + h, iy + h, fill);
             Path tail = new Path();
-            tail.moveTo(ix - h + 2f * s, rowCy + h - 1f);
-            tail.lineTo(ix - h - 3f * s, rowCy + h + 8f * s);
-            tail.lineTo(ix - h + 11f * s, rowCy + h - 1f);
+            tail.moveTo(ix - h + 2f * s, iy + h - 1f);
+            tail.lineTo(ix - h - 3f * s, iy + h + 8f * s);
+            tail.lineTo(ix - h + 11f * s, iy + h - 1f);
             tail.close();
             c.drawPath(tail, fill);
             fill.setColor(al(0xFF0A0507));
-            c.drawRect(ix - h + 2f * s, rowCy - h + 2f * s, ix + h - 2f * s, rowCy + h - 2f * s, fill);
+            c.drawRect(ix - h + 2f * s, iy - h + 2f * s, ix + h - 2f * s, iy + h - 2f * s, fill);
             fill.setColor(col);
-            c.drawRect(ix - 2f * s, rowCy - 8f * s, ix + 2f * s, rowCy - 4.5f * s, fill);       // dot
-            c.drawRect(ix - 2f * s, rowCy - 2f * s, ix + 2f * s, rowCy + 6f * s, fill);         // stem
-            c.drawRect(ix - 5f * s, rowCy - 2f * s, ix - 2f * s, rowCy, fill);                 // top serif
-            c.drawRect(ix - 5f * s, rowCy + 5f * s, ix + 5f * s, rowCy + 7f * s, fill);         // foot
-            if (f) { fill.setColor(al(ACCENT)); c.drawRect(ix - 16f * s, rowCy + 20f * s, ix + 16f * s, rowCy + 23f * s, fill); }
-            c.restore();
+            c.drawRect(ix - 2f * s, iy - 8f * s, ix + 2f * s, iy - 4.5f * s, fill);       // dot
+            c.drawRect(ix - 2f * s, iy - 2f * s, ix + 2f * s, iy + 6f * s, fill);         // stem
+            c.drawRect(ix - 5f * s, iy - 2f * s, ix - 2f * s, iy, fill);                 // top serif
+            c.drawRect(ix - 5f * s, iy + 5f * s, ix + 5f * s, iy + 7f * s, fill);         // foot
+            if (f) { fill.setColor(al(ACCENT)); c.drawRect(ix - 16f * s, iy + 20f * s, ix + 16f * s, iy + 23f * s, fill); }
         }
         {   // volume: speaker, 10 flat squares, number
             boolean f = visible && zone == Z_TRANSPORT && tIdx == 3;

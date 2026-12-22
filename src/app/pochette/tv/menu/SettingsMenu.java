@@ -103,6 +103,8 @@ public final class SettingsMenu {
                 else out.add(MenuOverlay.Row.text(T.t("QR du Wi-Fi invité : configure d'abord le Wi-Fi des invités (Réglages)."))); 
                 if (env.spotifyReady())                                     // the shared queue needs Spotify
                     out.add(MenuOverlay.Row.chips("qpos", T.t("QR de la file à l'écran"), new String[]{T.t("Masqué"), T.t("En haut à droite"), T.t("En bas à droite")}, prefs.queuePos()));
+                out.add(MenuOverlay.Row.chips("upnext", T.t("Titres à suivre"), new String[]{T.t("Masqués"), T.t("1 titre"), T.t("2 titres"), T.t("3 titres")}, prefs.upNextMax()));
+                out.add(MenuOverlay.Row.text(T.t("*Pochette* n'a pas toujours accès à toute la liste de lecture : il suivra ton choix autant que possible.")));
                 out.add(MenuOverlay.Row.chips("strip", T.t("Menu du contrôleur"), new String[]{T.t("Toujours visible"), T.t("S'efface après 10 s")}, prefs.stripSec() == 0 ? 0 : 1));
                 out.add(MenuOverlay.Row.slider("stripT", T.t("Transparence du menu du contrôleur"), prefs.stripTransparency(), 10));
                 out.add(MenuOverlay.Row.slider("opacity", T.t("Transparence du menu"), prefs.menuTransparency(), 10));
@@ -203,6 +205,7 @@ public final class SettingsMenu {
             view.setTheme(index, name);
         }
         else if ("lang".equals(id)) { prefs.lang(index); T.set(index); activity.recreate(); }
+        else if ("upnext".equals(id)) { prefs.upNextMax(index); }
         else if ("qpos".equals(id)) { prefs.queuePos(index); env.queueQrChanged(); }
         else if ("wifishow".equals(id)) { prefs.wifiShow(index); view.setWifi(index, prefs.wifiPayload(), prefs.wifiSsid()); }
         else if ("strip".equals(id)) { int v = index == 0 ? 0 : 10; prefs.stripSec(v); menu.setAutoHide(v); }
@@ -357,6 +360,8 @@ public final class SettingsMenu {
             out.add(MenuOverlay.Row.action("spsetup", T.t("Refaire la connexion…")));
         } else if (sp.connected()) {
             out.add(MenuOverlay.Row.status(T.t("Spotify : connecté"), prefs.spotifyOn() ? 1 : 3));
+            if (sp.lacksPlaylistScope())
+                out.add(MenuOverlay.Row.status(T.t("Reconnecte Spotify pour que « À suivre » voie aussi tes playlists privées."), 2));
             out.add(MenuOverlay.Row.toggle("spon", T.t("Spotify Connect : À suivre et reprise de la lecture"), prefs.spotifyOn()));
             out.add(MenuOverlay.Row.action("spsetup", T.t("Reconfigurer Spotify depuis ton téléphone…")));
         } else {

@@ -531,6 +531,8 @@ public final class SonosWs {
         public SonosClient.Item next;
         public int volume = -1;
         public boolean muted;
+        /** Shuffle on (the speaker's play mode): the order of the container says nothing about what comes next. */
+        public boolean shuffle;
     }
 
     public static Now now(String ip, String groupId, boolean withVolume) throws Exception {
@@ -555,6 +557,8 @@ public final class SonosWs {
         n.stampMs = stampMs;
         n.state = st.optString("playbackState");
         n.positionMs = st.optLong("positionMillis");
+        JSONObject pm = st.optJSONObject("playModes");
+        n.shuffle = pm != null && pm.optBoolean("shuffle");
         JSONObject con = m.optJSONObject("container");
         if (con != null) {
             n.containerName = con.optString("name");

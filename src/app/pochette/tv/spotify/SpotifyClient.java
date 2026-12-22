@@ -25,7 +25,9 @@ import java.util.List;
  */
 public final class SpotifyClient {
     public static final String REDIRECT = "http://127.0.0.1:8888/callback";
-    public static final String SCOPES = "user-read-playback-state user-modify-playback-state user-read-currently-playing";
+    // playlist-read-*: the tracks of the user's private and collaborative playlists ("up next" without UPnP).
+    public static final String SCOPES = "user-read-playback-state user-modify-playback-state user-read-currently-playing"
+            + " playlist-read-private playlist-read-collaborative";
 
     // overridable for tests
     static String API = "https://api.spotify.com/v1";
@@ -114,6 +116,7 @@ public final class SpotifyClient {
     private void storeTokens(JSONObject j) throws Exception {
         long exp = System.currentTimeMillis() + j.optLong("expires_in", 3600) * 1000L;
         prefs.spTokens(j.getString("access_token"), exp, j.optString("refresh_token", ""));
+        if (j.has("scope")) prefs.spScope(j.optString("scope"));
         health = 1;
     }
 
@@ -121,6 +124,12 @@ public final class SpotifyClient {
     private volatile int health = 0;
     public int health() { return health; }
     public boolean needsReconnect() { return connected() && health == 2; }
+
+    /** Connected before Pochette asked to read private playlists: a new sign-in adds it (known after the first token refresh). */
+    public boolean lacksPlaylistScope() {
+        String sc = prefs.spScope();
+        return connected() && sc.length() > 0 && !sc.contains("playlist-read-private");
+    }
 
     private synchronized String access() throws Exception {
         if (!connected()) throw new Exception(T.t("Spotify n'est pas connecté"));
@@ -266,6 +275,31 @@ public final class SpotifyClient {
         if (q != null) for (int i = 0; i < q.length() && out.size() < max; i++) {
             JSONObject t = q.optJSONObject(i);
             if (t != null) out.add(toItem(t, i + 1));
+        }
+        return out;
+    }
+
+    /**
+     * The tracks of a playlist ("spotify:playlist:…", only the user's own or collaborative ones since Feb. 2026) or of an
+     * album ("spotify:album:…"), in their order, at most {@code max}. Used for "up next" without UPnP when nothing is shuffled.
+     */
+    public List<SonosClient.Item> containerTracks(String uri, int max) throws Exception {
+        boolean album = uri.startsWith("spotify:album:");
+        String id = uri.substring(uri.lastIndexOf(':') + 1);
+        List<SonosClient.Item> out = new ArrayList<SonosClient.Item>();
+        for (int off = 0; off < max; off += 50) {
+            Res r = call("GET", (album ? "/albums/" + enc(id) + "/tracks" : "/playlists/" + enc(id) + "/items") + "?limit=50&offset=" + off, null);
+            JSONObject o = new JSONObject(r.body);
+            JSONArray a = o.optJSONArray("items");
+            if (a == null || a.length() == 0) break;
+            for (int i = 0; i < a.length() && out.size() < max; i++) {
+                JSONObject e = a.optJSONObject(i);
+                if (e == null) continue;
+                JSONObject t = album ? e : e.optJSONObject("item");      // playlists: "item" (was "track" before Feb. 2026)
+                if (t == null && !album) t = e.optJSONObject("track");
+                if (t != null) out.add(toItem(t, out.size() + 1));
+            }
+            if (o.isNull("next") || o.optString("next").length() == 0) break;
         }
         return out;
     }

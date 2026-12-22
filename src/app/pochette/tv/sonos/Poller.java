@@ -265,6 +265,24 @@ public final class Poller {
     }
 
     public void next() { command(2); }
+
+    /** Skips {@code times} tracks forward (an "up next" title further down the list). */
+    public void skip(final int times) {
+        if (times <= 1) { next(); return; }
+        final String ip = currentIp;
+        if (ip == null) return;
+        final String gid = currentGroupId();
+        exec(new Runnable() {
+            @Override public void run() {
+                for (int i = 0; i < times; i++) {
+                    try { nextOn(ip, gid); } catch (Exception e) { app.pochette.tv.core.Journal.w("Sonos", e); break; }
+                    if (i + 1 < times) SystemClock.sleep(350);
+                }
+                SystemClock.sleep(200);
+                poke();
+            }
+        });
+    }
     public void previous() { command(3); }
 
     public void seek(final int seconds) {
@@ -711,6 +729,13 @@ public final class Poller {
 
     String spQueueKey = "";
     long spQueueAt;
+    /** The last Spotify queue answer was empty (music not played through Spotify Connect): the speaker's next track is used. */
+    volatile boolean spQueueEmpty;
+    String wsNextLogged = "";
+    /** "Up next" from the container's own order (no UPnP, no shuffle): its tracks, read once from Spotify. */
+    volatile String linKey = "", linFailKey = "";
+    volatile List<SonosClient.Item> linTracks;
+    volatile boolean linLoading;
 
 
     /**

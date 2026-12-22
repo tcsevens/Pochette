@@ -39,7 +39,8 @@ import javax.net.ssl.X509TrustManager;
 
 /**
  * TEST APK ONLY. Checks what a Sonos system still answers, to know if Pochette can work with UPnP switched off:
- * mDNS (found by the caller), SSDP, UPnP SOAP on 1400, the local API on 1443 and the local websocket.
+ * mDNS (found by the caller), SSDP, UPnP SOAP on 1400, the local API on 1443, the local websocket
+ * and undocumented read-only queue commands (to show the queue without UPnP).
  * Read-only: it never changes what the speakers play, their volume or their groups.
  * Plain Java (no Android), so it also runs on a computer against a fake speaker.
  */
@@ -124,7 +125,8 @@ public final class SonosProbe {
 
         int[] gr = { 0, 0 };   // groups fully read, groups seen
         boolean wsOk = false;
-        if (wsIp != null) wsOk = websocket(wsIp, household, log, gr);
+        String[] play = new String[2];   // address and id of the group that plays (else the first group)
+        if (wsIp != null) wsOk = websocket(wsIp, household, log, gr, play);
         else log.line("== 4. WebSocket : pas testé (aucune réponse de players/local/info sur le port 1443)");
 
         verdict.add("UPnP (port 1400) : " + (upnpOk > 0 ? "ACTIF" : upnp403 > 0 ? "DÉSACTIVÉ (refus 403)" : "injoignable"));
@@ -134,12 +136,16 @@ public final class SonosProbe {
         verdict.add("Lecture de l'état par WebSocket : " + (wsOk ? "OUI, " + gr[0] + " groupe(s) sur " + gr[1] + " lu(s) en entier" : "NON"));
         boolean noUpnp = !mdns.isEmpty() && infoOk > 0 && wsOk && gr[1] > 0 && gr[0] == gr[1];
         verdict.add("=> Pochette peut se passer de l'UPnP sur ce réseau : " + (noUpnp ? "OUI" : "NON"));
+        if (play[1] != null) {
+            List<String> found = queueProbe(play[0], household, play[1], log);
+            verdict.add("File d'attente sans UPnP : " + (found.isEmpty() ? "aucune commande trouvée" : "PISTES " + found));
+        }
         return verdict;
     }
 
     // ------------------------------------------------------------------ websocket (read-only commands)
 
-    private static boolean websocket(String ip, String hh, Log log, int[] gr) {
+    private static boolean websocket(String ip, String hh, Log log, int[] gr, String[] play) {
         log.line("== 4. WebSocket wss://" + ip + ":1443/websocket/api");
         boolean ok = false;
         try {
@@ -174,6 +180,7 @@ public final class SonosProbe {
                 String coordId = g.optString("coordinatorId");
                 String gip = hostOf.containsKey(coordId) ? hostOf.get(coordId) : ip;
                 log.line("   Groupe « " + g.optString("name") + " » [" + members + "] état=" + g.optString("playbackState") + "  -> " + gip);
+                if (play[1] == null || g.optString("playbackState").contains("PLAYING")) { play[0] = gip; play[1] = gid; }
                 try {
                     JSONObject st = SonosWs.call(gip, "playback:1", "getPlaybackStatus", null, gid, null).getJSONObject(1);
                     log.line("     getPlaybackStatus : " + st.optString("playbackState") + "  position=" + st.optLong("positionMillis") / 1000 + " s  modes=" + st.optJSONObject("playModes"));
@@ -221,6 +228,59 @@ public final class SonosProbe {
         } catch (Exception ex) { log.line("   playlists Sonos : ÉCHEC " + msg(ex)); }
         return ok;
     }
+
+
+    // ------------------------------------------------------------------ queue: undocumented read-only commands
+
+    /** Read-only guesses ("get" only): which of them does the speaker know? The error code tells a missing namespace apart from a missing command. */
+    private static final String[][] QUEUE_WS = {
+        { "queue:1", "getQueue" }, { "queue:1", "getItems" }, { "queue:1", "getQueueItems" }, { "queue:1", "getStatus" },
+        { "queue:2", "getQueue" }, { "queues:1", "getQueue" }, { "groupQueue:1", "getQueue" }, { "playQueue:1", "getQueue" },
+        { "localQueue:1", "getQueue" }, { "contentQueue:1", "getQueue" }, { "content:1", "getQueue" },
+        { "playback:1", "getQueue" }, { "playback:2", "getPlaybackStatus" }, { "playbackMetadata:2", "getMetadataStatus" },
+        { "playbackMetadata:1", "getQueue" }, { "playbackExtended:1", "getPlaybackStatus" }, { "playbackSession:1", "getSessionStatus" },
+        { "musicServices:1", "getServices" }, { "musicServiceAccounts:1", "getAccounts" }, { "browse:1", "getRoot" },
+    };
+
+    /** The same guesses as REST paths on 1443 ({g} = group, {h} = household). */
+    private static final String[] QUEUE_HTTP = {
+        "/api/v1/groups/{g}/queue", "/api/v1/groups/{g}/playbackQueue", "/api/v1/groups/{g}/playback/queue",
+        "/api/v1/households/{h}/groups/{g}/queue", "/api/v2/groups/{g}/queue", "/api/v1/queue", "/api/v1/players/local/queue",
+        "/api/v1/groups/{g}/playbackMetadata", "/api/v1/households/{h}/musicServiceAccounts",
+    };
+
+    private static List<String> queueProbe(String ip, String hh, String gid, Log log) {
+        List<String> found = new ArrayList<String>();
+        log.line("== 5. File d'attente : commandes non documentées (lecture seule) sur " + ip);
+        try {
+            JSONObject m = SonosWs.call(ip, "playbackMetadata:1", "getMetadataStatus", null, gid, null).getJSONObject(1);
+            log.line("   getMetadataStatus complet : " + cut(m.toString(), 900));
+        } catch (Exception ex) { log.line("   getMetadataStatus complet : ÉCHEC " + msg(ex)); }
+        for (String[] q : QUEUE_WS) {
+            try {
+                JSONObject body = new JSONObject();
+                body.put("count", 5);
+                JSONArray r = SonosWs.call(ip, q[0], q[1], hh, gid, body);
+                log.line("   WS " + q[0] + " " + q[1] + " : RÉPONSE " + cut(r.toString(), 600));
+                found.add(q[0] + " " + q[1]);
+            } catch (Exception ex) {
+                log.line("   WS " + q[0] + " " + q[1] + " : " + msg(ex));
+            }
+        }
+        for (String path : QUEUE_HTTP) {
+            String u = path.replace("{g}", gid).replace("{h}", hh == null ? "" : hh);
+            try {
+                String r = get("https://" + ip + ":1443" + u, ip);
+                log.line("   GET " + u + " : RÉPONSE " + cut(r, 600));
+                found.add("GET " + path);
+            } catch (Exception ex) {
+                log.line("   GET " + u + " : " + msg(ex));
+            }
+        }
+        return found;
+    }
+
+    private static String cut(String s, int n) { return s.length() > n ? s.substring(0, n) + "…" : s; }
 
     // ------------------------------------------------------------------ UPnP and plain HTTP
 

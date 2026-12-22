@@ -107,9 +107,16 @@ final class WsMode {
         if (st.isLineIn && st.title.length() == 0) st.title = T.t("Entrée ligne");
         st.artUrl = n.artUrl;
         p.wsArtUrls = n.artUrls;
-        if (st.hasMusic() && "Spotify".equals(st.source) && p.spotify.enabled()) {
-            p.nextUp.spotifyQueue(st);      // Spotify linked: the next tracks of the Spotify queue, as with UPnP
-        } else {
+        boolean lin = p.nextUp.linear(st, n);        // a Spotify playlist / album played in order: its next tracks
+        boolean sp = !lin && st.hasMusic() && "Spotify".equals(st.source) && p.spotify.enabled();
+        if (sp) p.nextUp.spotifyQueue(st, n.next);      // Spotify linked: the Spotify queue, as with UPnP
+        // Not linked, or Spotify answered nothing (music started from the Sonos app, not through Spotify Connect):
+        // the next track the speaker announces.
+        if (!lin && (!sp || p.spQueueEmpty)) {
+            if (sp && n.next != null && !n.next.title.equals(p.wsNextLogged)) {
+                p.wsNextLogged = n.next.title;
+                app.pochette.tv.core.Journal.i("Sonos", "Spotify queue empty: the speaker's next track is shown (" + n.next.title + ")");
+            }
             List<SonosClient.Item> up = new ArrayList<SonosClient.Item>();
             List<SonosClient.Item> before = p.upNext;
             SonosClient.Item prev = before.isEmpty() ? null : before.get(0);

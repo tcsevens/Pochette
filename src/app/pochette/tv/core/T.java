@@ -430,6 +430,17 @@ public final class T {
         add("Politique de confidentialité : https://github.com/tcsevens/Pochette/blob/main/PRIVACY.md", "Privacy policy: https://github.com/tcsevens/Pochette/blob/main/PRIVACY.md", "Política de privacidad: https://github.com/tcsevens/Pochette/blob/main/PRIVACY.md");
         add("Toujours visible", "Always visible", "Siempre visible");
         add("S'efface après 10 s", "Hides after 10 s", "Se oculta tras 10 s");
+        add("Titres à suivre", "Up next titles", "Próximos títulos");
+        add("Reconnecte Spotify pour que « À suivre » voie aussi tes playlists privées.",
+            "Reconnect Spotify so that Up next also sees your private playlists.",
+            "Vuelve a conectar Spotify para que «A continuación» vea también tus listas privadas.");
+        add("Masqués", "Hidden", "Ocultos");
+        add("1 titre", "1 title", "1 título");
+        add("2 titres", "2 titles", "2 títulos");
+        add("3 titres", "3 titles", "3 títulos");
+        add("*Pochette* n'a pas toujours accès à toute la liste de lecture : il suivra ton choix autant que possible.",
+            "*Pochette* can't always see the whole play queue: it will follow your choice as far as it can.",
+            "*Pochette* no siempre tiene acceso a toda la lista de reproducción: seguirá tu elección en la medida de lo posible.");
         add("Transparence du menu", "Menu transparency", "Transparencia del menú");
         add("Enceinte suivie", "Followed speaker", "Altavoz seguido");
         add("Automatique", "Automatic", "Automático");

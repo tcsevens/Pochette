@@ -25,15 +25,16 @@ Only these, and only when the related feature is used:
 | [Deezer](https://developers.deezer.com) and [iTunes Search](https://performance-partners.apple.com/search-api) | Cover of the next track, only when your speaker plays through Spotify Connect and gives no picture | The artist name and track title, as a search query (iTunes only if Deezer finds nothing) |
 | [Open-Meteo](https://open-meteo.com) | Weather mode and weather card | The latitude and longitude of your city (or of your approximate location), no name or account |
 | [ipwho.is](https://ipwho.is), then [ipapi.co](https://ipapi.co) if the first fails | Finding your approximate location for the weather, only when you have not typed a city | Your IP address, as any website receives it; only the approximate position it returns is kept, on your TV |
-| [Spotify](https://developer.spotify.com) (optional) | "Up next" with Spotify Connect and the shared queue | Requests made with **your own** Spotify developer app and your own Spotify account; see below |
+| [Spotify](https://developer.spotify.com) (optional) | "Up next" (Spotify Connect, or the track list of the playlist or album that plays) and the shared queue | Requests made with **your own** Spotify developer app and your own Spotify account; see below |
 
 These services have their own privacy policies and receive your IP address like any website would.
 The developer of Pochette does not operate them and does not receive this data.
 
 ### Spotify (optional)
 If you choose to connect Spotify, you create your own app in the Spotify developer dashboard and sign in with your account.
-The access token and your Client ID are stored only on your TV. Pochette uses them to read your playback queue and, when a guest
-adds a song, to search Spotify and add it to your queue. You can disconnect at any time in the app's settings, and you can
+The access token and your Client ID are stored only on your TV. Pochette uses them to read your playback queue, to read the
+track list of the playlist or album that is playing (including your private and collaborative playlists) to show what comes
+next, and, when a guest adds a song, to search Spotify and add it to your queue. You can disconnect at any time in the app's settings, and you can
 revoke access from your Spotify account page.
 
 ## What the app does not do
