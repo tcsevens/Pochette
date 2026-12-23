@@ -125,7 +125,8 @@ public final class QueueServer {
             if (!uri.startsWith("spotify:track:")) { send(out, "text/plain", T.t("Morceau invalide")); return; }
             if (last != null && now - last < 1000) { send(out, "text/plain", T.t("Doucement : un morceau par seconde.")); return; }
             try {
-                if (listener == null || !listener.enqueue(uri, title)) spotify.addToQueue(uri);
+                if (listener == null) spotify.addToQueue(uri);
+                else if (!listener.enqueue(uri, title)) throw new app.pochette.tv.sonos.Poller.QueueRefused(T.t("Impossible d'ajouter ce morceau."));
                 synchronized (this) {
                     lastAdd.put(ip, now);
                     recent.add(0, title + " — " + artist);
@@ -135,6 +136,8 @@ public final class QueueServer {
                 send(out, "text/plain", "ok");
             } catch (Exception e) {
                 String m = String.valueOf(e.getMessage());
+                if (e instanceof app.pochette.tv.sonos.Poller.QueueRefused) { send(out, "text/plain", m); return; }
+                if (m.contains("403")) { send(out, "text/plain", T.t("Spotify ne permet pas d'ajouter des titres sur cette enceinte.")); return; }
                 send(out, "text/plain", m.contains("404") ? T.t("Lance d'abord une musique avec Spotify sur la Sonos.") : T.t("Impossible d'ajouter ce morceau.") + " (" + m.replace("Spotify ", "").replace("\"", "'") + ")");
             }
         } else send(out, "text/plain", "no");

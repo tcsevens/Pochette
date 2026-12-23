@@ -275,6 +275,7 @@ public final class GuideView extends View {
         txt(c, T.t("Appui long : volume de toutes les pièces"), tx[1], ly + 68, 26, INK, regular, Paint.Align.CENTER);
         txt(c, T.t("Titres à suivre"), tx[2], ly, 26, INK, regular, Paint.Align.CENTER);
         txt(c, T.t("Minuteur"), tx[3], ly, 26, INK, regular, Paint.Align.CENTER);
+        txt(c, T.t("La file partagée a besoin de l'UPnP activé et d'une musique lancée depuis un favori (pas depuis l'app Spotify)."), 110, 985, 28, DIM, regular, Paint.Align.LEFT);
     }
 
     private void pageMenu(Canvas c, float w, int[] hl, String[] heads, String[] bodies, String footer, boolean closing) {

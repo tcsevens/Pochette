@@ -171,6 +171,9 @@ public final class SpotifySetupView extends View {
 
     // ------------------------------------------------------------------ drawing
 
+    /** UPnP refused by the speakers: the shared-queue note says it will not work. Set before {@code open}. */
+    public volatile boolean upnpOff;
+
     @Override protected void onDraw(Canvas c) {
         float W = getWidth(), H = getHeight(), s = H / 1080f;
         c.drawColor(BG);
@@ -245,6 +248,11 @@ public final class SpotifySetupView extends View {
             step(c, x0, y, s, label, ok[i] ? 2 : (i == current ? 1 : 0), String.valueOf(i + 1), colW, size);
             y += lines(label, size, regular, tw) + 20f * s;
         }
+        // the shared queue: what it needs (UPnP on, music from a favourite)
+        String qn = upnpOff
+                ? T.t("L'UPnP est désactivé sur tes enceintes : la file partagée ne marchera pas. Pour l'utiliser, active l'UPnP dans l'app Sonos : ton profil › Confidentialité et sécurité › UPnP.")
+                : T.t("Information : la file partagée ne fonctionne pas quand la musique est lancée depuis l'app Spotify : Spotify ne permet pas d'ajouter des chansons sur une enceinte Sonos. Lance un favori, depuis Pochette ou l'app Sonos, et tu pourras utiliser la file d'attente.");
+        paragraph(c, qn, x0, y + 18f * s, 22f * s, upnpOff ? 0xFFE8A33A : LABEL, regular, colW);
         // progress squares + status
         float fy = H * 0.90f, sq = 28f * s;
         for (int i = 0; i < 4; i++) rect(c, x0 + i * (sq + 10f * s), fy - sq, x0 + i * (sq + 10f * s) + sq, fy, i < count ? ACCENT : PANEL);

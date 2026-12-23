@@ -463,6 +463,47 @@ public final class Poller {
 
     /** True when the speakers refuse UPnP ("UPnP" switched off in the Sonos app): the rooms then come from the websocket API. */
     volatile boolean upnpOff;
+    /** UPnP refused by the speakers (Sonos app > Privacy & Security): Pochette runs over the websocket API. */
+    public boolean upnpOff() { return upnpOff; }
+
+    /** A shared-queue add that cannot work, with the reason to show to the guest. */
+    public static final class QueueRefused extends Exception { public QueueRefused(String m) { super(m); } }
+
+    /**
+     * The shared queue can work: UPnP on (to write into the Sonos queue) and not Spotify Connect (Spotify refuses
+     * adds on a Sonos speaker, "Restricted device").
+     */
+    public boolean queueUsable() { return !upnpOff && !mediaUri.startsWith("x-sonos-vli:"); }
+
+    /** Why a guest's song cannot go into the queue right now. */
+    String queueWhyNot() {
+        if (upnpOff) return T.t("L'ajout n'est pas possible pour le moment : l'hôte doit activer l'UPnP dans l'app Sonos.");
+        if (mediaUri.startsWith("x-sonos-vli:")) return T.t("L'ajout n'est pas possible quand la musique vient de l'app Spotify. Demande à l'hôte de la lancer depuis un favori.");
+        return T.t("L'ajout n'est possible que pendant une playlist ou un album lancé depuis un favori.");
+    }
+
+    /** Asks a speaker at once whether UPnP answers; {@code done} gets true (on), false (off) or null (no answer). */
+    public void checkUpnp(final UpnpDone done) {
+        exec(new Runnable() {
+            @Override public void run() {
+                Boolean on = null;
+                String ip = currentIp;
+                if (ip == null || ip.length() == 0) ip = prefs.lastIp();
+                if (ip != null && ip.length() > 0) {
+                    try { SonosClient.topology(ip); on = true; }
+                    catch (SonosClient.HttpError e) { if (e.upnpOff()) on = false; }
+                    catch (Exception ignored) {}
+                }
+                if (on != null && on == upnpOff) {
+                    app.pochette.tv.core.Journal.i("Sonos", on ? "UPnP answers again (check)" : "UPnP is switched off (check)");
+                    upnpOff = !on;
+                    poke();
+                }
+                done.result(on);
+            }
+        });
+    }
+    public interface UpnpDone { void result(Boolean upnpOn); }
 
 
     SonosClient.Room chooseTarget() throws Exception {
@@ -694,7 +735,9 @@ public final class Poller {
     public synchronized boolean enqueueSonos(String spUri, String title) throws Exception {
         final String ip = currentIp;
         int track = curTrackNr;
-        if (ip == null || track <= 0 || mediaUri == null || !mediaUri.startsWith("x-rincon-queue:")) return false;
+        // Not the Sonos queue (no UPnP, Spotify Connect, radio…): say why instead of sending it to Spotify, where it
+        // would be lost (no UPnP) or refused (Spotify Connect on a Sonos: "Restricted device").
+        if (upnpOff || ip == null || track <= 0 || mediaUri == null || !mediaUri.startsWith("x-rincon-queue:")) throw new QueueRefused(queueWhyNot());
         if (!spUri.startsWith("spotify:track:")) return false;
         String id = spUri.substring("spotify:track:".length());
         String sid = "12", sn = "1";

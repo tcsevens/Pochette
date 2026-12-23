@@ -121,6 +121,10 @@ public final class Prefs {
     /** Controller bar transparency, 0 (most solid) to 10 (see-through); 2 = 20 % by default. */
     public int stripTransparency() { return Math.max(0, Math.min(10, p.getInt("strip_transp", 2))); }
     public void stripTransparency(int v) { p.edit().putInt("strip_transp", v).apply(); }
+    /** Times the "UPnP is switched off" warning was shown (at most 2, back to 0 when UPnP answers). */
+    public int upnpWarnCount() { return p.getInt("upnp_warn", 0); }
+    public void upnpWarnCount(int v) { p.edit().putInt("upnp_warn", v).apply(); }
+
     /** "Up next" titles shown in the player bar: 0 (none) to 3. */
     public int upNextMax() { return p.getInt("upnext_max", 3); }
     public void upNextMax(int v) { p.edit().putInt("upnext_max", Math.max(0, Math.min(3, v))).apply(); }

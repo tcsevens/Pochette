@@ -148,8 +148,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
                         java.util.List<app.pochette.tv.sonos.SonosClient.Item> r = p.spotify.search("track:" + title + (artist.length() > 0 ? " artist:" + artist : ""), 1);
                         if (r.isEmpty()) r = p.spotify.search((title + " " + artist).trim(), 1);
                         if (!r.isEmpty() && r.get(0).uri.length() > 0) {
-                            if (!p.enqueueSonos(r.get(0).uri, r.get(0).title)) p.spotify.addToQueue(r.get(0).uri);
-                            ok = true;
+                            ok = p.enqueueSonos(r.get(0).uri, r.get(0).title);
                         }
                     } catch (Exception e) { app.pochette.tv.core.Journal.w("Historique", "mise à suivre impossible : " + e); }
                     done.result(ok);
@@ -379,8 +378,20 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
 
     private boolean resumeChecked;
 
+    private boolean lastQueueOk = true, upnpWarnDone, okEaten;
+
     @Override public void onSnapshot(Poller.Snapshot s) {
         last = s;
+        if (poller != null) {
+            boolean qok = queueAvailable();          // UPnP or Spotify Connect changed: the queue's QR follows
+            if (qok != lastQueueOk) { lastQueueOk = qok; queueQrChanged(); menu.refresh(); }
+            if (!poller.upnpOff() && s.state != null) prefs.upnpWarnCount(0);     // on again: warn anew if it goes off later
+            if (poller.upnpOff() && !upnpWarnDone && prefs.upnpWarnCount() < 2) {   // twice, at two starts
+                upnpWarnDone = true;
+                prefs.upnpWarnCount(prefs.upnpWarnCount() + 1);
+                showUpnpWarning();
+            }
+        }
         if (!resumeChecked && s.state != null) {
             resumeChecked = true;
             boolean playing = s.state.hasMusic() && s.state.isPlaying();
@@ -530,6 +541,8 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
                 if (e.getRepeatCount() == 0) transport(0);
                 return true;
         }
+        boolean okKey = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
+        if (okKey && e.getRepeatCount() == 0 && view.noticeOk()) { okEaten = true; return true; }   // a notice closed by two OK presses
         if (e.getRepeatCount() == 0 && code != KeyEvent.KEYCODE_BACK) view.hideNotice();
         else if (code == KeyEvent.KEYCODE_BACK && e.getRepeatCount() == 0 && view.hideNotice()) { backEaten = true; return true; }
         if (code == KeyEvent.KEYCODE_BACK && stripWasUp && !menu.isOpen()) {   // first Back only hides the bottom bar
@@ -605,6 +618,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
             if (menu.onKeyUp(code)) return true;
         }
         if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER) {
+            if (okEaten) { okEaten = false; return true; }
             if (menu.onKeyUp(code)) return true;
         }
         if (guideView != null && guideView.active()) return true;
@@ -649,6 +663,23 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     private String soundsWarnText;        // the sounds warning, waiting for the guide to close
 
     /** Shows the waiting sounds warning once nothing covers the screen (guide, Wi-Fi setup…): its 15 s start then. */
+    /** The UPnP warning (45 s, two OK presses close it). Also from Settings > Speakers > check. */
+    @Override public void showUpnpWarning() {
+        view.post(new Runnable() {
+            @Override public void run() {
+                view.showNotice(T.t("L'UPnP est désactivé sur tes enceintes"), T.t(UPNP_WARN), 45000, true, 2);
+            }
+        });
+    }
+    public static final String UPNP_WARN = "Pochette fonctionne, mais certaines fonctions sont limitées.\n"
+            + "Si tu ajoutes Spotify dans Pochette, la file partagée sera indisponible : tes invités ne pourront pas ajouter de chansons.\n"
+            + "Par ailleurs, en lecture aléatoire, « À suivre » n'affiche qu'un seul titre.\n\n"
+            + "Pour tout retrouver, active l'UPnP dans l'app Sonos :\n"
+            + "1. Touche ton profil, en haut à droite.\n"
+            + "2. Ouvre « Confidentialité et sécurité ».\n"
+            + "3. Active « UPnP ».\n\n"
+            + "Appuie deux fois sur OK pour fermer · Pour vérifier plus tard : Réglages › Enceintes › Vérifier l'accès aux enceintes";
+
     private void showSoundsWarn() {
         if (soundsWarnText == null) return;
         view.post(new Runnable() {
@@ -688,7 +719,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     @Override public String gameGridSub() { return games.gridSub(); }
     @Override public String[] wifiInMenu() { return prefs.wifiShow() == 1 && prefs.wifiPayload().length() > 0 ? new String[]{prefs.wifiPayload(), prefs.wifiSsid()} : null; }
     @Override public void showWifi() {
-        String q = spotifyReady() ? games.queueUrl() : "";           // with Spotify: the shared queue's code beside the Wi-Fi
+        String q = queueAvailable() ? games.queueUrl() : "";           // with Spotify: the shared queue's code beside the Wi-Fi
         if (q.length() > 0) wifiBig.openQueue(q, prefs.wifiPayload(), prefs.wifiSsid());
         else wifiBig.open(prefs.wifiPayload(), prefs.wifiSsid());
     }
@@ -879,9 +910,10 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     @Override public String coordinatorUuid() { return last != null ? last.coordinatorUuid : null; }
 
     @Override public GamesMenu games() { return games; }
-    @Override public void queueQrChanged() { view.setQueueQr(prefs.queueShow() && spotifyReady() ? games.queueUrl() : "", prefs.queuePos()); }
+    @Override public void queueQrChanged() { view.setQueueQr(prefs.queueShow() && queueAvailable() ? games.queueUrl() : "", prefs.queuePos()); }
     @Override public boolean spotifyReady() { return poller != null && poller.spotify != null && poller.spotify.connected(); }
-    @Override public boolean queueAvailable() { return spotifyReady(); }
+    /** The « File » button and the queue's QR code: Spotify linked, and the queue can work (UPnP on, not Spotify Connect). */
+    @Override public boolean queueAvailable() { return spotifyReady() && poller != null && poller.queueUsable(); }
     @Override public boolean queueQrToggle() {
         prefs.queuePos(prefs.queueShow() ? 0 : prefs.queuePosLast());
         queueQrChanged();

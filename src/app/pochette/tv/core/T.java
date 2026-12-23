@@ -431,6 +431,49 @@ public final class T {
         add("Toujours visible", "Always visible", "Siempre visible");
         add("S'efface après 10 s", "Hides after 10 s", "Se oculta tras 10 s");
         add("Titres à suivre", "Up next titles", "Próximos títulos");
+        add("L'ajout n'est pas possible pour le moment : l'hôte doit activer l'UPnP dans l'app Sonos.",
+            "Adding songs isn't possible right now: the host needs to switch on UPnP in the Sonos app.",
+            "Ahora no se pueden añadir canciones: el anfitrión debe activar UPnP en la app de Sonos.");
+        add("L'ajout n'est pas possible quand la musique vient de l'app Spotify. Demande à l'hôte de la lancer depuis un favori.",
+            "Adding songs isn't possible when the music comes from the Spotify app. Ask the host to start it from a favourite.",
+            "No se pueden añadir canciones cuando la música viene de la app de Spotify. Pide al anfitrión que la inicie desde un favorito.");
+        add("L'ajout n'est possible que pendant une playlist ou un album lancé depuis un favori.",
+            "Songs can only be added while a playlist or album started from a favourite is playing.",
+            "Solo se pueden añadir canciones mientras suena una lista o un álbum iniciado desde un favorito.");
+        add("Spotify ne permet pas d'ajouter des titres sur cette enceinte.",
+            "Spotify doesn't allow adding songs on this speaker.",
+            "Spotify no permite añadir canciones en este altavoz.");
+        add("L'UPnP est désactivé sur tes enceintes", "UPnP is switched off on your speakers", "UPnP está desactivado en tus altavoces");
+        add(app.pochette.tv.MainActivity.UPNP_WARN,
+            "Pochette works, but some features are limited.\n"
+            + "If you add Spotify to Pochette, the shared queue will be unavailable: your guests won't be able to add songs.\n"
+            + "Also, on shuffle, Up next shows only one title.\n\n"
+            + "To get everything back, switch on UPnP in the Sonos app:\n"
+            + "1. Tap your profile, top right.\n"
+            + "2. Open \"Privacy & Security\".\n"
+            + "3. Switch on \"UPnP\".\n\n"
+            + "Press OK twice to close · To check later: Settings › Speakers › Check speaker access",
+            "Pochette funciona, pero algunas funciones están limitadas.\n"
+            + "Si añades Spotify a Pochette, la cola compartida no estará disponible: tus invitados no podrán añadir canciones.\n"
+            + "Además, en modo aleatorio, «A continuación» solo muestra un título.\n\n"
+            + "Para recuperarlo todo, activa UPnP en la app de Sonos:\n"
+            + "1. Toca tu perfil, arriba a la derecha.\n"
+            + "2. Abre «Privacidad y seguridad».\n"
+            + "3. Activa «UPnP».\n\n"
+            + "Pulsa OK dos veces para cerrar · Para comprobarlo más tarde: Ajustes › Altavoces › Comprobar el acceso a los altavoces");
+        add("Vérifier l'accès aux enceintes", "Check speaker access", "Comprobar el acceso a los altavoces");
+        add("✓ Accès complet : toutes les fonctions sont disponibles", "✓ Full access: every feature is available", "✓ Acceso completo: todas las funciones están disponibles");
+        add("Les enceintes ne répondent pas : réessaie dans un instant.", "The speakers don't answer: try again in a moment.", "Los altavoces no responden: vuelve a intentarlo en un momento.");
+        add("Vérification…", "Checking…", "Comprobando…");
+        add("L'UPnP est désactivé sur tes enceintes : la file partagée ne marchera pas. Pour l'utiliser, active l'UPnP dans l'app Sonos : ton profil › Confidentialité et sécurité › UPnP.",
+            "UPnP is switched off on your speakers: the shared queue won't work. To use it, switch on UPnP in the Sonos app: your profile › Privacy & Security › UPnP.",
+            "UPnP está desactivado en tus altavoces: la cola compartida no funcionará. Para usarla, activa UPnP en la app de Sonos: tu perfil › Privacidad y seguridad › UPnP.");
+        add("Information : la file partagée ne fonctionne pas quand la musique est lancée depuis l'app Spotify : Spotify ne permet pas d'ajouter des chansons sur une enceinte Sonos. Lance un favori, depuis Pochette ou l'app Sonos, et tu pourras utiliser la file d'attente.",
+            "Note: the shared queue doesn't work when the music is started from the Spotify app: Spotify doesn't allow adding songs on a Sonos speaker. Start a favourite, from Pochette or the Sonos app, and you can use the queue.",
+            "Información: la cola compartida no funciona cuando la música se inicia desde la app de Spotify: Spotify no permite añadir canciones en un altavoz Sonos. Inicia un favorito, desde Pochette o la app de Sonos, y podrás usar la cola.");
+        add("La file partagée a besoin de l'UPnP activé et d'une musique lancée depuis un favori (pas depuis l'app Spotify).",
+            "The shared queue needs UPnP switched on and music started from a favourite (not from the Spotify app).",
+            "La cola compartida necesita UPnP activado y música iniciada desde un favorito (no desde la app de Spotify).");
         add("Reconnecte Spotify pour que « À suivre » voie aussi tes playlists privées.",
             "Reconnect Spotify so that Up next also sees your private playlists.",
             "Vuelve a conectar Spotify para que «A continuación» vea también tus listas privadas.");

@@ -282,14 +282,28 @@ public class NowPlayingView extends View {
     public void showNotice(String title, String body, long ms) { showNotice(title, body, ms, false); }
 
     /** Sticky: keys do not dismiss it, it stays its whole time (centred, higher on the screen). */
-    public void showNotice(String title, String body, long ms, boolean sticky) {
+    public void showNotice(String title, String body, long ms, boolean sticky) { showNotice(title, body, ms, sticky, 0); }
+
+    /** {@code okPresses} > 0: that many OK presses close it early (other keys do not), and its text may be long. */
+    public void showNotice(String title, String body, long ms, boolean sticky, int okPresses) {
         notice = title;
         noticeBody = body;
         noticeUntil = SystemClock.uptimeMillis() + ms;
         noticeSticky = sticky;
+        noticeOkLeft = okPresses;
+        noticeLines = okPresses > 0 ? 16 : 6;
         invalidate();
     }
     private boolean noticeSticky;
+    private int noticeOkLeft, noticeLines = 6;
+
+    /** An OK press while a notice closed by OK presses shows: counts it (closes it at the last one). True = OK used. */
+    public boolean noticeOk() {
+        if (notice == null || noticeOkLeft <= 0 || SystemClock.uptimeMillis() >= noticeUntil) return false;
+        if (--noticeOkLeft == 0) { notice = null; noticeSticky = false; }
+        invalidate();
+        return true;
+    }
 
     public boolean hideNotice() {
         if (noticeSticky && notice != null && SystemClock.uptimeMillis() < noticeUntil) return false;
@@ -1208,10 +1222,10 @@ public class NowPlayingView extends View {
         }
         if (notice != null && now < noticeUntil) {
             float cw = W * 0.56f, pad = H * 0.03f;
-            StaticLayout body = Draw.layout(noticeBody, regular, H * 0.026f, 0xE6FFFFFF, (int) (cw - 2 * pad - H * 0.05f), 6,
+            StaticLayout body = Draw.layout(noticeBody, regular, H * 0.026f, 0xE6FFFFFF, (int) (cw - 2 * pad - H * 0.05f), noticeLines,
                     Layout.Alignment.ALIGN_NORMAL, 0f);
             float ch = pad * 2 + H * 0.04f + H * 0.012f + body.getHeight();
-            float cx = (W - cw) / 2f, cy = noticeSticky ? H * 0.30f - ch / 2f : H - H * 0.06f - ch;
+            float cx = (W - cw) / 2f, cy = noticeSticky ? Math.max(H * 0.04f, (noticeLines > 6 ? H * 0.5f : H * 0.30f) - ch / 2f) : H - H * 0.06f - ch;
             rf.set(cx, cy, cx + cw, cy + ch);
             fill.setColor(0xF0201418);
             c.drawRoundRect(rf, H * 0.02f, H * 0.02f, fill);

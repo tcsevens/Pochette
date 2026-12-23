@@ -137,6 +137,9 @@ public final class SettingsMenu {
                 }
                 out.add(MenuOverlay.Row.head(T.t("Enceintes")));
                 out.add(MenuOverlay.Row.action("rescan", T.t("Relancer la recherche des enceintes")));
+                out.add(MenuOverlay.Row.action("upnpcheck", T.t("Vérifier l'accès aux enceintes")));
+                if (upnpChecked == 1) out.add(MenuOverlay.Row.status(T.t("✓ Accès complet : toutes les fonctions sont disponibles"), 1));
+                else if (upnpChecked == 3) out.add(MenuOverlay.Row.status(T.t("Les enceintes ne répondent pas : réessaie dans un instant."), 2));
                 out.add(MenuOverlay.Row.head(T.t("Lancement")));
                 out.add(MenuOverlay.Row.toggle("resume", T.t("Relancer la dernière musique à l'ouverture"), prefs.resumeOnOpen()));
                 out.add(MenuOverlay.Row.head(T.t("Interface")));
@@ -317,6 +320,20 @@ public final class SettingsMenu {
             prefs.wifi("", "");
             view.setWifi(prefs.wifiShow(), "", "");
             menu.refresh();
+        } else if ("upnpcheck".equals(id)) {
+            if (env.poller() == null) return;
+            menu.say("", T.t("Vérification…"), 2000);
+            env.poller().checkUpnp(new app.pochette.tv.sonos.Poller.UpnpDone() {
+                @Override public void result(final Boolean on) {
+                    env.activity().runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            upnpChecked = on == null ? 3 : on ? 1 : 2;
+                            if (on != null && !on) { menu.hide(); env.showUpnpWarning(); }   // the warning shows on the music screen
+                            menu.refresh();
+                        }
+                    });
+                }
+            });
         } else if ("rescan".equals(id)) {
             prefs.lastIp("");
             if (env.poller() != null) env.poller().reset();
@@ -352,6 +369,9 @@ public final class SettingsMenu {
     private String versionName() {
         try { return activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName; } catch (Exception e) { return "?"; }
     }
+    /** Last "check the speakers" answer: 0 none, 1 UPnP on, 2 off (the warning shows), 3 no answer. */
+    private int upnpChecked;
+
     private List<MenuOverlay.Row> spotifyRows() {
         List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
         SpotifyClient sp = env.poller() != null ? env.poller().spotify : new SpotifyClient(prefs);
@@ -382,6 +402,7 @@ public final class SettingsMenu {
             });
         }
         menu.hide();
+        spotifyView.upnpOff = env.poller().upnpOff();
         spotifyView.open(setupServer, env.poller().spotify, !env.poller().spotify.configured());
     }
     public void startWifiSetup() {

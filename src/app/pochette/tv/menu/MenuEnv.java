@@ -39,6 +39,9 @@ public interface MenuEnv {
     void queueQrChanged();
     /** Spotify is set up and signed in: the shared queue can work. */
     boolean spotifyReady();
+
+    /** Shows the "UPnP is switched off" warning. */
+    void showUpnpWarning();
     /** Weather mode: refresh now and restart the timer. */
     void weatherRefresh(boolean menuAfter);
     /** Starts or stops the demo that walks through every weather background. */
