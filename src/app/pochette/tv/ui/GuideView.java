@@ -188,7 +188,7 @@ public final class GuideView extends View {
                         T.t("Tout se configure ici : style, vinyle, paroles, fond d'écran, horloge, transparence. Tu peux tout tester en direct."),
                         T.t("Lancement automatique, langue, Wi-Fi des invités, Spotify, et ce Guide."),
                         T.t("Version, crédits et vie privée.")},
-                "", false);
+                T.t("La file partagée a besoin de l'UPnP activé et d'une musique lancée depuis un favori (pas depuis l'app Spotify)."), false);
 
         String nav = page < pages() - 1 ? T.t("▶ ou OK : suivant   ·   Retour : fermer")
                 : mode == 0 && wifiPage ? T.t("◀ ▶ : choisir   ·   OK : valider   ·   Retour : plus tard")
@@ -247,12 +247,16 @@ public final class GuideView extends View {
         y = para(c, x, y, T.t("Pièces"), T.t("Choisis où le son est diffusé, et tes pièces par défaut (▶)."), mw);
         y = para(c, x, y, T.t("Lecture"), T.t("La barre du bas commande la musique, comme dessiné ci-dessous."), mw);
 
-        // bottom bar sketch
+        // bottom bar sketch, as the real bar: rooms and Spotify over the "i" (left), controls, volume, up next,
+        // a divider, then the timer and the shared queue (right)
         float by = y - 4;
         rrect(c, x, by, w - 110, by + 84, 14, DIM, 3);
         float cy = by + 42;
-        circle(c, x + 50, cy, 18, INK, 4);
-        txt(c, "i", x + 50, cy + 9, 26, INK, bold, Paint.Align.CENTER);
+        txt(c, "■ SALON   ■ SPOTIFY", x + 26, by + 24, 15, DIM, medium, Paint.Align.LEFT);
+        float iy = cy + 13;                                   // the "i": a small square bubble, low on the left
+        rect(c, x + 34, iy - 14, x + 62, iy + 14, INK, 3, 1);
+        line(c, x + 37, iy + 14, x + 31, iy + 22, INK, 3, 0.5f);
+        txt(c, "i", x + 48, iy + 9, 22, INK, bold, Paint.Align.CENTER);
         tri(c, x + 130, cy, 'l', INK, 14); tri(c, x + 152, cy, 'l', INK, 14);
         circle(c, x + 230, cy, 26, ACC, 4);
         tri(c, x + 234, cy, 'r', ACC, 14);
@@ -260,14 +264,20 @@ public final class GuideView extends View {
         for (int i = 0; i < 5; i++) rect(c, x + 410 + i * 30, cy - 14, x + 432 + i * 30, cy + 14, i < 3 ? ACC : DIM, 4, 1.5f);
         txt(c, T.t("À SUIVRE"), x + 630, cy - 8, 22, DIM, medium, Paint.Align.LEFT);
         txt(c, T.t("Titre suivant — Artiste"), x + 630, cy + 24, 26, INK, regular, Paint.Align.LEFT);
-        float ax = x + 1290;
-        circle(c, ax, cy + 4, 20, INK, 4);
-        line(c, ax, cy - 8, ax, cy + 4, INK, 4, 1); line(c, ax, cy + 4, ax + 9, cy + 9, INK, 4, 1);
-        line(c, ax - 18, cy - 24, ax - 8, cy - 15, INK, 4, 1); line(c, ax + 18, cy - 24, ax + 8, cy - 15, INK, 4, 1);
-        line(c, ax - 22, cy + 36, ax + 22, cy + 36, ACC, 4, 1);
+        line(c, x + 1150, cy - 26, x + 1150, cy + 26, DIM, 3, 0.5f);      // divider
+        float ax = x + 1215, fx = x + 1295;
+        circle(c, ax, cy + 3, 16, INK, 4);                                 // timer (alarm clock)
+        line(c, ax, cy - 6, ax, cy + 3, INK, 4, 1); line(c, ax, cy + 3, ax + 7, cy + 7, INK, 4, 1);
+        line(c, ax - 15, cy - 19, ax - 7, cy - 12, INK, 4, 1); line(c, ax + 15, cy - 19, ax + 7, cy - 12, INK, 4, 1);
+        line(c, ax - 22, cy + 34, ax + 22, cy + 34, ACC, 4, 1);
+        circle(c, fx - 12, cy + 10, 5, INK, 4); circle(c, fx + 4, cy + 7, 5, INK, 4);   // shared queue: two notes and a plus
+        line(c, fx - 7, cy + 10, fx - 7, cy - 10, INK, 3, 0.5f); line(c, fx + 9, cy + 7, fx + 9, cy - 13, INK, 3, 0.5f);
+        line(c, fx - 7, cy - 10, fx + 9, cy - 13, INK, 4, 0.5f);
+        line(c, fx + 14, cy - 12, fx + 26, cy - 12, INK, 3, 0.5f); line(c, fx + 20, cy - 18, fx + 20, cy - 6, INK, 3, 0.5f);
 
         float[] tx = {x + 230, x + 480, x + 820, ax};
         for (float t : tx) line(c, t, by + 90, t, by + 118, CORAL, 4, 1);
+        line(c, fx + 4, by + 90, fx + 4, by + 152, CORAL, 4, 1);          // longer: its label sits one row lower
         float ly = by + 150;
         txt(c, T.t("Pause, suivant"), tx[0], ly, 26, INK, regular, Paint.Align.CENTER);
         txt(c, T.t("Flèches ▲ ▼ : volume"), tx[1], ly, 26, INK, regular, Paint.Align.CENTER);
@@ -275,7 +285,7 @@ public final class GuideView extends View {
         txt(c, T.t("Appui long : volume de toutes les pièces"), tx[1], ly + 68, 26, INK, regular, Paint.Align.CENTER);
         txt(c, T.t("Titres à suivre"), tx[2], ly, 26, INK, regular, Paint.Align.CENTER);
         txt(c, T.t("Minuteur"), tx[3], ly, 26, INK, regular, Paint.Align.CENTER);
-        txt(c, T.t("La file partagée a besoin de l'UPnP activé et d'une musique lancée depuis un favori (pas depuis l'app Spotify)."), 110, 985, 28, DIM, regular, Paint.Align.LEFT);
+        txt(c, T.t("File partagée"), fx + 4, ly + 34, 26, INK, regular, Paint.Align.CENTER);
     }
 
     private void pageMenu(Canvas c, float w, int[] hl, String[] heads, String[] bodies, String footer, boolean closing) {
