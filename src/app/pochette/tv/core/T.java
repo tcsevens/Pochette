@@ -115,14 +115,11 @@ public final class T {
         add("Geek", "Geek", "Geek");
         add("Pop", "Pop", "Pop");
         add("Spotify", "Spotify", "Spotify");
-        add("Spotify…", "Spotify…", "Spotify…");
         add("Thème supprimé", "Theme deleted", "Tema borrado");
         add("Impossible de reprendre la partie", "Unable to resume the game", "No se puede reanudar la partida");
         add("QR du Wi-Fi invité", "Guest Wi-Fi QR code", "QR de la Wi-Fi de invitados");
         add("Masqué", "Hidden", "Oculto");
         add("Dans le menu", "In the menu", "En el menú");
-        add("Coin bas gauche", "Bottom-left corner", "Esquina inferior izquierda");
-        add("Coin bas droit", "Bottom-right corner", "Esquina inferior derecha");
         add("QR du Wi-Fi invité : configure d'abord le Wi-Fi des invités (Réglages).", "Guest Wi-Fi QR code: set up the guest Wi-Fi first (Settings).", "QR de la Wi-Fi de invitados: configura primero la Wi-Fi de invitados (Ajustes).");
         add("Jeu The Infiltrators : mécanique de Secret Hitler (Mike Boxleiter, Tommy Maranges, Max Temkin, Mac Schubert), licence CC BY-NC-SA 4.0, règles réécrites et thèmes originaux. Polices Playfair Display (OFL), Special Elite et Mountains of Christmas (Apache 2.0).", "The Infiltrators: Secret Hitler mechanics (Mike Boxleiter, Tommy Maranges, Max Temkin, Mac Schubert), CC BY-NC-SA 4.0 licence, rewritten rules and original themes. Fonts Playfair Display (OFL), Special Elite and Mountains of Christmas (Apache 2.0).", "The Infiltrators: mecánica de Secret Hitler (Mike Boxleiter, Tommy Maranges, Max Temkin, Mac Schubert), licencia CC BY-NC-SA 4.0, reglas reescritas y temas originales. Fuentes Playfair Display (OFL), Special Elite y Mountains of Christmas (Apache 2.0).");
         add("＋  NOUVELLE AMBIANCE", "＋  NEW MOOD", "＋  NUEVO AMBIENTE");
@@ -258,6 +255,17 @@ public final class T {
         add("Impossible de lancer « ", "Can't start “", "No se puede iniciar «");
         add("Choisis la musique de « ", "Choose the music for “", "Elige la música de «");
         add(" » parmi tes favoris et playlists Sonos.", "” from your Sonos favorites and playlists.", "» entre tus favoritos y playlists de Sonos.");
+        add("Impossible de lire Sonos Radio : ", "Can't read Sonos Radio: ", "No se puede leer Sonos Radio: ");
+        add("Années 90", "90s", "Años 90");
+        add("Années 80", "80s", "Años 80");
+        add("Musique classique", "Classical", "Clásica");
+        add("Latino", "Latin", "Latina");
+        add("Électro", "Electronic", "Electrónica");
+        add("Sonos Radio dans les Favoris", "Sonos Radio in Favourites", "Sonos Radio en Favoritos");
+        add("Des stations prêtes à écouter", "Stations ready to play", "Emisoras listas para escuchar");
+        add("Aucune station ici.", "No station here.", "No hay emisoras aquí.");
+        add("active l'UPnP dans l'app Sonos", "turn on UPnP in the Sonos app", "activa UPnP en la app de Sonos");
+        add("◀  Retour", "◀  Back", "◀  Volver");
         add("Chargement des favoris…", "Loading favorites…", "Cargando favoritos…");
         add("Impossible de lire les favoris : ", "Can't read favorites: ", "No se pueden leer los favoritos: ");
         add("Aucun favori pour l'instant. Dans l'appli Sonos, ouvre une playlist, puis ⋯ › « Ajouter à Mes favoris Sonos ». Elle apparaîtra ici.", "No favorites yet. In the Sonos app, open a playlist, then ⋯ › “Add to My Sonos Favorites”. It will show up here.", "Aún no hay favoritos. En la app de Sonos, abre una playlist y pulsa ⋯ › «Añadir a Mis favoritos de Sonos». Aparecerá aquí.");
@@ -306,11 +314,13 @@ public final class T {
         add("Plus tard", "Later", "Después");
         add("Aucune enceinte trouvée pour l'instant.", "No speaker found yet.", "Aún no se ha encontrado ningún altavoz.");
         add("Coche les pièces où la musique doit jouer.", "Tick the rooms where the music should play.", "Marca las habitaciones donde debe sonar la música.");
-        add("OK : jouer ici · ▶ : pièce par défaut", "OK: play here · ▶: default room", "OK: sonar aquí · ▶: habitación predeterminada");
+        add("Coche les pièces où jouer.", "Tick the rooms to play in.", "Marca las habitaciones donde sonar.");
+        add("En pause", "Paused", "En pausa");
+        add("Joue en ce moment", "Playing now", "Sonando ahora");
         add("Par défaut", "Default", "Predeterminada");
         add("OK jouer ici   ▶ par défaut   ◀ retour", "OK play here   ▶ default   ◀ back", "OK sonar aquí   ▶ predeterminada   ◀ volver");
         add("Choisis où le son est diffusé, et tes pièces par défaut (▶).", "Choose where the sound plays, and your default rooms (▶).", "Elige dónde suena la música y tus habitaciones predeterminadas (▶).");
-        add("Lancement automatique, langue, Wi-Fi des invités, Spotify, et ce Guide.", "Automatic launch, language, guest Wi-Fi, Spotify, and this Guide.", "Inicio automático, idioma, Wi-Fi de invitados, Spotify y esta Guía.");
+        add("Lancement automatique, langue, invités (Wi-Fi et services de musique), et ce Guide.", "Automatic launch, language, guests (Wi-Fi and music services), and this Guide.", "Inicio automático, idioma, invitados (Wi-Fi y servicios de música) y esta Guía.");
         add("Appliquer", "Apply", "Aplicar");
         add("Style", "Style", "Estilo");
         add("Couleur du vinyle", "Vinyl color", "Color del vinilo");
@@ -353,14 +363,14 @@ public final class T {
         add("Sauvegarde et restauration", "Backup and restore", "Copia de seguridad y restauración");
         add("Sauvegarder", "Back up", "Guardar copia");
         add("Restaurer", "Restore", "Restaurar");
-        add("Télécharge un fichier avec tes ambiances et tes réglages. Il ne contient ni mot de passe, ni connexion Spotify, ni tes vidéos de fonds d'écran.", "Download a file with your ambiances and settings. It contains no password, no Spotify sign-in and none of your background videos.", "Descarga un archivo con tus ambientes y ajustes. No contiene contraseñas, ni la conexión de Spotify, ni tus vídeos de fondo.");
+        add("Télécharge un fichier avec tes ambiances et tes réglages. Il ne contient ni mot de passe, ni autorisation de service de musique, ni tes vidéos de fonds d'écran.", "Download a file with your ambiances and settings. It contains no password, no music service permission and none of your background videos.", "Descarga un archivo con tus ambientes y ajustes. No contiene contraseñas, ni la autorización de servicios de música, ni tus vídeos de fondo.");
         add("Télécharger la sauvegarde", "Download the backup", "Descargar la copia");
         add("Choisis un fichier de sauvegarde Pochette. Il remplace les réglages et ambiances de cette télé.", "Choose a Pochette backup file. It replaces this TV's settings and ambiances.", "Elige un archivo de copia de Pochette. Sustituye los ajustes y ambientes de esta tele.");
         add("Fichier de sauvegarde non valide.", "Not a valid backup file.", "Archivo de copia no válido.");
         add("Sauvegarde restaurée. Pochette redémarre son écran.", "Backup restored. Pochette is reloading its screen.", "Copia restaurada. Pochette recarga su pantalla.");
         add("Scanne ce QR code avec ton téléphone ou ton ordinateur", "Scan this QR code with your phone or computer", "Escanea este código QR con tu móvil u ordenador");
         add("Télécharge tes ambiances et réglages, ou restaure un fichier.", "Download your ambiances and settings, or restore a file.", "Descarga tus ambientes y ajustes, o restaura un archivo.");
-        add("Ni mots de passe, ni Spotify, ni tes vidéos.", "No passwords, no Spotify, no videos.", "Sin contraseñas, ni Spotify, ni tus vídeos.");
+        add("Ni mots de passe, ni services de musique, ni tes vidéos.", "No passwords, no music services, no videos.", "Sin contraseñas, ni servicios de música, ni tus vídeos.");
         add("Restauré : appuie sur OK pour recharger l'écran.", "Restored: press OK to reload the screen.", "Restaurado: pulsa OK para recargar la pantalla.");
         add("Volume par pièce", "Volume by room", "Volumen por habitación");
         add("Tout le groupe", "Whole group", "Todo el grupo");
@@ -418,7 +428,6 @@ public final class T {
         add("Tout est configurable : rien n'est imposé.", "Everything is configurable: nothing is forced on you.", "Todo es configurable: nada es obligatorio.");
         add("Choisis toi-même où le son est diffusé.", "Choose yourself where the sound plays.", "Elige tú dónde suena el sonido.");
         add("Tout se configure ici : style, vinyle, paroles, fond d'écran, horloge, transparence. Tu peux tout tester en direct.", "Everything is set up here: style, vinyl, lyrics, wallpaper, clock, transparency. You can test it all live.", "Todo se configura aquí: estilo, vinilo, letras, fondo, reloj, transparencia. Puedes probarlo todo en directo.");
-        add("Enceinte suivie, lancement automatique, langue, Wi-Fi des invités, Spotify, et ce Guide.", "Followed speaker, automatic launch, language, guest Wi-Fi, Spotify, and this Guide.", "Altavoz seguido, inicio automático, idioma, Wi-Fi de invitados, Spotify y esta Guía.");
         add("Version, crédits et vie privée.", "Version, credits and privacy.", "Versión, créditos y privacidad.");
         add("▶ ou OK : suivant   ·   Retour : fermer", "▶ or OK: next   ·   Back: close", "▶ u OK: siguiente   ·   Atrás: cerrar");
         add("◀ : précédent   ·   OK ou Retour : fermer", "◀ : previous   ·   OK or Back: close", "◀ : anterior   ·   OK o Atrás: cerrar");
@@ -440,13 +449,10 @@ public final class T {
         add("L'ajout n'est possible que pendant une playlist ou un album lancé depuis un favori.",
             "Songs can only be added while a playlist or album started from a favourite is playing.",
             "Solo se pueden añadir canciones mientras suena una lista o un álbum iniciado desde un favorito.");
-        add("Spotify ne permet pas d'ajouter des titres sur cette enceinte.",
-            "Spotify doesn't allow adding songs on this speaker.",
-            "Spotify no permite añadir canciones en este altavoz.");
         add("L'UPnP est désactivé sur tes enceintes", "UPnP is switched off on your speakers", "UPnP está desactivado en tus altavoces");
         add(app.pochette.tv.MainActivity.UPNP_WARN,
             "Pochette works, but some features are limited.\n"
-            + "If you add Spotify to Pochette, the shared queue will be unavailable: your guests won't be able to add songs.\n"
+            + "Jam Party is unavailable: your guests can't add songs.\n"
             + "Also, on shuffle, Up next shows only one title.\n\n"
             + "To get everything back, switch on UPnP in the Sonos app:\n"
             + "1. Tap your profile, top right.\n"
@@ -454,7 +460,7 @@ public final class T {
             + "3. Switch on \"UPnP\".\n\n"
             + "Press OK twice to close · To check later: Settings › Speakers › Check speaker access",
             "Pochette funciona, pero algunas funciones están limitadas.\n"
-            + "Si añades Spotify a Pochette, la cola compartida no estará disponible: tus invitados no podrán añadir canciones.\n"
+            + "La Jam Party no está disponible: tus invitados no pueden añadir canciones.\n"
             + "Además, en modo aleatorio, «A continuación» solo muestra un título.\n\n"
             + "Para recuperarlo todo, activa UPnP en la app de Sonos:\n"
             + "1. Toca tu perfil, arriba a la derecha.\n"
@@ -465,18 +471,9 @@ public final class T {
         add("✓ Accès complet : toutes les fonctions sont disponibles", "✓ Full access: every feature is available", "✓ Acceso completo: todas las funciones están disponibles");
         add("Les enceintes ne répondent pas : réessaie dans un instant.", "The speakers don't answer: try again in a moment.", "Los altavoces no responden: vuelve a intentarlo en un momento.");
         add("Vérification…", "Checking…", "Comprobando…");
-        add("L'UPnP est désactivé sur tes enceintes : la file partagée ne marchera pas. Pour l'utiliser, active l'UPnP dans l'app Sonos : ton profil › Confidentialité et sécurité › UPnP.",
-            "UPnP is switched off on your speakers: the shared queue won't work. To use it, switch on UPnP in the Sonos app: your profile › Privacy & Security › UPnP.",
-            "UPnP está desactivado en tus altavoces: la cola compartida no funcionará. Para usarla, activa UPnP en la app de Sonos: tu perfil › Privacidad y seguridad › UPnP.");
-        add("Information : la file partagée ne fonctionne pas quand la musique est lancée depuis l'app Spotify : Spotify ne permet pas d'ajouter des chansons sur une enceinte Sonos. Lance un favori, depuis Pochette ou l'app Sonos, et tu pourras utiliser la file d'attente.",
-            "Note: the shared queue doesn't work when the music is started from the Spotify app: Spotify doesn't allow adding songs on a Sonos speaker. Start a favourite, from Pochette or the Sonos app, and you can use the queue.",
-            "Información: la cola compartida no funciona cuando la música se inicia desde la app de Spotify: Spotify no permite añadir canciones en un altavoz Sonos. Inicia un favorito, desde Pochette o la app de Sonos, y podrás usar la cola.");
-        add("La file partagée a besoin de l'UPnP activé et d'une musique lancée depuis un favori (pas depuis l'app Spotify).",
-            "The shared queue needs UPnP switched on and music started from a favourite (not from the Spotify app).",
-            "La cola compartida necesita UPnP activado y música iniciada desde un favorito (no desde la app de Spotify).");
-        add("Reconnecte Spotify pour que « À suivre » voie aussi tes playlists privées.",
-            "Reconnect Spotify so that Up next also sees your private playlists.",
-            "Vuelve a conectar Spotify para que «A continuación» vea también tus listas privadas.");
+        add("L'UPnP est désactivé sur tes enceintes : la Jam Party ne marchera pas. Pour l'utiliser, active l'UPnP dans l'app Sonos : ton profil › Confidentialité et sécurité › UPnP.",
+            "UPnP is switched off on your speakers: Jam Party won't work. To use it, switch on UPnP in the Sonos app: your profile › Privacy & Security › UPnP.",
+            "UPnP está desactivado en tus altavoces: la Jam Party no funcionará. Para usarla, activa UPnP en la app de Sonos: tu perfil › Privacidad y seguridad › UPnP.");
         add("Masqués", "Hidden", "Ocultos");
         add("1 titre", "1 title", "1 título");
         add("2 titres", "2 titles", "2 títulos");
@@ -495,8 +492,9 @@ public final class T {
         add("Relancer la recherche des enceintes", "Search for speakers again", "Buscar altavoces de nuevo");
         add("Recherche des enceintes…", "Searching for speakers…", "Buscando altavoces…");
         add("Choisis au moins une pièce", "Choose at least one room", "Elige al menos una habitación");
-        add("Changement des pièces…", "Changing rooms…", "Cambiando de habitación…");
-        add("Pièces mises à jour", "Rooms updated", "Habitaciones actualizadas");
+        add("les enceintes ne répondent pas", "the speakers do not answer", "los altavoces no responden");
+        add("Changement…", "Changing…", "Cambiando…");
+        add("C'est fait ✓", "Done ✓", "Hecho ✓");
         add("Impossible : ", "Not possible: ", "No es posible: ");
         add("Adresse IP d'une enceinte Sonos", "IP address of a Sonos speaker", "Dirección IP de un altavoz Sonos");
         add("Laisse vide pour la détection automatique. L'IP se trouve dans l'appli Sonos : Réglages › Système › À propos.", "Leave empty for automatic detection. The IP is in the Sonos app: Settings › System › About.", "Déjalo vacío para la detección automática. La IP está en la app de Sonos: Ajustes › Sistema › Acerca de.");
@@ -605,64 +603,10 @@ public final class T {
         add("ce qui joue n'est pas une file d'attente Sonos (Spotify Connect, radio ou TV) : lance d'abord une playlist ou un album", "what is playing is not a Sonos queue (Spotify Connect, radio or TV): start a playlist or an album first", "lo que suena no es una cola de Sonos (Spotify Connect, radio o TV): inicia antes una playlist o un álbum");
         add("la playlist Sonos « ", "the Sonos playlist “", "la playlist de Sonos «");
         add(" » n'existe plus", "” no longer exists", "» ya no existe");
-        add("Spotify a refusé la connexion : ", "Spotify refused the sign-in: ", "Spotify rechazó el inicio de sesión: ");
-        add("Cette adresse ne contient pas de code Spotify. Copie l'adresse complète de la page qui s'est affichée après la connexion.", "This address has no Spotify code. Copy the full address of the page shown after signing in.", "Esta dirección no contiene ningún código de Spotify. Copia la dirección completa de la página que apareció tras iniciar sesión.");
-        add("Cette connexion est périmée. Reprends depuis le bouton « Se connecter à Spotify ».", "This sign-in has expired. Start again from the “Sign in to Spotify” button.", "Este inicio de sesión ha caducado. Vuelve a empezar desde el botón «Conectarse a Spotify».");
-        add("Spotify n'est pas connecté", "Spotify is not connected", "Spotify no está conectado");
-        add("compte Premium requis, ou Client ID non autorisé", "Premium account required, or Client ID not authorized", "se requiere cuenta Premium, o Client ID no autorizado");
-        add("aucun appareil Spotify actif : lance une musique depuis Spotify vers cette enceinte", "no active Spotify device: start music from Spotify on this speaker", "ningún dispositivo de Spotify activo: inicia música desde Spotify en este altavoz");
-        add("aucun appareil Spotify trouvé : ouvre Spotify et choisis cette enceinte une fois", "no Spotify device found: open Spotify and pick this speaker once", "no se encontró ningún dispositivo de Spotify: abre Spotify y elige este altavoz una vez");
-        add("Client ID enregistré.", "Client ID saved.", "Client ID guardado.");
-        add("Ce Client ID n'a pas la bonne forme (32 caractères, lettres et chiffres).", "This Client ID does not look right (32 letters and digits).", "Este Client ID no tiene el formato correcto (32 letras y números).");
-        add("Spotify est connecté. Tu peux fermer cette page.", "Spotify is connected. You can close this page.", "Spotify está conectado. Puedes cerrar esta página.");
-        add("Échec : ", "Failed: ", "Error: ");
-        add("Spotify est connecté.", "Spotify is connected.", "Spotify está conectado.");
-        add("Ton application Spotify", "Your Spotify app", "Tu aplicación de Spotify");
-        add("Ouvre developer.spotify.com/dashboard avec ton compte Premium, crée une application (coche « Web API »), et ajoute cette adresse de redirection, exactement :", "Open developer.spotify.com/dashboard with your Premium account, create an app (tick “Web API”), and add this redirect address, exactly:", "Abre developer.spotify.com/dashboard con tu cuenta Premium, crea una aplicación (marca «Web API») y añade esta dirección de redirección, exactamente:");
-        add("Copie ensuite son Client ID ici :", "Then copy its Client ID here:", "Luego copia su Client ID aquí:");
         add("Enregistrer", "Save", "Guardar");
-        add("Connexion", "Sign-in", "Inicio de sesión");
-        add("Appuie sur le bouton, connecte-toi à Spotify et accepte. La page qui s'affiche ensuite sera en erreur : c'est normal.", "Press the button, sign in to Spotify and accept. The page shown afterwards will be an error: that is normal.", "Pulsa el botón, inicia sesión en Spotify y acepta. La página que aparece después dará un error: es normal.");
-        add("Se connecter à Spotify", "Sign in to Spotify", "Conectarse a Spotify");
-        add("Colle l'adresse de retour", "Paste the return address", "Pega la dirección de retorno");
-        add("Copie l'adresse complète de cette page en erreur (elle commence par http://127.0.0.1:8888/callback?code=) et colle-la ici :", "Copy the full address of that error page (it starts with http://127.0.0.1:8888/callback?code=) and paste it here:", "Copia la dirección completa de esa página de error (empieza por http://127.0.0.1:8888/callback?code=) y pégala aquí:");
         add("Terminer", "Finish", "Terminar");
-        add("Spotify : connecté", "Spotify: connected", "Spotify: conectado");
-        add("Spotify : Client ID enregistré, connexion à terminer", "Spotify: Client ID saved, sign-in to finish", "Spotify: Client ID guardado, falta terminar el inicio de sesión");
-        add("Spotify : non configuré (facultatif)", "Spotify: not set up (optional)", "Spotify: sin configurar (opcional)");
-        add("Spotify Connect : À suivre et reprise de la lecture", "Spotify Connect: Up next and resume playback", "Spotify Connect: A continuación y reanudar la reproducción");
-        add("Reconfigurer Spotify depuis ton téléphone…", "Set up Spotify again from your phone…", "Reconfigurar Spotify desde tu teléfono…");
-        add("Configurer Spotify depuis ton téléphone…", "Set up Spotify from your phone…", "Configurar Spotify desde tu teléfono…");
-        add("Oublier Spotify (Client ID et connexion)", "Forget Spotify (Client ID and sign-in)", "Olvidar Spotify (Client ID e inicio de sesión)");
-        add("Impossible d'ouvrir la page de configuration", "Can't open the setup page", "No se puede abrir la página de configuración");
         add("Prêt à afficher ta musique Sonos", "Ready to show your Sonos music", "Listo para mostrar tu música de Sonos");
-        add("Spotify · étape 0 sur 4 · préparation", "Spotify · step 0 of 4 · preparation", "Spotify · paso 0 de 4 · preparación");
-        add("Il te faut un compte développeur Spotify (gratuit)", "You need a Spotify developer account (free)", "Necesitas una cuenta de desarrollador de Spotify (gratis)");
-        add("Ton compte Spotify doit être Premium. Le compte développeur est gratuit et se crée avec le même identifiant.", "Your Spotify account must be Premium. The developer account is free and uses the same login.", "Tu cuenta de Spotify debe ser Premium. La cuenta de desarrollador es gratis y usa el mismo acceso.");
-        add("Sur ton téléphone, ouvre le tableau de bord (QR code à droite) et connecte-toi.", "On your phone, open the dashboard (QR code on the right) and sign in.", "En tu teléfono, abre el panel (código QR a la derecha) e inicia sesión.");
-        add("Crée une app : nom libre, par exemple « Pochette », et coche « Web API ».", "Create an app: any name, for example “Pochette”, and tick “Web API”.", "Crea una app: nombre libre, por ejemplo «Pochette», y marca «Web API».");
-        add("Ajoute cette adresse de redirection, à l'identique, puis enregistre :", "Add this redirect address exactly as shown, then save:", "Añade esta dirección de redirección tal cual y guarda:");
-        add("Note le Client ID de l'app : tu le colleras à l'étape suivante.", "Copy the app's Client ID: you'll paste it in the next step.", "Anota el Client ID de la app: lo pegarás en el siguiente paso.");
         add("OK : j'ai tout", "OK: I've got it all", "OK: ya lo tengo todo");
-        add("Retour : fermer", "Back: close", "Atrás: cerrar");
-        add("Cette étape ne se fait qu'une fois.", "You only do this once.", "Esto se hace una sola vez.");
-        add("Spotify · configuration", "Spotify · setup", "Spotify · configuración");
-        add("Connecte Spotify depuis ton téléphone", "Connect Spotify from your phone", "Conecta Spotify desde tu teléfono");
-        add("Scanne le QR code, ou tape l'adresse", "Scan the QR code, or type the address", "Escanea el código QR o escribe la dirección");
-        add("Colle ton Client ID", "Paste your Client ID", "Pega tu Client ID");
-        add("Connecte-toi à Spotify et accepte", "Sign in to Spotify and accept", "Inicia sesión en Spotify y acepta");
-        add("Colle l'adresse de la page en erreur", "Paste the address of the error page", "Pega la dirección de la página de error");
-        add("Page ouverte sur le téléphone", "Page opened on the phone", "Página abierta en el teléfono");
-        add("Client ID reçu", "Client ID received", "Client ID recibido");
-        add("Connexion Spotify acceptée", "Spotify sign-in accepted", "Inicio de sesión de Spotify aceptado");
-        add("Adresse reçue", "Address received", "Dirección recibida");
-        add("En attente du téléphone…", "Waiting for the phone…", "Esperando al teléfono…");
-        add("En attente du Client ID…", "Waiting for the Client ID…", "Esperando el Client ID…");
-        add("En attente de la connexion…", "Waiting for the sign-in…", "Esperando el inicio de sesión…");
-        add("En attente de l'adresse collée…", "Waiting for the pasted address…", "Esperando la dirección pegada…");
-        add("Retour pour fermer", "Back to close", "Atrás para cerrar");
-        add("Spotify : à reconnecter", "Spotify: reconnect", "Spotify: reconectar");
-        add("Refaire la connexion…", "Reconnect…", "Volver a conectar…");
         add("Artiste(s)", "Artist(s)", "Artista(s)");
         add("Historique", "History", "Historial");
         add("Chargement…", "Loading…", "Cargando…");
@@ -720,7 +664,6 @@ public final class T {
         add("Scanne le QR code pour lire tout le journal sur ton téléphone.", "Scan the QR code to read the whole log on your phone.", "Escanea el código QR para leer todo el registro en tu móvil.");
         add("Pop & geek", "Pop & geek", "Pop y friki");
         add("Favoris", "Favourites", "Favoritos");
-        add("Lance une playlist ou un favori Sonos dans les pièces qui jouent déjà. Le volume, le fond d'écran et l'affichage ne changent pas.", "Plays a Sonos favourite or playlist in the rooms already playing. Volume, wallpaper and display stay as they are.", "Reproduce una lista o un favorito de Sonos en las habitaciones que ya suenan. El volumen, el fondo y la pantalla no cambian.");
         add("Lecture : ", "Playing: ", "Reproduciendo: ");
         add("Catégories (rien de coché = toutes)", "Categories (none ticked = all)", "Categorías (ninguna marcada = todas)");
         add("Questions du quiz « Pop & geek » : Open Trivia DB (opentdb.com), licence CC BY-SA 4.0, sélectionnées et traduites.", "Quiz questions “Pop & geek”: Open Trivia DB (opentdb.com), CC BY-SA 4.0 licence, selected and translated.", "Preguntas del quiz «Pop y friki»: Open Trivia DB (opentdb.com), licencia CC BY-SA 4.0, seleccionadas y traducidas.");
@@ -776,38 +719,37 @@ public final class T {
         add("Un joueur décrit un mot sans dire les mots interdits. Il le voit sur son téléphone (QR code), avec les boutons « Trouvé ! » et « Passer ». La télé gère le temps et les points.", "One player describes a word without saying the forbidden words. They see it on their phone (QR code), with \"Got it!\" and \"Skip\" buttons. The TV keeps time and score.", "Un jugador describe una palabra sin decir las prohibidas. La ve en su móvil (código QR), con los botones «Acertada» y «Pasar». La tele lleva el tiempo y los puntos.");
         add("Un joueur dessine avec son doigt sur son téléphone (QR code), le dessin apparaît en grand sur la télé. Les autres devinent à voix haute.", "One player draws with a finger on their phone (QR code) and the drawing shows big on the TV. The others guess out loud.", "Un jugador dibuja con el dedo en su móvil (código QR) y el dibujo aparece en grande en la tele. Los demás adivinan en voz alta.");
         add("Les téléphones doivent être sur le même Wi-Fi que la télé. Aucune enceinte Sonos n'est nécessaire.", "Phones must be on the same Wi-Fi as the TV. No Sonos speaker is needed.", "Los móviles deben estar en la misma Wi-Fi que la tele. No hace falta ningún altavoz Sonos.");
-        add("Morceau invalide", "Invalid track", "Canción no válida");
         add("Doucement : un morceau toutes les 12 secondes.", "Easy: one song every 12 seconds.", "Con calma: una canción cada 12 segundos.");
         add("Optionnel, mais pratique", "Optional, but handy", "Opcional, pero práctico");
-        add("Pour les jeux et la file d'attente partagée, les téléphones de tes invités doivent être sur le même Wi-Fi que la télé.", "For the games and the shared queue, your guests' phones must be on the same Wi-Fi as the TV.", "Para los juegos y la cola compartida, los teléfonos de tus invitados deben estar en el mismo Wi-Fi que la tele.");
+        add("Pour les jeux et la Jam Party, les téléphones de tes invités doivent être sur le même Wi-Fi que la télé.", "For the games and Jam Party, your guests' phones must be on the same Wi-Fi as the TV.", "Para los juegos y la Jam Party, los teléfonos de tus invitados deben estar en el mismo Wi-Fi que la tele.");
         add("Un seul scan", "One scan", "Un solo escaneo");
         add("Enregistre le réseau invités une fois : Pochette affichera un petit QR code pour s'y connecter, sans donner le mot de passe.", "Save the guest network once: Pochette will show a small QR code to join it, without giving out the password.", "Guarda la red de invitados una vez: Pochette mostrará un pequeño código QR para conectarse, sin dar la contraseña.");
         add("Configurer maintenant", "Set it up now", "Configurar ahora");
         add("Tu pourras le faire plus tard dans Réglages › Wi-Fi des invités.", "You can do it later in Settings › Guest Wi-Fi.", "Puedes hacerlo más tarde en Ajustes › Wi-Fi de invitados.");
-        add("◀ ▶ : choisir   ·   OK : valider   ·   Retour : plus tard", "◀ ▶: choose   ·   OK: confirm   ·   Back: later", "◀ ▶: elegir   ·   OK: confirmar   ·   Atrás: más tarde");
         add("Pour l'éviter, désactive-le dans les paramètres de ta Fire TV : Paramètres › Affichage et sons › Audio › Son de navigation › Désactivé.", "To avoid it, turn it off in your Fire TV settings: Settings › Display & Sounds › Audio › Navigation Sounds › Off.", "Para evitarlo, desactívalo en los ajustes de tu Fire TV: Configuración › Pantalla y sonidos › Audio › Sonido de navegación › Desactivado.");
         add("Pour l'éviter, désactive-les dans les paramètres de ton Android TV : Paramètres de la télé › Écran et son › Sons système.", "To avoid it, turn them off in your Android TV settings: TV settings › Display & Sound › System sounds.", "Para evitarlo, desactívalos en los ajustes de tu Android TV: Ajustes de la tele › Pantalla y sonido › Sonidos del sistema.");
         add("Désactive les sons système dans les paramètres de ta télé pour éviter ce conflit.", "Turn off the system sounds in your TV settings to avoid this conflict.", "Desactiva los sonidos del sistema en los ajustes de tu tele para evitar este conflicto.");
-        add("File partagée", "Shared queue", "Cola compartida");
+        add("Jam Party", "Jam Party", "Jam Party");
         add("Ajoute ta chanson", "Add your song", "Añade tu canción");
         add("Scanne pour ajouter une chanson", "Scan to add a song", "Escanea para añadir una canción");
         add(" chanson ajoutée ce soir", " song added tonight", " canción añadida esta noche");
         add(" chansons ajoutées ce soir", " songs added tonight", " canciones añadidas esta noche");
-        add("OK, j'ai tout", "OK, I have everything", "OK, lo tengo todo");
-        add("OK, terminé", "OK, done", "OK, listo");
-        add("QR de la file à l'écran", "Queue QR on screen", "QR de la cola en pantalla");
+        add("Jam Party dans la barre du bas", "Jam Party in the bottom bar", "Jam Party en la barra inferior");
+        add("Pour ajouter des chansons, active l'UPnP dans l'app Sonos.", "To add songs, turn on UPnP in the Sonos app.", "Para añadir canciones, activa UPnP en la app de Sonos.");
+        add("Pour ajouter des chansons, lance d'abord une playlist ou un album depuis un favori.", "To add songs, start a playlist or an album from a favourite first.", "Para añadir canciones, inicia primero una playlist o un álbum desde un favorito.");
+        add("QR de la Jam Party à l'écran", "Jam Party QR on screen", "QR de la Jam Party en pantalla");
         add("En haut à droite", "Top right", "Arriba a la derecha");
         add("En bas à droite", "Bottom right", "Abajo a la derecha");
-        add("QR de la file affiché à l'écran", "Queue QR shown on screen", "QR de la cola visible en pantalla");
-        add("QR de la file masqué", "Queue QR hidden", "QR de la cola oculto");
-        add("Masquer le QR de la file partagée", "Hide the shared queue QR", "Ocultar el QR de la cola compartida");
-        add("Afficher le QR de la file partagée en permanence", "Always show the shared queue QR", "Mostrar siempre el QR de la cola compartida");
+        add("QR de la Jam Party affiché à l'écran", "Jam Party QR shown on screen", "QR de la Jam Party visible en pantalla");
+        add("QR de la Jam Party masqué", "Jam Party QR hidden", "QR de la Jam Party oculto");
+        add("Masquer le QR de la Jam Party", "Hide the Jam Party QR", "Ocultar el QR de la Jam Party");
+        add("Afficher le QR de la Jam Party en permanence", "Always show the Jam Party QR", "Mostrar siempre el QR de la Jam Party");
         add("Vie privée", "Privacy", "Privacidad");
         add("Crédits et licences", "Credits and licences", "Créditos y licencias");
         add("Ton Sonos sur grand écran. Gratuite, libre, sans pub.", "Your Sonos on the big screen. Free, open source, no ads.", "Tu Sonos en la pantalla grande. Gratis, libre, sin anuncios.");
         add("Envie d'aider Pochette ?", "Want to help Pochette?", "¿Quieres ayudar a Pochette?");
         add("Une étoile sur GitHub, une idée ou un bug à signaler : tout aide. Scanne le code avec ton téléphone.", "A star on GitHub, an idea or a bug to report: it all helps. Scan the code with your phone.", "Una estrella en GitHub, una idea o un error que señalar: todo ayuda. Escanea el código con tu teléfono.");
-        add("Non affiliée à Sonos ni à Spotify · Développé avec l'assistance de Claude (Anthropic).", "Not affiliated with Sonos or Spotify · Developed with the assistance of Claude (Anthropic).", "No afiliada a Sonos ni a Spotify · Desarrollado con la asistencia de Claude (Anthropic).");
+        add("Non affiliée à Sonos ni aux services de musique · Développé avec l'assistance de Claude (Anthropic).", "Not affiliated with Sonos or the music services · Developed with the assistance of Claude (Anthropic).", "No afiliada a Sonos ni a los servicios de música · Desarrollado con la asistencia de Claude (Anthropic).");
         add("Doucement : un morceau par seconde.", "Easy: one song per second.", "Con calma: una canción por segundo.");
         add("D'abord, le Wi-Fi", "First, the Wi-Fi", "Primero, el Wi-Fi");
         add("Pas sur le réseau « ", "Not on “", "¿No estás en la red « ");
@@ -820,33 +762,28 @@ public final class T {
         add(" : activé", ": on", ": activado");
         add(" : désactivé", ": off", ": desactivado");
         add("Utile seulement avec un home cinéma Sonos (barre de son branchée sur la télé) : chaque son de la télé coupe alors la musique de la pièce. ", "Only matters with a Sonos home theater (soundbar connected to the TV): every TV sound then cuts the music in that room. ", "Solo importa con un cine en casa Sonos (barra de sonido conectada a la tele): cada sonido de la tele corta la música de la habitación. ");
-        add("Lance d'abord une musique avec Spotify sur la Sonos.", "Start some music with Spotify on the Sonos first.", "Primero pon música con Spotify en la Sonos.");
         add("Impossible d'ajouter ce morceau.", "Could not add this song.", "No se pudo añadir esta canción.");
         add("Ajoute une chanson", "Add a song", "Añade una canción");
         add("Titre ou artiste", "Title or artist", "Título o artista");
         add("Ajouté à la file d'attente !", "Added to the queue!", "¡Añadida a la cola!");
-        add("File d'attente partagée", "Shared queue", "Cola compartida");
         add("Scanne le QR code pour ajouter une chanson", "Scan the QR code to add a song", "Escanea el código QR para añadir una canción");
         add("Aucune appli, aucun compte : juste ton navigateur (même Wi-Fi).", "No app, no account: just your browser (same Wi-Fi).", "Sin app ni cuenta: solo tu navegador (misma Wi-Fi).");
         add("Ajoutées récemment", "Recently added", "Añadidas recientemente");
         add("Rien pour l'instant", "Nothing yet", "Nada por ahora");
-        add("OK ou Retour : fermer (la file reste ouverte)", "OK or Back: close (the queue stays open)", "OK o Atrás: cerrar (la cola sigue abierta)");
+        add("OK ou Retour : fermer (la Jam Party reste ouverte)", "OK or Back: close (Jam Party stays open)", "OK o Atrás: cerrar (la Jam Party sigue abierta)");
         add("Ajouté : ", "Added: ", "Añadida: ");
         add("Catégorie", "Category", "Categoría");
         add("France", "France", "Francia");
         add("Québec", "Quebec", "Quebec");
         add("Tout", "Everything", "Todo");
-        add("Chacun ajoute un morceau", "Everyone adds a song", "Cada uno añade una canción");
         add("Musique", "Music", "Música");
         add("Lancement", "Startup", "Inicio");
         add("OK mettre à suivre", "OK play next", "OK poner a continuación");
         add("Recherche…", "Searching…", "Buscando…");
         add("À suivre : ", "Up next: ", "A continuación: ");
-        add("Introuvable sur Spotify", "Not found on Spotify", "No encontrado en Spotify");
         add("Rôles cachés · 5 à 10 joueurs", "Hidden roles · 5 to 10 players", "Roles ocultos · 5 a 10 jugadores");
-        add("▲▼  Réorganiser les favoris", "▲▼  Rearrange favourites", "▲▼  Reorganizar los favoritos");
         add("✓  Terminer", "✓  Done", "✓  Listo");
-        add("OK pour saisir un favori, ▲▼ pour le déplacer, OK pour le poser. Les nouveaux favoris arrivent à la fin.", "OK to pick up a favourite, ▲▼ to move it, OK to put it down. New favourites come last.", "OK para agarrar un favorito, ▲▼ para moverlo, OK para soltarlo. Los nuevos favoritos van al final.");
+        add("OK pour saisir un favori, les flèches pour le déplacer, OK pour le poser. Les nouveaux favoris arrivent à la fin.", "OK to pick up a favourite, the arrows to move it, OK to put it down. New favourites come last.", "OK para agarrar un favorito, las flechas para moverlo, OK para soltarlo. Los nuevos favoritos van al final.");
         add("▲▼ déplacer   OK poser", "▲▼ move   OK put down", "▲▼ mover   OK soltar");
         add("OK supprimer   ◀ annuler", "OK delete   ◀ cancel", "OK borrar   ◀ cancelar");
         add("OK supprimer   ◀ retour", "OK delete   ◀ back", "OK borrar   ◀ volver");
@@ -891,9 +828,9 @@ public final class T {
         add("Fond d'écran", "Wallpaper", "Fondo de pantalla");
         add("À propos", "About", "Acerca de");
         add("Un écran « en cours de lecture » pour tes enceintes Sonos, avec des ambiances et des jeux. Projet indépendant, non affilié à Sonos ni à Spotify.", "A \"now playing\" screen for your Sonos speakers, with ambiances and games. Independent project, not affiliated with Sonos or Spotify.", "Una pantalla de «reproducción actual» para tus altavoces Sonos, con ambientes y juegos. Proyecto independiente, sin relación con Sonos ni Spotify.");
-        add("Vie privée : Pochette parle à tes enceintes sur ton réseau local, sans compte ni cloud. Seules les paroles (lrclib.net) et les résumés (Wikipédia, CC BY-SA) sont cherchés en ligne, et Spotify si tu l'actives. Le mode météo, si tu l'actives, interroge Open-Meteo.", "Privacy: Pochette talks to your speakers on your local network, with no account and no cloud. Only lyrics (lrclib.net) and summaries (Wikipedia, CC BY-SA) are fetched online, plus Spotify if you turn it on. Weather mode, if you turn it on, queries Open-Meteo.", "Privacidad: Pochette habla con tus altavoces en tu red local, sin cuenta ni nube. Solo se buscan en línea las letras (lrclib.net) y los resúmenes (Wikipedia, CC BY-SA), y Spotify si lo activas. El modo del tiempo, si lo activas, consulta Open-Meteo.");
+        add("Vie privée : Pochette parle à tes enceintes sur ton réseau local, sans compte ni cloud. Seules les paroles (lrclib.net) et les résumés (Wikipédia, CC BY-SA) sont cherchés en ligne, et les services de musique de la Jam Party. Le mode météo, si tu l'actives, interroge Open-Meteo.", "Privacy: Pochette talks to your speakers on your local network, with no account and no cloud. Only lyrics (lrclib.net) and summaries (Wikipedia, CC BY-SA) are fetched online, plus the Jam Party music services. Weather mode, if you turn it on, queries Open-Meteo.", "Privacidad: Pochette habla con tus altavoces en tu red local, sin cuenta ni nube. Solo se buscan en línea las letras (lrclib.net) y los resúmenes (Wikipedia, CC BY-SA), y los servicios de música de la Jam Party. El modo del tiempo, si lo activas, consulta Open-Meteo.");
         add("Vidéos d'ambiance sur Pixabay, merci à leurs auteurs : Monk_Vadim, JusticeTran, LofiPlace, Joe_hackney, victorsteep, BackgroundsCHAIR, doktorkleinmusic, Girl_From_Nowhere, tramp963, Mohamed_hassan, dlabiebrzy et Pauline_17.", "Ambiance videos on Pixabay, thanks to their authors: Monk_Vadim, JusticeTran, LofiPlace, Joe_hackney, victorsteep, BackgroundsCHAIR, doktorkleinmusic, Girl_From_Nowhere, tramp963, Mohamed_hassan, dlabiebrzy and Pauline_17.", "Vídeos de ambiente en Pixabay, gracias a sus autores: Monk_Vadim, JusticeTran, LofiPlace, Joe_hackney, victorsteep, BackgroundsCHAIR, doktorkleinmusic, Girl_From_Nowhere, tramp963, Mohamed_hassan, dlabiebrzy y Pauline_17.");
-        add("Sonos et Spotify sont des marques de leurs propriétaires.", "Sonos and Spotify are trademarks of their respective owners.", "Sonos y Spotify son marcas de sus respectivos propietarios.");
+        add("Sonos, Spotify, Deezer, Apple Music, Amazon Music, TIDAL et Qobuz sont des marques de leurs propriétaires.", "Sonos, Spotify, Deezer, Apple Music, Amazon Music, TIDAL and Qobuz are trademarks of their respective owners.", "Sonos, Spotify, Deezer, Apple Music, Amazon Music, TIDAL y Qobuz son marcas de sus respectivos propietarios.");
         add("Développé avec l'IA Claude.", "Developed with the Claude AI.", "Desarrollado con la IA Claude.");
         add("Wi-Fi des invités", "Guest Wi-Fi", "Wi-Fi de invitados");
         add("Enregistré. Tu peux fermer cette page.", "Saved. You can close this page.", "Guardado. Puedes cerrar esta página.");
@@ -911,13 +848,13 @@ public final class T {
         add("Scanne ce QR code avec l'appareil photo du téléphone.", "Scan this QR code with the phone's camera.", "Escanea este código QR con la cámara del móvil.");
         add("Réseau : ", "Network: ", "Red: ");
         add("Déjà connecté ? OK pour passer à l'étape 2", "Already connected? OK to go to step 2", "¿Ya conectado? OK para pasar al paso 2");
-        add("◀ étape 1   ·   OK ou Retour : fermer (la file reste ouverte)", "◀ step 1   ·   OK or Back: close (the queue stays open)", "◀ paso 1   ·   OK o Atrás: cerrar (la cola sigue abierta)");
+        add("◀ étape 1   ·   OK ou Retour : fermer (la Jam Party reste ouverte)", "◀ step 1   ·   OK or Back: close (Jam Party stays open)", "◀ paso 1   ·   OK o Atrás: cerrar (la Jam Party sigue abierta)");
         add("Invités", "Guests", "Invitados");
         add("Wi-Fi des invités : ", "Guest Wi-Fi: ", "Wi-Fi de invitados: ");
         add("non configuré", "not set up", "sin configurar");
         add("Proposer le QR Wi-Fi aux invités", "Offer the Wi-Fi QR to guests", "Ofrecer el QR del Wi-Fi a los invitados");
         add("Oublier le Wi-Fi des invités", "Forget the guest Wi-Fi", "Olvidar el Wi-Fi de invitados");
-        add("File d'attente toujours active (lien permanent)", "Shared queue always on (permanent link)", "Cola compartida siempre activa (enlace permanente)");
+        add("Jam Party toujours active (lien permanent)", "Jam Party always on (permanent link)", "Jam Party siempre activa (enlace permanente)");
         add("Renouveler le lien d'invitation", "Renew the invitation link", "Renovar el enlace de invitación");
         add("Nouveau lien : les anciens ne marchent plus.", "New link: the old ones no longer work.", "Enlace nuevo: los anteriores ya no funcionan.");
         add("Astuce : ajoute cette page à tes favoris ou à l'écran d'accueil pour revenir quand tu veux.", "Tip: add this page to your bookmarks or home screen to come back any time.", "Consejo: añade esta página a tus favoritos o a la pantalla de inicio para volver cuando quieras.");
@@ -932,5 +869,64 @@ public final class T {
         add("Copié.", "Copied.", "Copiado.");
         add("Sélectionne le texte et copie-le.", "Select the text and copy it.", "Selecciona el texto y cópialo.");
         add("ENSUITE", "NEXT", "SIGUIENTE");
+        // Shared queue: the music services
+        add("Services de musique", "Music services", "Servicios de música");
+        add("Services de musique de la Jam Party…", "Jam Party music services…", "Servicios de música de la Jam Party…");
+        add("Clique ci-dessous pour le configurer maintenant et profiter de la Jam Party : Spotify, Amazon Music, TIDAL ou Qobuz.", "Click below to set it up now and enjoy Jam Party: Spotify, Amazon Music, TIDAL or Qobuz.", "Pulsa abajo para configurarlo ahora y disfrutar de la Jam Party: Spotify, Amazon Music, TIDAL o Qobuz.");
+        add("Ils fonctionnent nativement : il suffit qu'ils soient cochés dans ta liste de services.", "They work natively: they just need to be ticked in your list of services.", "Funcionan de forma nativa: basta con que estén marcados en tu lista de servicios.");
+        add("Apple Music et Deezer", "Apple Music and Deezer", "Apple Music y Deezer");
+        add("Tu utilises un autre service ?", "Do you use another service?", "¿Usas otro servicio?");
+        add("Tes invités cherchent dans les services activés ici.", "Your guests search in the services switched on here.", "Tus invitados buscan en los servicios activados aquí.");
+        add("Configurer mes services…", "Set up my services…", "Configurar mis servicios…");
+        add("Tu utilises un autre service ? Clique ci-dessous pour le configurer maintenant et profiter de la Jam Party.", "Do you use another service? Click below to set it up now and enjoy Jam Party.", "¿Usas otro servicio? Pulsa abajo para configurarlo ahora y disfrutar de la Jam Party.");
+        add("OK : passer  ·  Retour : ma liste", "OK: skip  ·  Back: my list", "OK: omitir  ·  Atrás: mi lista");
+        add("◀ ▶ : choisir  ·  OK : valider  ·  Retour : ma liste", "◀ ▶: choose  ·  OK: confirm  ·  Back: my list", "◀ ▶: elegir  ·  OK: confirmar  ·  Atrás: mi lista");
+        add("Pochette passe par l'accès que le service prévoit pour Sonos : il reçoit l'identifiant de ton système Sonos et le numéro de série d'une enceinte, et peut fermer cet accès un jour. L'autorisation reste sur cette télé.", "Pochette uses the access the service provides for Sonos: it receives the ID of your Sonos system and the serial number of one speaker, and may close this access one day. The authorisation stays on this TV.", "Pochette usa el acceso que el servicio ofrece a Sonos: recibe el identificador de tu sistema Sonos y el número de serie de un altavoz, y puede cerrar ese acceso algún día. La autorización se queda en esta tele.");
+        add("C'est accepté", "It's accepted", "Está aceptado");
+        add("Pas encore accepté. Scanne de nouveau le QR code et recommence.", "Not accepted yet. Scan the QR code again and start over.", "Aún no aceptado. Vuelve a escanear el código QR y empieza de nuevo.");
+        add("Le service n'a pas répondu. Scanne de nouveau le QR code.", "The service didn't answer. Scan the QR code again.", "El servicio no respondió. Vuelve a escanear el código QR.");
+        add("Scanne d'abord le QR code.", "Scan the QR code first.", "Escanea primero el código QR.");
+        add("C'est tout : la télé le voit et continue toute seule.", "That's it: the TV notices and moves on by itself.", "Eso es todo: la tele lo detecta y sigue sola.");
+        add("Quand c'est accepté, ne touche plus au téléphone : appuie sur OK ici, avec la télécommande.", "Once accepted, leave the phone as it is: press OK here, on the remote.", "Cuando esté aceptado, no toques más el teléfono: pulsa OK aquí, con el mando.");
+        add("Connecte-toi à ton compte, puis accepte la connexion à Sonos.", "Sign in to your account, then accept the connection to Sonos.", "Inicia sesión en tu cuenta y acepta la conexión con Sonos.");
+        add("Connecte-toi à ton compte. Un code peut t'arriver par e-mail. Puis accepte la connexion à Sonos.", "Sign in to your account. You may get a code by e-mail. Then accept the connection to Sonos.", "Inicia sesión en tu cuenta. Puede llegarte un código por correo. Luego acepta la conexión con Sonos.");
+        add("Scanne ce QR code avec ton téléphone.", "Scan this QR code with your phone.", "Escanea este código QR con tu teléfono.");
+        add("Tu peux ranger ton téléphone.", "You can put your phone away.", "Ya puedes guardar el teléfono.");
+        add("On passe au suivant : ", "On to the next one: ", "Pasamos al siguiente: ");
+        add("C'est connecté", "Connected", "Conectado");
+        add("Tu peux changer tes services dans Réglages › Services de musique.", "You can change your services in Settings › Music services.", "Puedes cambiar tus servicios en Ajustes › Servicios de música.");
+        add("Lance une musique depuis un favori, puis ouvre « Jam Party » dans la barre du bas.", "Start music from a favourite, then open “Jam Party” in the bottom bar.", "Pon música desde un favorito y abre «Jam Party» en la barra inferior.");
+        add("Tes invités peuvent chercher dans : ", "Your guests can search in: ", "Tus invitados pueden buscar en: ");
+        add("Aucun service pour le moment", "No service for now", "Ningún servicio por ahora");
+        add("C'est prêt !", "All set!", "¡Todo listo!");
+        add("▲ ▼ : choisir  ·  OK : cocher  ·  Retour : fermer", "▲ ▼: choose  ·  OK: tick  ·  Back: close", "▲ ▼: elegir  ·  OK: marcar  ·  Atrás: cerrar");
+        add("Pour les autres, la télé te guide : un QR code à scanner et ton compte à connecter, une seule fois.", "For the others, the TV guides you: scan a QR code and connect your account, just once.", "Para los demás, la tele te guía: escanea un código QR y conecta tu cuenta, una sola vez.");
+        add("Apple Music et Deezer fonctionnent tout de suite.", "Apple Music and Deezer work right away.", "Apple Music y Deezer funcionan enseguida.");
+        add("À connecter", "To connect", "Por conectar");
+        add("Prêt", "Ready", "Listo");
+        add("Coche ceux que tu utilises dans ton app Sonos", "Tick the ones you use in your Sonos app", "Marca los que usas en tu app de Sonos");
+        add("Tes services de musique", "Your music services", "Tus servicios de música");
+        add("à autoriser de nouveau", "to authorise again", "hay que autorizarlo de nuevo");
+        add("Oublier les autorisations", "Forget the authorisations", "Olvidar las autorizaciones");
+        add("Autorisations oubliées sur cette télé.", "Authorisations forgotten on this TV.", "Autorizaciones olvidadas en esta tele.");
+        add("YouTube Music n'est pas pris en charge : Google n'ouvre pas sa recherche aux autres applis.", "YouTube Music isn't supported: Google doesn't open its search to other apps.", "YouTube Music no es compatible: Google no abre su búsqueda a otras apps.");
+        add("En attente de ton accord…", "Waiting for your approval…", "Esperando tu aprobación…");
+        add("Code, s'il est demandé : ", "Code, if asked for: ", "Código, si lo piden: ");
+        add("ce service n'a pas donné de page d'autorisation. Réessaie dans un instant.", "this service gave no authorisation page. Try again in a moment.", "este servicio no ha dado una página de autorización. Vuelve a intentarlo en un momento.");
+        add("Sonos refuse ce morceau. Essaie un autre résultat, ou demande à l'hôte de vérifier que ce service est bien dans son app Sonos : ", "Sonos refuses this song. Try another result, or ask the host to check that this service is in their Sonos app: ", "Sonos rechaza esta canción. Prueba otro resultado o pide al anfitrión que compruebe que este servicio está en su app de Sonos: ");
+        add("Pas de réponse : ", "No answer: ", "Sin respuesta: ");
+        add("Rien trouvé.", "Nothing found.", "No se ha encontrado nada.");
+        add("Recherche ce morceau de nouveau.", "Search for this song again.", "Vuelve a buscar esta canción.");
+        add("Tous", "All", "Todos");
+        add("La télé ne répond pas.", "The TV doesn't answer.", "La tele no responde.");
+        add("Aucun service de musique n'est prêt : l'hôte peut en activer dans Réglages › Services de musique.", "No music service is ready: the host can switch some on in Settings › Music services.", "Ningún servicio de música está listo: el anfitrión puede activarlos en Ajustes › Servicios de música.");
+        add("La Jam Party", "Jam Party", "La Jam Party");
+        add("Tes invités scannent le QR code du bouton « Jam Party » et ajoutent des chansons à la file Sonos, sans appli ni compte.", "Your guests scan the QR code of the “Jam Party” button and add songs to the Sonos queue, with no app and no account.", "Tus invitados escanean el código QR del botón «Jam Party» y añaden canciones a la cola de Sonos, sin app ni cuenta.");
+        add("Tu pourras le faire plus tard dans Réglages › Services de musique.", "You can do it later in Settings › Music services.", "Podrás hacerlo más tarde en Ajustes › Servicios de música.");
+        add("◀ ▶ : choisir   ·   OK : valider   ·   Retour : fermer", "◀ ▶: choose   ·   OK: confirm   ·   Back: close", "◀ ▶: elegir   ·   OK: confirmar   ·   Atrás: cerrar");
+        add("Continuer", "Continue", "Continuar");
+        add("L'UPnP activé dans l'app Sonos, et une musique lancée depuis un favori.", "UPnP switched on in the Sonos app, and music started from a favourite.", "UPnP activado en la app de Sonos y música iniciada desde un favorito.");
+        add("YouTube Music n'est pas pris en charge.", "YouTube Music isn't supported.", "YouTube Music no es compatible.");
+        add("Ce qu'il faut", "What it needs", "Qué hace falta");
     }
 }

@@ -64,7 +64,14 @@ public final class ShareView extends View {
 
     /** The screen with the address of the page where the birthday of an ambiance is typed. */
     public void openBirthday(app.pochette.tv.party.BirthdayFormServer b) { bday = b; themeSrv = null; logMode = false; backupMode = false; bgSrv = null; setup = null; server = null; setVisibility(VISIBLE); invalidate(); }
+    private ServicesWizard svc;
+
+    /** The music services of the Jam Party, one after the other. */
+    public void openServices(app.pochette.tv.party.ServiceSetupServer v) { svc = new ServicesWizard(v, this); bday = null; themeSrv = null; logMode = false; backupMode = false; bgSrv = null; setup = null; server = null; setVisibility(VISIBLE); invalidate(); }
     public void openBackup(BgSetupServer b) { logMode = false; backupMode = true; bgSrv = b; setup = null; server = null; setVisibility(VISIBLE); invalidate(); }
+    private Runnable closed;
+    /** Called once, when this screen closes (the guide goes on). */
+    public void whenClosed(Runnable r) { closed = r; }
     public void close() {
         cardMode = false;
         boolean reload = backupMode && bgSrv != null && bgSrv.restored() > 0;
@@ -73,24 +80,29 @@ public final class ShareView extends View {
         if (bgSrv != null) { bgSrv.stop(); bgSrv = null; }
         if (themeSrv != null) { themeSrv.stop(); themeSrv = null; }
         if (bday != null) { bday.stop(); bday = null; }
+        if (svc != null) { svc.stop(); svc = null; }
         setVisibility(GONE);
+        Runnable r = closed;
+        closed = null;
+        if (r != null) r.run();
         if (reload && getContext() instanceof android.app.Activity) ((android.app.Activity) getContext()).recreate();
     }
     public void handleKey(int code) {
         boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER;
-        if (code == KeyEvent.KEYCODE_BACK) close();
+        if (svc != null) { if (!svc.key(code)) close(); }
+        else if (code == KeyEvent.KEYCODE_BACK) close();
         else if (setup != null || bgSrv != null || themeSrv != null || bday != null) { if (ok) close(); }
         else if (stage == 0 && (ok || code == KeyEvent.KEYCODE_DPAD_RIGHT)) { stage = 1; invalidate(); }
         else if (ok) close();
     }
 
-    private void txt(Canvas c, String t, float x, float y, float size, int color, Typeface tf, Paint.Align a, float s) {
+    void txt(Canvas c, String t, float x, float y, float size, int color, Typeface tf, Paint.Align a, float s) {
         tp.setTypeface(tf); tp.setTextSize(size * s); tp.setColor(color); tp.setTextAlign(a);
         c.drawText(t, x, y, tp);
     }
 
     /** Wrapped paragraph in the left column; returns the next free y. */
-    private float wrap(Canvas c, String t, float x, float y, float size, int color, Typeface tf, float maxW, float s) {
+    float wrap(Canvas c, String t, float x, float y, float size, int color, Typeface tf, float maxW, float s) {
         tp.setTypeface(tf); tp.setTextSize(size * s); tp.setColor(color); tp.setTextAlign(Paint.Align.LEFT);
         String rest = t;
         while (rest.length() > 0) {
@@ -103,7 +115,7 @@ public final class ShareView extends View {
         return y;
     }
 
-    private void qr(Canvas c, String text, float x0, float y0, float size) {
+    void qr(Canvas c, String text, float x0, float y0, float size) {
         fill.setShader(null);
         fill.setColor(0xFFFFFFFF); c.drawRoundRect(new android.graphics.RectF(x0, y0, x0 + size, y0 + size), size * 0.04f, size * 0.04f, fill);
         QrDraw.draw(c, text, x0, y0, size);
@@ -129,7 +141,7 @@ public final class ShareView extends View {
         fill.setColor(0xFFFFFFFF);
         c.drawRoundRect(r, 30 * s, 30 * s, fill);
         tp.setLetterSpacing(0.16f);
-        txt(c, T.t("File partagée").toUpperCase(T.locale()), x + cw / 2f, y + 58 * s, 24, QrDraw.ACCENT, bold, Paint.Align.CENTER, s);
+        txt(c, T.t("Jam Party").toUpperCase(T.locale()), x + cw / 2f, y + 58 * s, 24, QrDraw.ACCENT, bold, Paint.Align.CENTER, s);
         tp.setLetterSpacing(0f);
         QrDraw.draw(c, server.url(), x + (cw - qs) / 2f, y + 80 * s, qs);
         txt(c, T.t("Scanne pour ajouter une chanson"), x + cw / 2f, y + 528 * s, 28, 0xFF26215C, bold, Paint.Align.CENTER, s);
@@ -137,7 +149,7 @@ public final class ShareView extends View {
         String sub = n == 0 ? T.t("Même Wi-Fi que la télé.") : n + (n == 1 ? T.t(" chanson ajoutée ce soir") : T.t(" chansons ajoutées ce soir"));
         txt(c, sub, x + cw / 2f, y + 570 * s, 22, 0xFF534AB7, regular, Paint.Align.CENTER, s);
         if (wifiQr.length() > 0) WifiCard.joinPanel(c, x - 60 * s, y + ch + 24 * s, cw + 60 * s, wifiQr, wifiName, bold, regular, s);
-        txt(c, T.t("OK ou Retour : fermer (la file reste ouverte)"), x + cw, H - 30 * s, 22, 0xB0FFFFFF, regular, Paint.Align.RIGHT, s);
+        txt(c, T.t("OK ou Retour : fermer (la Jam Party reste ouverte)"), x + cw, H - 30 * s, 22, 0xB0FFFFFF, regular, Paint.Align.RIGHT, s);
         postInvalidateDelayed(1000);
     }
 
@@ -185,7 +197,7 @@ public final class ShareView extends View {
                 txt(c, T.t("Sauvegarde et restauration"), 90 * s, 150 * s, 72, 0xFFFFFFFF, bold, Paint.Align.LEFT, s);
                 txt(c, T.t("Scanne ce QR code avec ton téléphone ou ton ordinateur"), 90 * s, 240 * s, 36, 0xFFF2C66B, regular, Paint.Align.LEFT, s);
                 txt(c, T.t("Télécharge tes ambiances et réglages, ou restaure un fichier."), 90 * s, 292 * s, 28, 0xB0FFFFFF, regular, Paint.Align.LEFT, s);
-                txt(c, T.t("Ni mots de passe, ni Spotify, ni tes vidéos."), 90 * s, 336 * s, 28, 0xB0FFFFFF, regular, Paint.Align.LEFT, s);
+                txt(c, T.t("Ni mots de passe, ni services de musique, ni tes vidéos."), 90 * s, 336 * s, 28, 0xB0FFFFFF, regular, Paint.Align.LEFT, s);
                 if (app.pochette.tv.party.ThemeStore.hasOwn()) {              // own Infiltrators themes are files of their own
                     txt(c, T.t("Tes thèmes The Infiltrators ne sont pas inclus :"), 90 * s, 380 * s, 28, 0xFFF2C66B, regular, Paint.Align.LEFT, s);
                     txt(c, T.t("exporte-les depuis The Infiltrators › Créer un thème."), 90 * s, 416 * s, 28, 0xFFF2C66B, regular, Paint.Align.LEFT, s);
@@ -226,6 +238,7 @@ public final class ShareView extends View {
             postInvalidateDelayed(1000);
             return;
         }
+        if (svc != null) { svc.draw(c, W, H, s, bold, regular); return; }
         if (setup != null) {
             txt(c, T.t("Wi-Fi des invités"), 90 * s, 150 * s, 72, 0xFFFFFFFF, bold, Paint.Align.LEFT, s);
             if (setup.saved()) {
@@ -254,7 +267,7 @@ public final class ShareView extends View {
             txt(c, T.t("Déjà connecté ? OK pour passer à l'étape 2"), 90 * s, 1030 * s, 26, 0x90FFFFFF, regular, Paint.Align.LEFT, s);
             return;
         }
-        txt(c, T.t("File d'attente partagée"), 90 * s, 190 * s, 72, 0xFFFFFFFF, bold, Paint.Align.LEFT, s);
+        txt(c, T.t("Jam Party"), 90 * s, 190 * s, 72, 0xFFFFFFFF, bold, Paint.Align.LEFT, s);
         txt(c, T.t("Scanne le QR code pour ajouter une chanson"), 90 * s, 255 * s, 36, 0xFFF2C66B, regular, Paint.Align.LEFT, s);
         txt(c, T.t("Aucune appli, aucun compte : juste ton navigateur (même Wi-Fi)."), 90 * s, 302 * s, 28, 0xB0FFFFFF, regular, Paint.Align.LEFT, s);
         float ly = 440;
@@ -273,7 +286,7 @@ public final class ShareView extends View {
         }
         qr(c, server.url(), x0, y0, size);
         txt(c, server.url().replace("http://", "").replaceAll("/\\?t=.*", ""), x0 + size / 2f, y0 + size + 50 * s, 24, 0x90FFFFFF, regular, Paint.Align.CENTER, s);
-        txt(c, T.t("OK ou Retour : fermer (la file reste ouverte)"), 90 * s, 1030 * s, 26, 0x90FFFFFF, regular, Paint.Align.LEFT, s);
+        txt(c, T.t("OK ou Retour : fermer (la Jam Party reste ouverte)"), 90 * s, 1030 * s, 26, 0x90FFFFFF, regular, Paint.Align.LEFT, s);
         postInvalidateDelayed(1000);
     }
 }

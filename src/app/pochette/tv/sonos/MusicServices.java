@@ -1,0 +1,479 @@
+package app.pochette.tv.sonos;
+
+import app.pochette.tv.core.Journal;
+import app.pochette.tv.core.Prefs;
+import app.pochette.tv.core.T;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import android.os.SystemClock;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * The music services of the shared queue: which ones the owner has on Sonos, the search in all of them at once, and the
+ * song written into the Sonos queue. Deezer and Apple Music have a public search; the others are searched the way the
+ * Sonos app does it (SMAPI), once the owner has authorised them. YouTube Music cannot be searched: Google refuses it.
+ */
+public final class MusicServices {
+    /** Prefix of everything kept in the settings; left out of the backups (keys of the owner's accounts). */
+    public static final String PREF = "svc_";
+
+    public static final class Service {
+        public final String slug, name;
+        final int defSid;
+        /** The search is public: no authorisation. */
+        public final boolean open;
+        /** Asking too early burns the code: asked only when the owner says it is done. */
+        public final boolean byHand;
+        volatile int sid;
+        volatile String sn = "";              // account number on this Sonos system, "" = never seen
+        volatile String descriptor = "";
+        volatile Smapi api;
+        String lastNo = "";                   // the last song Sonos refused, "" once one was accepted
+        volatile boolean waiting, refused;    // authorisation page opened; the last answer was a no
+        Service(String slug, String name, int sid, boolean open, boolean byHand) { this.slug = slug; this.name = name; this.sid = defSid = sid; this.open = open; this.byHand = byHand; }
+        int type() { return sid * 256 + 7; }
+    }
+
+    public static final class Song {
+        public Service service;
+        public String id = "", title = "", artist = "", mime = "";
+    }
+
+    /** The songs found, and the services that did not answer. */
+    public static final class Result {
+        public final List<Song> songs = new ArrayList<Song>();
+        public final List<String> failed = new ArrayList<String>();
+    }
+
+    public final Service[] all = {
+        new Service("spotify", "Spotify", 9, false, false), new Service("deezer", "Deezer", 2, true, false),
+        new Service("apple", "Apple Music", 204, true, false), new Service("amazon", "Amazon Music", 201, false, false),
+        new Service("tidal", "TIDAL", 174, false, true), new Service("qobuz", "Qobuz", 31, false, true) };
+
+    /** Sonos Radio, as the speaker describes it; "" = not offered here, or not known yet. */
+    private volatile String radioDescriptor = "";
+    private volatile int radioSid;
+    private volatile SonosRadio radio;
+    private static final long SCAN_MS = 30 * 60000L, RETRY_MS = 60000L;
+    private final Prefs prefs;
+    private volatile String ip, household = "", device = "";
+    /** One speaker of each group. */
+    volatile List<String> rooms = new ArrayList<String>();
+    private volatile String playing = "";                 // address of the song that plays: its service comes first
+    private boolean heard;                                // that song was really playing
+    private volatile long nextScan;
+    private volatile boolean scanning, youtube;
+    private volatile List<Service> ready = new ArrayList<Service>();
+    private final ExecutorService pool = Executors.newCachedThreadPool(new ThreadFactory() {
+        @Override public Thread newThread(Runnable r) { Thread t = new Thread(r, "pochette-services"); t.setDaemon(true); return t; }
+    });
+
+    public MusicServices(Prefs p) {
+        prefs = p;
+        for (Service v : all) {
+            String[] a = get(v, "acc").split(",");
+            if (a.length == 2) { v.sid = num(a[0], v.defSid); v.sn = a[1]; }
+        }
+        refresh();
+    }
+
+    private String get(Service s, String k) { return prefs.raw().getString(PREF + s.slug + "_" + k, ""); }
+    private void put(Service s, String k, String v) { prefs.raw().edit().putString(PREF + s.slug + "_" + k, v).apply(); }
+    private static int num(String s, int d) { try { return Integer.parseInt(s.trim()); } catch (Exception e) { return d; } }
+
+    // ------------------------------------------------------------------ state
+
+    /** The keys kept: household, token, key; null when there are none, or for another Sonos system. */
+    private String[] keys(Service s) {
+        String[] k = get(s, "key").split("\n", -1);
+        return k.length == 3 && k[1].length() > 0 && (household.length() == 0 || k[0].equals(household)) ? k : null;
+    }
+
+    /** The owner authorised it for this Sonos system, and it still works. */
+    public boolean authorised(Service s) { return keys(s) != null && get(s, "bad").length() == 0; }
+    /** It worked, and the service refuses it now. */
+    public boolean expired(Service s) { return !s.open && keys(s) != null && get(s, "bad").length() > 0; }
+    /** Seen in the favourites, the queue or the music of this Sonos system. */
+    public boolean seen(Service s) { return s.sn.length() > 0; }
+    /** It can be searched (whether the owner keeps it for the guests or not). */
+    public boolean usable(Service s) { return s.open || authorised(s); }
+
+    /** Open to the guests: what the owner chose, else automatic (a public search needs the service seen on Sonos). */
+    public boolean on(Service s) {
+        String c = get(s, "on");
+        return usable(s) && !gone(s) && (c.length() == 0 ? !s.open || seen(s) : "1".equals(c));
+    }
+    /** Sonos refused its songs: the owner took it out of Sonos. Over when it plays again, is added again, or is switched on by hand. */
+    private boolean gone(Service s) { return get(s, "gone").length() > 0; }
+    public void toggle(Service s) { boolean on = on(s); if (!on) put(s, "gone", ""); put(s, "on", on ? "0" : "1"); refresh(); }
+
+    private void refresh() {
+        List<Service> l = new ArrayList<Service>();
+        for (Service s : all) if (on(s)) l.add(s);
+        ready = l;
+    }
+
+    public List<Service> ready() { return ready; }
+    /** Proposed already ticked: it works, or this Sonos system seems to have it. */
+    public boolean likely(Service s) { return on(s) || !gone(s) && (seen(s) || keys(s) != null) && !"0".equals(get(s, "on")); }
+    /** Has its switch in the settings. */
+    public boolean listed(Service s) { return usable(s) && !gone(s) && (on(s) || seen(s) || authorised(s) || get(s, "on").length() > 0); }
+    /** What the owner chose. */
+    public void set(Service s, boolean on) { if (on(s) != on) toggle(s); else if (!on && seen(s)) put(s, "on", "0"); }
+    /** Its authorisation page is given up. */
+    public void cancel(Service s) { s.waiting = false; s.refused = false; }
+    public boolean anyReady() { return !ready().isEmpty(); }
+    /** YouTube Music was seen on this Sonos system: the settings explain why it is not in the list. */
+    public boolean youtubeSeen() { return youtube; }
+    public boolean anyAuthorised() { for (Service s : all) if (get(s, "key").length() > 0) return true; return false; }
+
+    public void forgetAll() {
+        for (Service s : all) { put(s, "key", ""); put(s, "bad", ""); s.api = null; s.waiting = false; s.refused = false; }
+        refresh();
+    }
+
+    // ------------------------------------------------------------------ what this Sonos system has
+
+    /** Called at every reading of the speaker: cheap, looks again from time to time on its own thread. */
+    void seenPlaying(String ip, String uri, boolean sounding) {
+        this.ip = ip;
+        if (uri != null && !uri.equals(playing)) { playing = uri; heard = false; learn(uri, false); }
+        if (sounding && uri != null && !heard) { heard = true; learn(uri, true); }
+        if (scanning || SystemClock.elapsedRealtime() < nextScan) return;
+        scanLater();
+    }
+
+    /** Looks again now (the settings page was opened). */
+    public void scanLater() {
+        if (ip == null || scanning) return;
+        scanning = true;
+        pool.execute(new Runnable() { @Override public void run() { try { scan(); } finally { scanning = false; } } });
+    }
+
+    private synchronized void scan() {
+        String at = ip;
+        nextScan = SystemClock.elapsedRealtime() + RETRY_MS;
+        try {
+            String hh = SonosClient.tag(SonosClient.soap(at, "/DeviceProperties/Control", "urn:schemas-upnp-org:service:DeviceProperties:1", "GetHouseholdID", "", 5000), "CurrentHouseholdID").trim();
+            if (hh.length() == 0) throw new Exception("no household");
+            if (!hh.equals(household)) {
+                String dev = SonosClient.tag(SonosClient.soap(at, "/SystemProperties/Control", "urn:schemas-upnp-org:service:SystemProperties:1", "GetString", "<VariableName>R_TrialZPSerial</VariableName>", 5000), "StringValue").trim();
+                household = hh; device = dev;
+                for (Service s : all) s.api = null;
+                radio = null;
+            }
+            StringBuilder b = new StringBuilder();
+            for (String o : new String[] { "FV:2", "Q:0" }) {
+                try {
+                    b.append(SonosClient.soap(at, "/MediaServer/ContentDirectory/Control", SonosClient.CD, "Browse", "<ObjectID>" + o + "</ObjectID><BrowseFlag>BrowseDirectChildren</BrowseFlag><Filter>*</Filter>"
+                            + "<StartingIndex>0</StartingIndex><RequestedCount>100</RequestedCount><SortCriteria></SortCriteria>", 15000)).append('\n');
+                } catch (Exception e) { Journal.w("Services", o + ": " + e.getMessage()); }
+            }
+            for (String r : rooms) if (!r.equals(at)) {          // what the other rooms have in their queue
+                try { b.append(SonosClient.soap(r, "/MediaServer/ContentDirectory/Control", SonosClient.CD, "Browse", "<ObjectID>Q:0</ObjectID><BrowseFlag>BrowseDirectChildren</BrowseFlag><Filter>*</Filter>"
+                            + "<StartingIndex>0</StartingIndex><RequestedCount>100</RequestedCount><SortCriteria></SortCriteria>", 5000)).append('\n'); }
+                catch (Exception e) { Journal.w("Services", "another room: " + e.getMessage()); }
+            }
+            String x = b.toString();
+            for (int i = 0; i < 4; i++) x = SonosClient.unescape(x);
+            describe(SonosClient.unescape(SonosClient.tag(SonosClient.soap(at, "/MusicServices/Control", "urn:schemas-upnp-org:service:MusicServices:1", "ListAvailableServices", "", 10000), "AvailableServiceDescriptorList")), x);
+            learn(x, false);
+            accounts(at);
+            nextScan = SystemClock.elapsedRealtime() + SCAN_MS;
+        } catch (Exception e) { Journal.w("Services", "scan: " + e.getMessage()); }
+        refresh();
+        StringBuilder l = new StringBuilder();
+        for (Service s : all) l.append(s.name).append(' ').append(seen(s) ? "seen" : "not seen").append(authorised(s) ? ", authorised" : expired(s) ? ", expired" : "").append(on(s) ? ", on; " : "; ");
+        Journal.i("Services", l.toString());
+    }
+
+    /** The speaker's own list of accounts, where it still gives one in clear: only the numbers are read, nothing else of it is kept or logged. */
+    private void accounts(String at) {
+        int n = 0;
+        try {
+            Matcher m = Pattern.compile("<Account\\b([^>]*)>").matcher(Smapi.http("http://" + at + ":1400/status/accounts", null, null));
+            while (m.find()) {
+                int type = num(String.valueOf(SonosClient.attr(m.group(1), "Type")), -1), sn = num(String.valueOf(SonosClient.attr(m.group(1), "SerialNum")), -1);
+                if (type < 0 || sn < 0 || "1".equals(SonosClient.attr(m.group(1), "Deleted"))) continue;
+                n++;
+                for (Service s : all) if (s.type() == type && !seen(s) && !gone(s)) { s.sn = String.valueOf(sn); put(s, "acc", s.sid + "," + s.sn); }
+            }
+            Journal.i("Services", "accounts listed by the speaker: " + n);
+        } catch (Exception e) { Journal.i("Services", "no list of accounts from the speaker"); }
+    }
+
+    /** Finds each service in the list of the speaker. Some are there twice under one name (Spotify: 9 and 12): the one in use wins. */
+    private void describe(String list, String used) {
+        Matcher m = Pattern.compile("<Service\\b([^>]*)>.*?</Service>", Pattern.DOTALL).matcher(list);
+        Map<Service, Boolean> found = new HashMap<Service, Boolean>();
+        while (m.find()) {
+            int id = num(String.valueOf(SonosClient.attr(m.group(1), "Id")), -1);
+            String name = SonosClient.attr(m.group(1), "Name");
+            if (id < 0 || name == null) continue;
+            boolean here = used.contains("sid=" + id + "&") || Pattern.compile("[?&]sid=" + id + "\\b").matcher(used).find();
+            if ("YouTube Music".equalsIgnoreCase(SonosClient.unescape(name)) && here) youtube = true;
+            if ("Sonos Radio".equalsIgnoreCase(SonosClient.unescape(name)) && !m.group().equals(radioDescriptor)) { radioSid = id; radioDescriptor = m.group(); radio = null; }
+            for (Service s : all) {
+                if (!s.name.equalsIgnoreCase(SonosClient.unescape(name))) continue;
+                boolean best = here || !found.containsKey(s) || !found.get(s) && (seen(s) && id == s.sid || id == s.defSid);
+                if (!best) continue;
+                if (id != s.sid) { s.sid = id; s.sn = ""; }
+                if (!m.group().equals(s.descriptor)) { s.descriptor = m.group(); s.api = null; }
+                found.put(s, here);
+            }
+        }
+    }
+
+    /** Reads the account numbers Sonos wrote in the addresses of its songs. */
+    private void learn(String text, boolean sounding) {
+        Matcher m = Pattern.compile("[a-z][a-z0-9-]*:[^<>\"\\s]*?[?&]sid=(\\d+)[^<>\"\\s]*").matcher(text);
+        boolean any = false;
+        Set<Integer> done = new HashSet<Integer>();
+        while (m.find()) {
+            Matcher n = Pattern.compile("[?&]sn=(\\d+)").matcher(m.group());
+            int sid = num(m.group(1), -1);
+            if (!n.find() || !done.add(sid)) continue;
+            for (Service s : all) {
+                if (sid != s.sid && !("spotify".equals(s.slug) && s.sn.length() == 0 && m.group().startsWith("x-sonos-spotify:"))) continue;
+                String gone = get(s, "gone"), acc = sid + "," + n.group(1);
+                if (gone.equals(acc) && !sounding) continue;            // left over in the queue or the favourites
+                if (gone.length() > 0) { put(s, "gone", ""); s.lastNo = ""; any = true; }
+                if (sid == s.sid && n.group(1).equals(s.sn)) continue;
+                s.sid = sid; s.sn = n.group(1);
+                put(s, "acc", s.sid + "," + s.sn);
+                any = true;
+            }
+        }
+        if (any) refresh();
+    }
+
+    /** This Sonos system offers Sonos Radio. */
+    public boolean hasRadio() { return radioDescriptor.length() > 0; }
+    /** Its stations; null when it is not offered. Another call after a while may work. */
+    public SonosRadio radio() {
+        if (!hasRadio()) return null;
+        SonosRadio r = radio;
+        if (r == null) radio = r = new SonosRadio(radioSid, new Smapi(radioDescriptor, household, device, "", "", null));
+        return r;
+    }
+
+    // ------------------------------------------------------------------ authorisation
+
+    private Smapi api(final Service s) throws Exception {
+        if (household.length() == 0 || s.descriptor.length() == 0) scan();
+        synchronized (s) {
+            if (s.descriptor.length() == 0) throw new Exception("not offered by this Sonos system");
+            if (s.api == null) {
+                String[] k = keys(s);
+                final String hh = household;
+                s.api = new Smapi(s.descriptor, hh, device, k == null ? "" : k[1], k == null ? "" : k[2], new Smapi.Keys() {
+                    @Override public void changed(String token, String key) { put(s, "key", hh + "\n" + token + "\n" + key); put(s, "bad", ""); }
+                });
+            }
+            return s.api;
+        }
+    }
+
+    /** A new authorisation page of the service, to open on the owner's phone. */
+    public String link(Service s) throws Exception {
+        s.waiting = false;
+        s.refused = false;
+        String u = api(s).askLink();
+        s.waiting = true;
+        return u;
+    }
+    public boolean waiting(Service s) { return s.waiting; }
+    public boolean refused(Service s) { return s.refused; }
+    public String code(Service s) { Smapi a = s.api; return a == null ? "" : a.code(); }
+
+    /** Asks the service whether the owner said yes. {@code last}: the owner says it is done, a no ends the wait. */
+    public boolean check(Service s, boolean last) {
+        if (!s.waiting) return false;
+        try {
+            if (api(s).poll()) {
+                s.waiting = false; s.refused = false;
+                put(s, "bad", ""); put(s, "on", "");
+                refresh();
+                Journal.i("Services", s.name + ": authorised");
+                return true;
+            }
+            if (last) { s.waiting = false; s.refused = true; Journal.i("Services", s.name + ": not authorised yet"); }
+        } catch (java.io.IOException e) { Journal.w("Services", s.name + ": " + e.getMessage());        // network: asked again
+        } catch (Exception e) { s.waiting = false; s.refused = true; Journal.w("Services", s.name + ": " + e.getMessage()); }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ search
+
+    /** Searches in every service open to the guests, or in {@code only} (its slug). A song found twice is kept once. */
+    public Result search(final String q, String only, int max) {
+        Result out = new Result();
+        List<Service> in = new ArrayList<Service>();
+        for (Service s : ready()) if (only.length() == 0 || only.equals(s.slug)) {
+            if (playing.contains("sid=" + s.sid + "&")) in.add(0, s); else in.add(s);       // the service that plays comes first
+        }
+        List<Future<List<Song>>> f = new ArrayList<Future<List<Song>>>();
+        for (final Service s : in) f.add(pool.submit(new Callable<List<Song>>() { @Override public List<Song> call() throws Exception { return searchIn(s, q, 8); } }));
+        long end = System.nanoTime() + 8000000000L;
+        List<List<Song>> found = new ArrayList<List<Song>>();
+        for (int i = 0; i < in.size(); i++) {
+            try { found.add(f.get(i).get(Math.max(1, end - System.nanoTime()), TimeUnit.NANOSECONDS)); }
+            catch (Exception e) {
+                f.get(i).cancel(true);
+                out.failed.add(in.get(i).name);
+                Throwable c = e.getCause() == null ? e : e.getCause();
+                Journal.w("Services", in.get(i).name + " search: " + (c.getMessage() == null ? c.getClass().getSimpleName() : c.getMessage()));
+                if (c instanceof Smapi.Fault && ((Smapi.Fault) c).auth()) { put(in.get(i), "bad", "1"); refresh(); }
+            }
+        }
+        Set<String> keys = new HashSet<String>();
+        for (int r = 0; r < 8; r++) for (List<Song> l : found) {
+            if (r >= l.size() || out.songs.size() >= max) continue;
+            Song g = l.get(r);
+            if (keys.add(plain(g.title) + "|" + plain(firstArtist(g.artist)))) out.songs.add(g);
+        }
+        return out;
+    }
+
+    /** The song of the history again: same title and artist, else null. */
+    public Song find(String title, String artist) {
+        List<Song> l = search((title + " " + firstArtist(artist)).trim(), "", 20).songs;
+        String t = plain(title), a = plain(firstArtist(artist));
+        for (Song g : l) if (plain(g.title).equals(t) && plain(g.artist).contains(a)) return g;
+        for (Song g : l) if (a.length() > 0 && plain(g.artist).contains(a) && (plain(g.title).startsWith(t) || t.startsWith(plain(g.title)))) return g;
+        return null;
+    }
+
+    static String firstArtist(String a) { return a.split(",|;| feat\\.? | & | ft\\.? ")[0]; }
+    static String plain(String s) {
+        String n = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+        return n.length() == 0 ? s.trim() : n;
+    }
+
+    private List<Song> searchIn(Service s, String q, int max) throws Exception {
+        List<Song> out = new ArrayList<Song>();
+        if ("deezer".equals(s.slug)) {
+            JSONArray a = new JSONObject(Smapi.http(DEEZER + "?limit=" + max + "&q=" + Smapi.enc(q), null, null)).optJSONArray("data");
+            for (int i = 0; a != null && i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i), w = o.optJSONObject("artist");
+                if (o.optBoolean("readable", true)) add(out, s, o.optString("id"), o.optString("title"), w == null ? "" : w.optString("name"), "");
+            }
+        } else if ("apple".equals(s.slug)) {
+            String cc = Locale.getDefault().getCountry();
+            JSONArray a = new JSONObject(Smapi.http(ITUNES + "?media=music&entity=song&limit=" + max + "&country=" + (cc.length() == 2 ? cc : "US") + "&term=" + Smapi.enc(q), null, null)).optJSONArray("results");
+            for (int i = 0; a != null && i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                if (o.optBoolean("isStreamable", true)) add(out, s, o.optString("trackId"), o.optString("trackName"), o.optString("artistName"), "");
+            }
+        } else {
+            for (Smapi.Found g : api(s).search(q, max)) add(out, s, g.id, g.title, g.artist, g.mime);
+        }
+        return out;
+    }
+    static String DEEZER = "https://api.deezer.com/search", ITUNES = "https://itunes.apple.com/search";
+
+    private static void add(List<Song> l, Service s, String id, String title, String artist, String mime) {
+        if (id.length() == 0 || title.length() == 0) return;
+        Song g = new Song();
+        g.service = s; g.id = id; g.title = title; g.artist = artist; g.mime = mime;
+        l.add(g);
+    }
+
+    // ------------------------------------------------------------------ into the Sonos queue
+
+    /** Writes the song at a place of the queue of the speaker; when its service is refused, the same song from another one. */
+    void enqueue(String ip, Song g, int pos) throws Exception {
+        try { write(ip, g, pos); g.service.lastNo = ""; return; }
+        catch (Poller.QueueRefused no) {
+            Service s = g.service;
+            if (s.lastNo.length() > 0 && !s.lastNo.equals(g.id)) {        // two songs in a row: not the song, the account
+                put(s, "gone", s.sid + "," + s.sn);
+                put(s, "acc", "");
+                s.sn = ""; s.lastNo = "";
+                refresh();
+                Journal.i("Services", s.name + ": two songs refused, taken as removed from Sonos");
+            } else s.lastNo = g.id;
+            String t = plain(g.title), a = plain(firstArtist(g.artist));
+            for (Service o : ready()) if (o != s) try {
+                for (Song b : searchIn(o, g.title + " " + firstArtist(g.artist), 5)) {
+                    if (!plain(b.title).equals(t) || !plain(b.artist).contains(a)) continue;
+                    write(ip, b, pos);
+                    Journal.i("Services", s.name + ": song refused, taken from " + o.name);
+                    return;
+                }
+            } catch (Exception e) { Journal.w("Services", o.name + " instead: " + e.getMessage()); }
+            throw no;
+        }
+    }
+
+    private void write(String ip, Song g, int pos) throws Exception {
+        Service s = g.service;
+        List<String[]> forms = new ArrayList<String[]>();        // address, item id
+        if ("spotify".equals(s.slug)) { String e = Smapi.enc(g.id); forms.add(new String[] { e, "00032020" + e }); }
+        else if ("deezer".equals(s.slug)) forms.add(new String[] { "track-" + g.id, "00032020track-" + g.id });
+        else if ("apple".equals(s.slug)) forms.add(new String[] { "song%3a" + g.id, "10032020song%3a" + g.id });
+        else {
+            // The others are written with the account number. Never seen: Sonos is left to find it, then it is tried out.
+            String e = Smapi.enc(g.id);
+            if (s.sn.length() > 0) {
+                if (kind(g).length > 0) forms.add(new String[] { full(g, e, s.sn), "00032020" + e });
+                forms.add(new String[] { "soco://0fffffff" + e + "?sid=" + s.sid + "&sn=" + s.sn, "0fffffff" + e });
+            }
+            forms.add(new String[] { e, "00032020" + e });
+            if (s.sn.length() == 0 && kind(g).length > 0) for (int n = 1; n <= 20; n++) forms.add(new String[] { full(g, e, String.valueOf(n)), "00032020" + e });
+        }
+        SonosClient.HttpError no = null;
+        for (String[] f : forms) {
+            try {
+                SonosClient.addToQueueAt(ip, f[0], meta(f[1], g.title, s.type()), pos);
+                if (s.sn.length() == 0) try {                     // Sonos wrote the account number itself: kept for next time
+                    List<SonosClient.Item> l = SonosClient.browse(ip, "Q:0", pos - 1, 1);
+                    if (!l.isEmpty()) learn(l.get(0).uri, false);
+                } catch (Exception ignored) { Journal.w("Services", ignored); }
+                return;
+            } catch (SonosClient.HttpError e) {
+                if (!e.getMessage().contains("800")) throw e;     // 800: this song or this account is refused
+                no = e;
+            }
+        }
+        Journal.w("Services", s.name + ": song refused, " + (no == null ? "" : no.getMessage()));
+        throw new Poller.QueueRefused(T.t("Sonos refuse ce morceau. Essaie un autre résultat, ou demande à l'hôte de vérifier que ce service est bien dans son app Sonos : ") + s.name);
+    }
+
+    /** How Sonos writes the address, by type of sound: prefix, ending; empty when the type is unknown. */
+    private static String[] kind(Song g) {
+        String m = g.mime.toLowerCase(Locale.ROOT);
+        if (m.contains("mpegurl")) return new String[] { "x-sonosapi-hls-static:", "" };
+        if (m.contains("flac")) return new String[] { "x-sonos-http:", ".flac" };
+        if (m.contains("mp4") || m.contains("aac") || m.contains("m4a")) return new String[] { "x-sonos-http:", ".mp4" };
+        if (m.contains("mpeg") || m.contains("mp3")) return new String[] { "x-sonos-http:", ".mp3" };
+        return new String[0];
+    }
+    private static String full(Song g, String e, String sn) { return kind(g)[0] + e + kind(g)[1] + "?sid=" + g.service.sid + "&flags=8232&sn=" + sn; }
+
+    private static String meta(String item, String title, int type) {
+        return "<DIDL-Lite xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\" "
+                + "xmlns:r=\"urn:schemas-rinconnetworks-com:metadata-1-0/\" xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\">"
+                + "<item id=\"" + item + "\" parentID=\"-1\" restricted=\"true\"><dc:title>" + SonosClient.escape(title)
+                + "</dc:title><upnp:class>object.item.audioItem.musicTrack</upnp:class><desc id=\"cdudn\" nameSpace=\"urn:schemas-rinconnetworks-com:metadata-1-0/\">SA_RINCON"
+                + type + "_X_#Svc" + type + "-0-Token</desc></item></DIDL-Lite>";
+    }
+}

@@ -13,8 +13,6 @@ import app.pochette.tv.menu.RoomsMenu;
 import app.pochette.tv.menu.SettingsMenu;
 import app.pochette.tv.sonos.Poller;
 import app.pochette.tv.sonos.SonosClient;
-import app.pochette.tv.spotify.SpotifySetupView;
-import app.pochette.tv.spotify.SpotifyClient;
 import app.pochette.tv.theme.ThemePreview;
 import app.pochette.tv.theme.Themes;
 import app.pochette.tv.ui.GuideView;
@@ -40,7 +38,6 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
 
     private NowPlayingView view;
     private GameView gameView;
-    private SpotifySetupView spotifyView;
     private InfoView infoView;
     private MenuOverlay menu;
     private Poller poller;
@@ -61,7 +58,6 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         view.setVinylStyle(prefs.vinylStyle());
         view.setNoLyricsStyle(prefs.noLyricsStyle());
         view.setClockEnabled(prefs.showClock());
-        view.setWifi(prefs.wifiShow(), prefs.wifiPayload(), prefs.wifiSsid());
         view.setBurnIn(prefs.burnIn());
         menu = new MenuOverlay(this, this);
         menu.setTransparency(prefs.menuTransparency());
@@ -99,18 +95,13 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
             @Override public boolean covered() { return menu != null && (menu.isOpen() || menu.stripUp()); }
         };
         remoteView.setCover(barCover);
-        view.setQueueCover(barCover);
+        view.setQueueCover(barCover, new app.pochette.tv.ui.RemoteView.Cover() {
+            @Override public boolean covered() { return menu != null && menu.stripStays(); }
+        });
         root.addView(remoteView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.addView(menu, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         gameView = new GameView(this);
         root.addView(gameView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        spotifyView = new SpotifySetupView(this, new SpotifySetupView.Host() {
-            @Override public void closed(boolean connected) {
-                if (connected) view.showToast(T.t("Spotify est connecté."), 3000);
-                menu.refresh();
-            }
-        });
-        root.addView(spotifyView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         shareView = new ShareView(this);
         root.addView(shareView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         partyView = new PartyView(this);
@@ -138,18 +129,15 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         root.addView(consiglieriView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         infoView = new InfoView(this);
         root.addView(infoView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        infoView.setQueuer(new InfoView.Queuer() {          // OK on a song of the history: find it on Spotify, play it next
-            @Override public boolean ready() { return poller != null && poller.spotify.enabled(); }
+        infoView.setQueuer(new InfoView.Queuer() {          // OK on a song of the history: find it again, play it next
+            @Override public boolean ready() { return queueAvailable(); }
             @Override public void queue(final String title, final String artist, final InfoView.Done done) {
                 final Poller p = poller;
                 new Thread(new Runnable() { @Override public void run() {
                     boolean ok = false;
                     try {
-                        java.util.List<app.pochette.tv.sonos.SonosClient.Item> r = p.spotify.search("track:" + title + (artist.length() > 0 ? " artist:" + artist : ""), 1);
-                        if (r.isEmpty()) r = p.spotify.search((title + " " + artist).trim(), 1);
-                        if (!r.isEmpty() && r.get(0).uri.length() > 0) {
-                            ok = p.enqueueSonos(r.get(0).uri, r.get(0).title);
-                        }
+                        app.pochette.tv.sonos.MusicServices.Song g = p.services.find(title, artist);
+                        if (g != null) { p.enqueue(g); ok = true; }
                     } catch (Exception e) { app.pochette.tv.core.Journal.w("Historique", "mise à suivre impossible : " + e); }
                     done.result(ok);
                 } }, "history-queue").start();
@@ -160,7 +148,15 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         guideView.setHost(new GuideView.Host() {
             @Override public void guideClosed() { backEaten = true; guideClosedAt = android.os.SystemClock.uptimeMillis(); menu.invalidate(); view.invalidate(); showSoundsWarn(); }
             @Override public boolean wifiMissing() { return prefs.wifiSsid().length() == 0; }
-            @Override public void setupWifi() { if (settings != null) settings.startWifiSetup(); }
+            @Override public boolean setupWifi() { if (settings != null) settings.startWifiSetup(); return backToGuide(); }
+            @Override public boolean setupServices() { if (settings != null) settings.startServicesSetup(); return backToGuide(); }
+            @Override public boolean youtube() { return poller != null && poller.services.youtubeSeen(); }
+            /** The set-up screen is there: the guide goes on when it closes. */
+            private boolean backToGuide() {
+                if (shareView == null || !shareView.active()) return false;
+                shareView.whenClosed(new Runnable() { @Override public void run() { guideView.resume(); } });
+                return true;
+            }
         });
         root.addView(guideView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.addView(wifiBig, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -174,7 +170,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         games.setConsiglieri(consiglieriView);
         games.setGuide(guideView);
         roomsMenu = new RoomsMenu(this);
-        settings = new SettingsMenu(this, spotifyView, shareView, guideView);
+        settings = new SettingsMenu(this, shareView, guideView);
         view.setShortcuts(amb.list());
         setContentView(root);
         hideSystemUi();
@@ -303,10 +299,9 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         visible = false;
         remoteOff();                                           // the remote mode ends when Pochette is left
         wxHandler.removeCallbacks(wxTick);
-        // The shared queue (with Spotify) stays reachable for an hour after Pochette is left, so guests can come and go.
-        boolean keep = games.queueRunning() && spotifyReady() && !isFinishing();
+        // The shared queue stays reachable for an hour after Pochette is left, so guests can come and go.
+        boolean keep = games.queueRunning() && queueReady() && !isFinishing();
         games.shutdown(keep);
-        if (spotifyView != null && spotifyView.active()) spotifyView.close(false);
         if (infoView != null && infoView.active()) infoView.close();
         if (partyView != null && partyView.active()) partyView.close();
         if (consiglieriView != null && consiglieriView.active()) {
@@ -382,9 +377,12 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
 
     @Override public void onSnapshot(Poller.Snapshot s) {
         last = s;
+        if (roomsMenu != null) roomsMenu.update();
         if (poller != null) {
             boolean qok = queueAvailable();          // UPnP or Spotify Connect changed: the queue's QR follows
             if (qok != lastQueueOk) { lastQueueOk = qok; queueQrChanged(); menu.refresh(); }
+            wifiBig.note(poller.queueNote());
+            if (guideView != null && guideView.active()) guideView.invalidate();      // its page of the services follows what is found
             if (!poller.upnpOff() && s.state != null) prefs.upnpWarnCount(0);     // on again: warn anew if it goes off later
             if (poller.upnpOff() && !upnpWarnDone && prefs.upnpWarnCount() < 2) {   // twice, at two starts
                 upnpWarnDone = true;
@@ -430,14 +428,6 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     }
 
     @Override public boolean stripOn() { return view.isShowingMusic() && !view.isSleeping(); }   // dark screen: the bar steps aside too
-
-    @Override public int spotifyState() {
-        SpotifyClient sp = poller != null ? poller.spotify : null;
-        if (sp == null || !sp.configured()) return 0;
-        if (!sp.connected()) return 2;
-        if (!prefs.spotifyOn()) return 0;
-        return sp.needsReconnect() ? 2 : 1;
-    }
 
     @Override public int volume() { return poller == null ? -1 : poller.volume(); }
     @Override public boolean muted() { return poller != null && poller.muted(); }
@@ -505,10 +495,6 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         }
         if (infoView != null && infoView.active()) {
             if (e.getRepeatCount() == 0 || code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) infoView.handleKey(code);
-            return true;
-        }
-        if (spotifyView != null && spotifyView.active()) {
-            if (e.getRepeatCount() == 0) spotifyView.handleKey(code);
             return true;
         }
         if (games.gameActive()) {
@@ -606,7 +592,6 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         if (consiglieriView != null && consiglieriView.active()) return true;
         if (wifiBig != null && (wifiBig.active() || android.os.SystemClock.uptimeMillis() - wifiClosedAt < 500)) return true;
         if (infoView != null && infoView.active()) return true;
-        if (spotifyView != null && spotifyView.active()) return true;
         if (games.gameActive()) return true;
         if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
             if (heldDir != 0) {
@@ -649,7 +634,6 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         List<SonosClient.Item> q = upNext();
         if (poller == null || index < 0 || index >= q.size()) return;
         if (q.get(index).kind == 5) poller.skip(Math.max(1, q.get(index).trackNr));
-        else if (q.get(index).kind == 4) poller.spotifyJump(q.get(index).trackNr);
         else poller.jumpTo(q.get(index).trackNr);
     }
 
@@ -672,7 +656,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         });
     }
     public static final String UPNP_WARN = "Pochette fonctionne, mais certaines fonctions sont limitées.\n"
-            + "Si tu ajoutes Spotify dans Pochette, la file partagée sera indisponible : tes invités ne pourront pas ajouter de chansons.\n"
+            + "La Jam Party est indisponible : tes invités ne peuvent pas ajouter de chansons.\n"
             + "Par ailleurs, en lecture aléatoire, « À suivre » n'affiche qu'un seul titre.\n\n"
             + "Pour tout retrouver, active l'UPnP dans l'app Sonos :\n"
             + "1. Touche ton profil, en haut à droite.\n"
@@ -711,6 +695,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     @Override public List<MenuOverlay.Card> cards() { return amb.cards(); }
     @Override public void cardLaunch(int index) { amb.cardLaunch(index); }
     @Override public void cardEdit(int index) { amb.cardEdit(index); }
+    @Override public boolean coverGrid() { return fav.covers(); }
     @Override public boolean gameGrid() { return games.grid(); }
     @Override public String gameTitle() { return games.title(); }
     @Override public List<MenuOverlay.Card> gameCards() { return games.cards(); }
@@ -719,7 +704,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     @Override public String gameGridSub() { return games.gridSub(); }
     @Override public String[] wifiInMenu() { return prefs.wifiShow() == 1 && prefs.wifiPayload().length() > 0 ? new String[]{prefs.wifiPayload(), prefs.wifiSsid()} : null; }
     @Override public void showWifi() {
-        String q = queueAvailable() ? games.queueUrl() : "";           // with Spotify: the shared queue's code beside the Wi-Fi
+        String q = queueAvailable() ? games.queueUrl() : "";           // the shared queue's code beside the Wi-Fi
         if (q.length() > 0) wifiBig.openQueue(q, prefs.wifiPayload(), prefs.wifiSsid());
         else wifiBig.open(prefs.wifiPayload(), prefs.wifiSsid());
     }
@@ -911,9 +896,11 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
 
     @Override public GamesMenu games() { return games; }
     @Override public void queueQrChanged() { view.setQueueQr(prefs.queueShow() && queueAvailable() ? games.queueUrl() : "", prefs.queuePos()); }
-    @Override public boolean spotifyReady() { return poller != null && poller.spotify != null && poller.spotify.connected(); }
-    /** The « File » button and the queue's QR code: Spotify linked, and the queue can work (UPnP on, not Spotify Connect). */
-    @Override public boolean queueAvailable() { return spotifyReady() && poller != null && poller.queueUsable(); }
+    @Override public boolean queueReady() { return poller != null && poller.services.anyReady(); }
+    /** « File » in the bottom bar: there as soon as a music service is ready, whatever plays; its card says what is missing. */
+    @Override public boolean queueButton() { return prefs.queueButton() && queueReady(); }
+    /** The queue's QR code on screen, and the history: a music service is ready, and the queue can work (UPnP on, not Spotify Connect). */
+    public boolean queueAvailable() { return queueReady() && poller.queueUsable(); }
     @Override public boolean queueQrToggle() {
         prefs.queuePos(prefs.queueShow() ? 0 : prefs.queuePosLast());
         queueQrChanged();
@@ -924,13 +911,14 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         String u = games.queueCardUrl();
         if (u.length() == 0) return;
         menu.hide();
+        wifiBig.note(poller.queueNote());
         wifiBig.openQueue(u, prefs.wifiQr(), prefs.wifiSsid());
     }
     @Override public void toast(String t) { view.showToast(t, 2500); }
     @Override public void queueHold(float p) {
         if (remoteView == null) return;
         if (p < 0) { remoteView.ring(-1); return; }
-        remoteView.ring(p, prefs.queueShow() ? T.t("Masquer le QR de la file partagée") : T.t("Afficher le QR de la file partagée en permanence"));
+        remoteView.ring(p, prefs.queueShow() ? T.t("Masquer le QR de la Jam Party") : T.t("Afficher le QR de la Jam Party en permanence"));
     }
     /**
      * Versions up to 1.1 had a background watcher ("Show when music starts") with its own notification channel:

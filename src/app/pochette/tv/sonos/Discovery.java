@@ -5,7 +5,6 @@ import app.pochette.tv.core.ImageUtil;
 import app.pochette.tv.core.Prefs;
 import app.pochette.tv.core.T;
 import app.pochette.tv.core.TrackState;
-import app.pochette.tv.spotify.SpotifyClient;
 import android.graphics.Bitmap;
 import android.os.Handler;
 import android.os.Looper;

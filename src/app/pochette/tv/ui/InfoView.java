@@ -17,7 +17,7 @@ import java.util.List;
  * Info page opened from the "i" button of the player bar: a short Wikipedia text about the song, or about the
  * artist when the song has no page, and "Already played": the songs of this evening and of the session before
  * (◀ ▶ to go from one page to the other: tabs at the top, arrows on the sides and dots below show the pages).
- * With Spotify set up, OK on an "already played" song puts it next in the queue. Flat shapes and text only.
+ * With the shared queue available, OK on an "already played" song puts it next in the queue. Flat shapes and text only.
  */
 public final class InfoView extends View {
     private static final int BG = 0xFF16102E, PANEL = 0xFF2A2150, LABEL = 0xFFB8A8F0, GOLD = 0xFFFFE9A8, BODY = 0xFFE6DEFF;
@@ -41,7 +41,7 @@ public final class InfoView extends View {
     private String msg = "";      // short feedback under the list ("added", "not found")
     private long msgUntil;
 
-    /** Puts a song from the history next in the queue (Spotify search); null when it cannot. */
+    /** Puts a song from the history next in the queue (searched again in the music services); null when it cannot. */
     public interface Queuer { boolean ready(); void queue(String title, String artist, Done done); }
     public interface Done { void result(boolean ok); }
     private Queuer queuer;
@@ -144,7 +144,7 @@ public final class InfoView extends View {
             @Override public void result(final boolean ok) {
                 post(new Runnable() { @Override public void run() {
                     if (g != gen) return;
-                    say(ok ? T.t("À suivre : ") + e.title : T.t("Introuvable sur Spotify"), 4000);
+                    say(ok ? T.t("À suivre : ") + e.title : T.t("Impossible d'ajouter ce morceau."), 4000);
                 } });
             }
         });

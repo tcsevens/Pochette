@@ -19,10 +19,14 @@ public final class Backup {
 
     private static final Set<String> SKIP = new HashSet<String>();
     static {
-        String[] k = {"sp_access", "sp_exp", "sp_refresh", "sp_state", "sp_ver", "sp_last", "sp_on", "wifi_pass", "wifi_ssid", "queue_token",
+        String[] k = {"wifi_pass", "wifi_ssid", "queue_token",
                 "last_ip", "last_meta", "last_pos", "last_track", "last_uri", "last_coord", "manual_ip", "resume_open", "wx_aat", "wx_acity", "wx_alat", "wx_alon"};
         for (int i = 0; i < k.length; i++) SKIP.add(k[i]);
+        for (String s : Prefs.OLD_SPOTIFY) SKIP.add(s);          // still found in the files of older versions
     }
+
+    /** Also everything of the music services: the keys of the owner's accounts, tied to this Sonos system. */
+    private static boolean skip(String key) { return SKIP.contains(key) || key.startsWith(app.pochette.tv.sonos.MusicServices.PREF); }
 
     public static String export(SharedPreferences p, String version) {
         try {
@@ -34,7 +38,7 @@ public final class Backup {
             for (Map.Entry<String, ?> e : p.getAll().entrySet()) {
                 String key = e.getKey();
                 Object v = e.getValue();
-                if (SKIP.contains(key) || v == null) continue;
+                if (skip(key) || v == null) continue;
                 JSONObject one = new JSONObject();
                 if (v instanceof Boolean) { one.put("t", "b"); one.put("v", ((Boolean) v).booleanValue()); }
                 else if (v instanceof Integer) { one.put("t", "i"); one.put("v", ((Integer) v).intValue()); }
@@ -63,7 +67,7 @@ public final class Backup {
             JSONArray names = o.names();
             for (int i = 0; names != null && i < names.length(); i++) {
                 String key = names.getString(i);
-                if (SKIP.contains(key)) continue;
+                if (skip(key)) continue;
                 JSONObject one = o.getJSONObject(key);
                 String t = one.optString("t");
                 if ("b".equals(t)) ed.putBoolean(key, one.getBoolean("v"));

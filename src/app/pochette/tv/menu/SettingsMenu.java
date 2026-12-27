@@ -6,9 +6,6 @@ import app.pochette.tv.core.Prefs;
 import app.pochette.tv.core.Weather;
 import app.pochette.tv.core.T;
 import app.pochette.tv.sonos.SonosClient;
-import app.pochette.tv.spotify.SetupServer;
-import app.pochette.tv.spotify.SpotifyClient;
-import app.pochette.tv.spotify.SpotifySetupView;
 import app.pochette.tv.party.BgSetupServer;
 import app.pochette.tv.party.WifiSetupServer;
 import app.pochette.tv.ui.MenuOverlay;
@@ -37,16 +34,14 @@ public final class SettingsMenu {
     private final Prefs prefs;
     private final NowPlayingView view;
     private final MenuOverlay menu;
-    private final SpotifySetupView spotifyView;
-    private SetupServer setupServer;
-    /** Settings page shown: 0 main, 1 Spotify, 2 advanced. */
+    /** Settings page shown: 0 main, 2 advanced, 3 music services of the shared queue. */
     private int setSub;
     private final ShareView shareView;
     private final GuideView guideView;
     private WifiSetupServer wifiServer;
     private BgSetupServer bgServer;
 
-    public SettingsMenu(MenuEnv env, SpotifySetupView spotifyView, ShareView shareView, GuideView guideView) {
+    public SettingsMenu(MenuEnv env, ShareView shareView, GuideView guideView) {
         this.guideView = guideView;
         this.shareView = shareView;
         this.env = env;
@@ -54,7 +49,6 @@ public final class SettingsMenu {
         prefs = env.prefs();
         view = env.view();
         menu = env.menu();
-        this.spotifyView = spotifyView;
     }
 
     /** The Settings section opens on its main page. */
@@ -67,9 +61,8 @@ public final class SettingsMenu {
         return true;
     }
 
-    /** Stops the Spotify sign-in page server; used when the app stops. */
+    /** Stops the page servers; used when the app stops. */
     public void shutdown() {
-        if (setupServer != null) setupServer.stop();
         if (wifiServer != null) wifiServer.stop();
     }
 
@@ -97,12 +90,13 @@ public final class SettingsMenu {
                 out.add(MenuOverlay.Row.chips("theme", T.t("Fond d'écran"), Ambiance.shownNames(), Ambiance.toIndex(view.getTheme())));
                 out.add(MenuOverlay.Row.toggle("clock", T.t("Horloge dans le coin"), prefs.showClock()));
                 out.add(MenuOverlay.Row.toggle("wxcard", T.t("Afficher la météo"), prefs.weatherCard()));
-                view.setWifi(prefs.wifiShow(), prefs.wifiPayload(), prefs.wifiSsid());      // in step with a Wi-Fi set up or forgotten since
                 if (prefs.wifiSsid().length() > 0)
-                    out.add(MenuOverlay.Row.chips("wifishow", T.t("QR du Wi-Fi invité"), new String[]{T.t("Masqué"), T.t("Dans le menu"), T.t("Coin bas gauche"), T.t("Coin bas droit")}, prefs.wifiShow()));
+                    out.add(MenuOverlay.Row.chips("wifishow", T.t("QR du Wi-Fi invité"), new String[]{T.t("Masqué"), T.t("Dans le menu")}, prefs.wifiShow()));
                 else out.add(MenuOverlay.Row.text(T.t("QR du Wi-Fi invité : configure d'abord le Wi-Fi des invités (Réglages)."))); 
-                if (env.spotifyReady())                                     // the shared queue needs Spotify
-                    out.add(MenuOverlay.Row.chips("qpos", T.t("QR de la file à l'écran"), new String[]{T.t("Masqué"), T.t("En haut à droite"), T.t("En bas à droite")}, prefs.queuePos()));
+                if (env.queueReady()) {                                     // the shared queue needs a music service
+                    out.add(MenuOverlay.Row.toggle("qbtn", T.t("Jam Party dans la barre du bas"), prefs.queueButton()));
+                    out.add(MenuOverlay.Row.chips("qpos", T.t("QR de la Jam Party à l'écran"), new String[]{T.t("Masqué"), T.t("En haut à droite"), T.t("En bas à droite")}, prefs.queuePos()));
+                }
                 out.add(MenuOverlay.Row.chips("upnext", T.t("Titres à suivre"), new String[]{T.t("Masqués"), T.t("1 titre"), T.t("2 titres"), T.t("3 titres")}, prefs.upNextMax()));
                 out.add(MenuOverlay.Row.text(T.t("*Pochette* n'a pas toujours accès à toute la liste de lecture : il suivra ton choix autant que possible.")));
                 out.add(MenuOverlay.Row.chips("strip", T.t("Menu du contrôleur"), new String[]{T.t("Toujours visible"), T.t("S'efface après 10 s")}, prefs.stripSec() == 0 ? 0 : 1));
@@ -112,9 +106,8 @@ public final class SettingsMenu {
                 out.add(MenuOverlay.Row.toggle("burnin", T.t("Protection anti-rémanence (écrans OLED)"), prefs.burnIn()));
                 break;
             case MenuOverlay.SEC_SETTINGS: {
-                if (setSub == 1) {
-                    out.add(MenuOverlay.Row.head(T.t("Spotify")));
-                    out.addAll(spotifyRows());
+                if (setSub == 3) {
+                    serviceRows(out);
                     break;
                 }
                 if (setSub == 2) {
@@ -123,7 +116,7 @@ public final class SettingsMenu {
                     String ip2 = prefs.manualIp().length() > 0 ? prefs.manualIp() : "auto";
                     out.add(MenuOverlay.Row.action("ip", T.t("Adresse IP de l'enceinte : ") + ip2));
                     out.add(MenuOverlay.Row.head(T.t("Invités")));
-                    out.add(MenuOverlay.Row.toggle("qkeep", T.t("File d'attente toujours active (lien permanent)"), prefs.queueKeep()));
+                    out.add(MenuOverlay.Row.toggle("qkeep", T.t("Jam Party toujours active (lien permanent)"), prefs.queueKeep()));
                     out.add(MenuOverlay.Row.action("qrenew", T.t("Renouveler le lien d'invitation")));
                     out.add(MenuOverlay.Row.head(T.t("Mes fonds d'écran")));
                     out.add(MenuOverlay.Row.action("bgadd", T.t("Ajouter une vidéo depuis le téléphone…")));
@@ -145,12 +138,14 @@ public final class SettingsMenu {
                 out.add(MenuOverlay.Row.head(T.t("Interface")));
                 out.add(MenuOverlay.Row.chips("lang", T.t("Langue"), new String[]{T.t("Automatique"), "Français", "English", "Español"}, prefs.lang()));
                 out.add(MenuOverlay.Row.toggle("newyear", T.t("Décompte du Nouvel An (31 décembre)"), prefs.newYear()));
+                if (env.poller() != null && env.poller().services.hasRadio()) out.add(MenuOverlay.Row.toggle("favradio", T.t("Sonos Radio dans les Favoris"), prefs.favRadio()));
                 out.add(MenuOverlay.Row.action("histclear", T.t("Effacer l'historique")));
                 out.add(MenuOverlay.Row.head(T.t("Mode télécommande")));
                 out.add(MenuOverlay.Row.text(T.t("Maintiens OK 3 secondes sur l'écran de la musique pour l'activer ou le désactiver : ◀ ▶ changent de titre, ▲ ▼ règlent le volume des pièces qui diffusent la musique.")));
                 out.add(MenuOverlay.Row.toggle("remauto", T.t("L'activer 30 s après le lancement d'une musique"), prefs.remoteAuto()));
                 out.add(MenuOverlay.Row.toggle("rembadge", T.t("Afficher l'icône du mode à l'écran"), prefs.remoteBadge()));
                 out.add(MenuOverlay.Row.head(T.t("Invités")));
+                out.add(MenuOverlay.Row.action("sub3", T.t("Services de musique de la Jam Party…")));
                 out.add(MenuOverlay.Row.action("wifi", T.t("Wi-Fi des invités : ") + (prefs.wifiSsid().length() > 0 ? prefs.wifiSsid() : T.t("non configuré"))));
                 if (prefs.wifiSsid().length() > 0) {
                     out.add(MenuOverlay.Row.toggle("wifioffer", T.t("Proposer le QR Wi-Fi aux invités"), prefs.wifiOffer()));
@@ -159,14 +154,13 @@ public final class SettingsMenu {
                 out.add(MenuOverlay.Row.head(T.t("Plus")));
                 out.add(MenuOverlay.Row.action("guide", T.t("Guide…")));
                 out.add(MenuOverlay.Row.action("backup", T.t("Sauvegarde et restauration…")));
-                out.add(MenuOverlay.Row.action("sub1", T.t("Spotify…")));
                 out.add(MenuOverlay.Row.action("sub2", T.t("Avancé…")));
                 break;
             }
             case MenuOverlay.SEC_HELP:
                 if (setSub == 11) {                                         // Vie privée
                     out.add(MenuOverlay.Row.head(T.t("Vie privée")));
-                    out.add(MenuOverlay.Row.text(T.t("Vie privée : Pochette parle à tes enceintes sur ton réseau local, sans compte ni cloud. Seules les paroles (lrclib.net) et les résumés (Wikipédia, CC BY-SA) sont cherchés en ligne, et Spotify si tu l'actives. Le mode météo, si tu l'actives, interroge Open-Meteo.")));
+                    out.add(MenuOverlay.Row.text(T.t("Vie privée : Pochette parle à tes enceintes sur ton réseau local, sans compte ni cloud. Seules les paroles (lrclib.net) et les résumés (Wikipédia, CC BY-SA) sont cherchés en ligne, et les services de musique de la Jam Party. Le mode météo, si tu l'actives, interroge Open-Meteo.")));
                     out.add(MenuOverlay.Row.text(T.t("Politique de confidentialité : https://github.com/tcsevens/Pochette/blob/main/PRIVACY.md")));
                     break;
                 }
@@ -176,7 +170,7 @@ public final class SettingsMenu {
                     out.add(MenuOverlay.Row.text("Weather data by Open-Meteo.com (CC BY 4.0) : https://open-meteo.com/"));
                     out.add(MenuOverlay.Row.text(T.t("Questions du quiz « Pop & geek » : Open Trivia DB (opentdb.com), licence CC BY-SA 4.0, sélectionnées et traduites.")));
                     out.add(MenuOverlay.Row.text(T.t("Jeu The Infiltrators : mécanique de Secret Hitler (Mike Boxleiter, Tommy Maranges, Max Temkin, Mac Schubert), licence CC BY-NC-SA 4.0, règles réécrites et thèmes originaux. Polices Playfair Display (OFL), Special Elite et Mountains of Christmas (Apache 2.0).")));
-                    out.add(MenuOverlay.Row.text(T.t("Sonos et Spotify sont des marques de leurs propriétaires.")));
+                    out.add(MenuOverlay.Row.text(T.t("Sonos, Spotify, Deezer, Apple Music, Amazon Music, TIDAL et Qobuz sont des marques de leurs propriétaires.")));
                     break;
                 }
                 out.add(MenuOverlay.Row.text("Pochette " + versionName() + " · " + T.t("Ton Sonos sur grand écran. Gratuite, libre, sans pub.")));
@@ -184,7 +178,7 @@ public final class SettingsMenu {
                         T.t("Une étoile sur GitHub, une idée ou un bug à signaler : tout aide. Scanne le code avec ton téléphone."), "github.com/tcsevens/Pochette"));
                 out.add(MenuOverlay.Row.action("about11", T.t("Vie privée")));
                 out.add(MenuOverlay.Row.action("about12", T.t("Crédits et licences")));
-                out.add(MenuOverlay.Row.text(T.t("Non affiliée à Sonos ni à Spotify · Développé avec l'assistance de Claude (Anthropic).")));
+                out.add(MenuOverlay.Row.text(T.t("Non affiliée à Sonos ni aux services de musique · Développé avec l'assistance de Claude (Anthropic).")));
                 break;
         }
         return out;
@@ -210,7 +204,7 @@ public final class SettingsMenu {
         else if ("lang".equals(id)) { prefs.lang(index); T.set(index); activity.recreate(); }
         else if ("upnext".equals(id)) { prefs.upNextMax(index); }
         else if ("qpos".equals(id)) { prefs.queuePos(index); env.queueQrChanged(); }
-        else if ("wifishow".equals(id)) { prefs.wifiShow(index); view.setWifi(index, prefs.wifiPayload(), prefs.wifiSsid()); }
+        else if ("wifishow".equals(id)) { prefs.wifiShow(index); }
         else if ("strip".equals(id)) { int v = index == 0 ? 0 : 10; prefs.stripSec(v); menu.setAutoHide(v); }
         else if ("opacity".equals(id)) { prefs.menuTransparency(index); menu.setTransparency(index); }
         else if ("lyroff".equals(id)) { prefs.lyricsOffset(LYR_OFF_MS[index]); view.setLyricsOffset(LYR_OFF_MS[index]); }
@@ -223,25 +217,36 @@ public final class SettingsMenu {
         if ("resume".equals(id)) {
             prefs.resumeOnOpen(!prefs.resumeOnOpen());
         } else if ("guide".equals(id)) {
+            if (env.poller() != null) env.poller().services.scanLater();        // the guide shows the services of this Sonos system
             guideView.open();
         } else if ("sounds".equals(id)) {
             toggleSystemSounds();
-        } else if ("spon".equals(id)) {
-            prefs.spotifyOn(!prefs.spotifyOn());
         } else if ("about11".equals(id) || "about12".equals(id)) {
             setSub = "about11".equals(id) ? 11 : 12;
             menu.refresh();
-        } else if ("sub1".equals(id) || "sub2".equals(id)) {
-            setSub = "sub1".equals(id) ? 1 : 2;
+        } else if ("sub2".equals(id) || "sub3".equals(id)) {
+            setSub = id.charAt(3) - '0';
+            if (setSub == 3 && env.poller() != null) env.poller().services.scanLater();
             menu.refresh();
-        } else if ("spsetup".equals(id)) {
-            startSpotifySetup();
-        } else if ("spstop".equals(id)) {
-            if (setupServer != null) setupServer.stop();
+        } else if (id.startsWith("svc:")) {
+            if (env.poller() == null) return;
+            app.pochette.tv.sonos.MusicServices ms = env.poller().services;
+            for (app.pochette.tv.sonos.MusicServices.Service v : ms.all) if (id.equals("svc:" + v.slug)) ms.toggle(v);
+            env.queueQrChanged();
             menu.refresh();
-        } else if ("spout".equals(id)) {
-            prefs.spDisconnect();
-            prefs.spotifyOn(false);
+        } else if ("svcauth".equals(id)) {
+            startServicesSetup();
+        } else if ("svcforget".equals(id)) {
+            if (env.poller() == null) return;
+            env.poller().services.forgetAll();
+            env.queueQrChanged();
+            menu.say("", T.t("Autorisations oubliées sur cette télé."), 3000);
+            menu.refresh();
+        } else if ("favradio".equals(id)) {
+            prefs.favRadio(!prefs.favRadio());
+            menu.refresh();
+        } else if ("qbtn".equals(id)) {
+            prefs.queueButton(!prefs.queueButton());
             menu.refresh();
         } else if ("burnin".equals(id)) {
             boolean on = !prefs.burnIn();
@@ -318,7 +323,6 @@ public final class SettingsMenu {
             prefs.wifiOffer(!prefs.wifiOffer());
         } else if ("wififorget".equals(id)) {
             prefs.wifi("", "");
-            view.setWifi(prefs.wifiShow(), "", "");
             menu.refresh();
         } else if ("upnpcheck".equals(id)) {
             if (env.poller() == null) return;
@@ -372,38 +376,30 @@ public final class SettingsMenu {
     /** Last "check the speakers" answer: 0 none, 1 UPnP on, 2 off (the warning shows), 3 no answer. */
     private int upnpChecked;
 
-    private List<MenuOverlay.Row> spotifyRows() {
-        List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
-        SpotifyClient sp = env.poller() != null ? env.poller().spotify : new SpotifyClient(prefs);
-        if (sp.connected() && sp.needsReconnect()) {
-            out.add(MenuOverlay.Row.status(T.t("Spotify : à reconnecter"), 2));
-            out.add(MenuOverlay.Row.action("spsetup", T.t("Refaire la connexion…")));
-        } else if (sp.connected()) {
-            out.add(MenuOverlay.Row.status(T.t("Spotify : connecté"), prefs.spotifyOn() ? 1 : 3));
-            if (sp.lacksPlaylistScope())
-                out.add(MenuOverlay.Row.status(T.t("Reconnecte Spotify pour que « À suivre » voie aussi tes playlists privées."), 2));
-            out.add(MenuOverlay.Row.toggle("spon", T.t("Spotify Connect : À suivre et reprise de la lecture"), prefs.spotifyOn()));
-            out.add(MenuOverlay.Row.action("spsetup", T.t("Reconfigurer Spotify depuis ton téléphone…")));
-        } else {
-            out.add(MenuOverlay.Row.status(sp.configured() ? T.t("Spotify : Client ID enregistré, connexion à terminer")
-                    : T.t("Spotify : non configuré (facultatif)"), sp.configured() ? 2 : 3));
-            out.add(MenuOverlay.Row.action("spsetup", T.t("Configurer Spotify depuis ton téléphone…")));
-        }
-        if (sp.configured()) out.add(MenuOverlay.Row.action("spout", T.t("Oublier Spotify (Client ID et connexion)")));
-        return out;
-    }
-    private void startSpotifySetup() {
+    /** The music services of the shared queue: one switch for each that can be searched, the others to authorise. */
+    private void serviceRows(List<MenuOverlay.Row> out) {
+        out.add(MenuOverlay.Row.head(T.t("Services de musique")));
         if (env.poller() == null) return;
-        if (setupServer == null) {
-            setupServer = new SetupServer(env.poller().spotify, prefs, new SetupServer.Listener() {
-                @Override public void changed() {
-                    activity.runOnUiThread(new Runnable() { @Override public void run() { menu.refresh(); } });
-                }
-            });
+        app.pochette.tv.sonos.MusicServices ms = env.poller().services;
+        out.add(MenuOverlay.Row.text(T.t("Tes invités cherchent dans les services activés ici.")));
+        if (env.poller().upnpOff()) out.add(MenuOverlay.Row.status(T.t("L'UPnP est désactivé sur tes enceintes : la Jam Party ne marchera pas. Pour l'utiliser, active l'UPnP dans l'app Sonos : ton profil › Confidentialité et sécurité › UPnP."), 2));
+        for (app.pochette.tv.sonos.MusicServices.Service v : ms.all) {
+            if (ms.listed(v)) out.add(MenuOverlay.Row.toggle("svc:" + v.slug, v.name, ms.on(v)));
+            else if (ms.expired(v)) out.add(MenuOverlay.Row.status(v.name + " : " + T.t("à autoriser de nouveau"), 2));
         }
+        out.add(MenuOverlay.Row.text(T.t("Tu utilises un autre service ? Clique ci-dessous pour le configurer maintenant et profiter de la Jam Party.")));
+        out.add(MenuOverlay.Row.action("svcauth", T.t("Configurer mes services…")));
+        if (ms.anyAuthorised()) out.add(MenuOverlay.Row.action("svcforget", T.t("Oublier les autorisations")));
+        if (ms.youtubeSeen()) out.add(MenuOverlay.Row.text(T.t("YouTube Music n'est pas pris en charge : Google n'ouvre pas sa recherche aux autres applis.")));
+    }
+
+    /** The page where the music services of the shared queue are authorised, from a phone. */
+    public void startServicesSetup() {
+        if (env.poller() == null) return;
+        app.pochette.tv.party.ServiceSetupServer a = new app.pochette.tv.party.ServiceSetupServer(env.poller().services);
+        if (!a.start()) { menu.say("", T.t("Impossible de démarrer la page pour téléphone"), 3000); return; }
         menu.hide();
-        spotifyView.upnpOff = env.poller().upnpOff();
-        spotifyView.open(setupServer, env.poller().spotify, !env.poller().spotify.configured());
+        shareView.openServices(a);
     }
     public void startWifiSetup() {
         if (wifiServer == null) wifiServer = new WifiSetupServer(prefs);

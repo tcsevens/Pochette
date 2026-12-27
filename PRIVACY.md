@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Pochette** is a free, open-source Android TV app that shows what your Sonos speakers are playing.
-Last updated: November 27, 2026.
+Last updated: December 27, 2026.
 
 **Short version:** Pochette has no account, no analytics, no advertising and no server of its own.
 The developer does not collect, receive or store any data about you.
@@ -10,7 +10,7 @@ The developer does not collect, receive or store any data about you.
 
 ### On your local network (never leaves your home)
 - Pochette talks directly to your Sonos speakers on your local network to read what is playing and to control playback.
-- When you use the party games, the shared queue or the setup pages, the app runs small web servers on your TV so that
+- When you use the party games, Jam Party or the setup pages, the app runs small web servers on your TV so that
   phones on the same Wi-Fi network can connect (by QR code). This traffic stays on your local network.
 - Settings, your favourites, your game scores and the videos you add are stored only on your TV, in the app's private storage.
 - A small error log (at most 256 KB) is kept in the app's private storage to help diagnose crashes. It is never sent anywhere on its own. Settings › Advanced › "Log and report a bug…" can show a redacted copy of it on your phone (IP addresses, Sonos household and speaker IDs and serial numbers are masked); it leaves your devices only if you copy it or press "Send by e-mail" yourself, which opens your e-mail app addressed to pochette.support@gmail.com.
@@ -25,17 +25,23 @@ Only these, and only when the related feature is used:
 | [Deezer](https://developers.deezer.com) and [iTunes Search](https://performance-partners.apple.com/search-api) | Cover of the next track, only when your speaker plays through Spotify Connect and gives no picture | The artist name and track title, as a search query (iTunes only if Deezer finds nothing) |
 | [Open-Meteo](https://open-meteo.com) | Weather mode and weather card | The latitude and longitude of your city (or of your approximate location), no name or account |
 | [ipwho.is](https://ipwho.is), then [ipapi.co](https://ipapi.co) if the first fails | Finding your approximate location for the weather, only when you have not typed a city | Your IP address, as any website receives it; only the approximate position it returns is kept, on your TV |
-| [Spotify](https://developer.spotify.com) (optional) | "Up next" (Spotify Connect, or the track list of the playlist or album that plays) and the shared queue | Requests made with **your own** Spotify developer app and your own Spotify account; see below |
+| [Deezer](https://developers.deezer.com) and [iTunes Search](https://performance-partners.apple.com/search-api) | Jam Party: searching Deezer and Apple Music, only for the ones you switched on | The words a guest types in the search |
+| Spotify, Amazon Music, TIDAL and Qobuz | Jam Party: searching the services you authorised | The words a guest types in the search, the authorisation the service gave you, the identifier of your Sonos system and the serial number of one of your speakers; see below |
+| Sonos Radio | Its stations in the Favourites | A request for the list of stations, with the serial number of one of your speakers and, where the service asks for it, the identifier of your Sonos system |
 
 These services have their own privacy policies and receive your IP address like any website would.
 The developer of Pochette does not operate them and does not receive this data.
 
-### Spotify (optional)
-If you choose to connect Spotify, you create your own app in the Spotify developer dashboard and sign in with your account.
-The access token and your Client ID are stored only on your TV. Pochette uses them to read your playback queue, to read the
-track list of the playlist or album that is playing (including your private and collaborative playlists) to show what comes
-next, and, when a guest adds a song, to search Spotify and add it to your queue. You can disconnect at any time in the app's settings, and you can
-revoke access from your Spotify account page.
+### Music services of Jam Party (optional)
+Jam Party lets your guests search for a song and add it to your Sonos queue. Apple Music and Deezer are searched through their
+public search pages, without any account. For Spotify, Amazon Music, TIDAL and Qobuz, you authorise Pochette once: a QR code opens
+the service's own page on your phone, and you sign in there. Pochette never sees your password.
+The authorisation the service returns is stored only on your TV and is left out of the backup file. It is used only to search for
+songs. You can remove it at any time in the settings ("Forget the authorisations"), and from your account page at the service.
+Your guests give no name and no account: only the words they search for are sent.
+
+Up to version 1.3.9, Pochette could be linked to a Spotify developer app of your own. This link no longer exists, and the update
+erases its Client ID and tokens from your TV.
 
 ## What the app does not do
 - It does not use analytics, crash-reporting services, advertising or trackers.
@@ -43,7 +49,7 @@ revoke access from your Spotify account page.
 - It does not sell or share your data. There is no data to sell: the developer receives none.
 
 ## Permissions
-- **Internet and network state**: to reach your speakers, LRCLIB, Wikipedia, Deezer, iTunes Search, the weather services and (optionally) Spotify.
+- **Internet and network state**: to reach your speakers, LRCLIB, Wikipedia, Deezer, iTunes Search, the weather services and the music services you use with Jam Party.
 - The app does not change any system setting. If the TV's system click sounds are on, it only shows a tip explaining how to turn them off.
 
 ## Children
@@ -55,4 +61,4 @@ If this policy changes, the new version will be published in this repository wit
 ## Contact
 Open an issue at <https://github.com/tcsevens/Pochette/issues> or write to pochette.support@gmail.com.
 
-*Sonos is a trademark of Sonos, Inc. and Spotify is a trademark of Spotify AB. Pochette is an independent project, not affiliated with or endorsed by either company.*
+*Sonos, Spotify, Apple Music, Deezer, Amazon Music, TIDAL and Qobuz are trademarks of their respective owners. Pochette is an independent project, not affiliated with or endorsed by any of them.*

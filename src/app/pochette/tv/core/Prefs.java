@@ -8,7 +8,15 @@ import android.content.SharedPreferences;
 public final class Prefs {
     private final SharedPreferences p;
 
-    public Prefs(Context c) { p = c.getSharedPreferences("pochette", Context.MODE_PRIVATE); }
+    public Prefs(Context c) {
+        p = c.getSharedPreferences("pochette", Context.MODE_PRIVATE);
+        if (p.contains("sp_id") || p.contains("sp_refresh")) {          // the Spotify link of older versions (up to 1.3.9): its keys do not stay on the TV
+            SharedPreferences.Editor e = p.edit();
+            for (String k : OLD_SPOTIFY) e.remove(k);
+            e.apply();
+        }
+    }
+    static final String[] OLD_SPOTIFY = {"sp_id", "sp_access", "sp_exp", "sp_refresh", "sp_scope", "sp_state", "sp_ver", "sp_last", "sp_on"};
 
     /** Default rooms (UUIDs, comma separated; an old single "followed speaker" reads as one). Empty = automatic. */
     public java.util.List<String> defaultRooms() {
@@ -31,7 +39,7 @@ public final class Prefs {
     public String wifiPass() { return p.getString("wifi_pass", ""); }
     public void wifi(String ssid, String pass) { p.edit().putString("wifi_ssid", ssid).putString("wifi_pass", pass).apply(); }
     /** Where the guest Wi-Fi QR code stays on screen: 0 nowhere, 1 in the menu, 2 bottom-left corner, 3 bottom-right corner. */
-    public int wifiShow() { int v = p.getInt("wifi_show", 1); return v > 3 ? 1 : v; }   // 0 hidden, 1 menu button (default once set up), 2 bottom left, 3 bottom right
+    public int wifiShow() { int v = p.getInt("wifi_show", 1); return v > 1 ? 1 : v; }   // 0 hidden, 1 menu button (default once set up; also the corners of older versions)
     public void wifiShow(int v) { p.edit().putInt("wifi_show", v).apply(); }
     /** QR payload of the guest Wi-Fi when it is set up, else "". */
     public String wifiPayload() { return wifiSsid().length() > 0 ? WifiQr.payload(wifiSsid(), wifiPass()) : ""; }
@@ -50,6 +58,9 @@ public final class Prefs {
     private static String newToken() { return Long.toString(Math.abs(new java.util.Random().nextLong()), 36).substring(0, 8); }
     /** Keep the shared-queue page up whenever Pochette is open, so saved links work. */
     public boolean queueKeep() { return p.getBoolean("queue_keep", true); }
+    /** « File » in the bottom bar, as soon as a music service is ready. */
+    public boolean queueButton() { return p.getBoolean("queue_btn", true); }
+    public void queueButton(boolean v) { p.edit().putBoolean("queue_btn", v).apply(); }
     /** The shared queue's code always on the music screen: 0 hidden, 1 top right (under the clock), 2 bottom right. */
     public int queuePos() { return p.getInt("queue_pos", 0); }
     public void queuePos(int v) { p.edit().putInt("queue_pos", v).apply(); if (v > 0) p.edit().putInt("queue_pos_last", v).apply(); }
@@ -98,7 +109,7 @@ public final class Prefs {
     public String lastCoord() { return p.getString("last_coord", ""); }
     public void saveLast(String uri, String meta, int track, int pos, String coord) {
         p.edit().putString("last_uri", uri).putString("last_meta", meta).putInt("last_track", track)
-                .putInt("last_pos", pos).putString("last_coord", coord).putBoolean("sp_last", false).apply();
+                .putInt("last_pos", pos).putString("last_coord", coord).apply();
     }
 
     /** Without UPnP: name of what played last (a favourite or Sonos playlist, matched by name when resuming). */
@@ -240,6 +251,9 @@ public final class Prefs {
     }
     /** Order of the theme tiles of The Infiltrators: theme ids, comma separated. */
     /** Owner's order of the Sonos favourites (keys, one per line); new favourites come last. */
+    /** Sonos Radio in the Favourites section. */
+    public boolean favRadio() { return p.getBoolean("fav_radio", true); }
+    public void favRadio(boolean v) { p.edit().putBoolean("fav_radio", v).apply(); }
     public String favOrder() { return p.getString("fav_order", ""); }
     public void favOrder(String v) { p.edit().putString("fav_order", v).apply(); }
     public String themeOrder() { return p.getString("g_torder", ""); }
@@ -262,27 +276,4 @@ public final class Prefs {
     /** 0 = follow the system, 1 = French, 2 = English, 3 = Spanish. */
     public int lang() { return p.getInt("lang", 0); }
     public void lang(int v) { p.edit().putInt("lang", v).apply(); }
-
-    // Spotify (optional, bring-your-own Client ID)
-    public String spClientId() { return p.getString("sp_id", ""); }
-    public void spClientId(String v) { p.edit().putString("sp_id", v).apply(); }
-    public String spAccess() { return p.getString("sp_access", ""); }
-    public long spExpiry() { return p.getLong("sp_exp", 0); }
-    public String spRefresh() { return p.getString("sp_refresh", ""); }
-    public void spTokens(String access, long expiryMs, String refresh) {
-        SharedPreferences.Editor e = p.edit().putString("sp_access", access).putLong("sp_exp", expiryMs);
-        if (refresh != null && refresh.length() > 0) e.putString("sp_refresh", refresh);
-        e.apply();
-    }
-    /** The permissions Spotify granted (its "scope" answer), "" when not known yet. */
-    public String spScope() { return p.getString("sp_scope", ""); }
-    public void spScope(String v) { p.edit().putString("sp_scope", v == null ? "" : v).apply(); }
-    public String spVerifier() { return p.getString("sp_ver", ""); }
-    public String spState() { return p.getString("sp_state", ""); }
-    public void spPending(String verifier, String state) { p.edit().putString("sp_ver", verifier).putString("sp_state", state).apply(); }
-    public boolean spotifyOn() { return p.getBoolean("sp_on", false); }
-    public void spotifyOn(boolean v) { p.edit().putBoolean("sp_on", v).apply(); }
-    public boolean spLast() { return p.getBoolean("sp_last", false); }
-    public void spLast(boolean v) { p.edit().putBoolean("sp_last", v).apply(); }
-    public void spDisconnect() { p.edit().remove("sp_access").remove("sp_exp").remove("sp_refresh").remove("sp_ver").remove("sp_state").remove("sp_last").apply(); }
 }

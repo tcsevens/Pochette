@@ -272,6 +272,8 @@ public final class SonosClient {
         /** 1 = Sonos favourite, 2 = Sonos playlist, 3 = "what is playing now" (the current queue). */
         public int kind = 1;
         public android.graphics.Bitmap thumb;
+        /** Sonos playlists: up to four covers of its songs, for a mosaic. */
+        public List<String> arts;
 
         /** Radio-like item: played directly; anything else goes through the queue. */
         public boolean isStream() {
@@ -310,19 +312,22 @@ public final class SonosClient {
     }
 
     /** Make the player at memberIp join the group led by coordinatorUuid. */
-    public static void joinGroup(String memberIp, String coordinatorUuid) throws Exception {
-        avt(memberIp, "SetAVTransportURI", "<CurrentURI>x-rincon:" + coordinatorUuid + "</CurrentURI><CurrentURIMetaData></CurrentURIMetaData>");
+    public static void joinGroup(String memberIp, String coordinatorUuid) throws Exception { joinGroup(memberIp, coordinatorUuid, 10000); }
+    static void joinGroup(String memberIp, String coordinatorUuid, int timeoutMs) throws Exception {
+        soap(memberIp, "/MediaRenderer/AVTransport/Control", AVT, "SetAVTransportURI",
+                "<InstanceID>0</InstanceID><CurrentURI>x-rincon:" + coordinatorUuid + "</CurrentURI><CurrentURIMetaData></CurrentURIMetaData>", timeoutMs);
     }
 
     /** Take the player at ip out of its group (it stops playing). */
-    public static void leaveGroup(String ip) throws Exception {
-        avt(ip, "BecomeCoordinatorOfStandaloneGroup", null);
+    public static void leaveGroup(String ip) throws Exception { leaveGroup(ip, 10000); }
+    static void leaveGroup(String ip, int timeoutMs) throws Exception {
+        soap(ip, "/MediaRenderer/AVTransport/Control", AVT, "BecomeCoordinatorOfStandaloneGroup", "<InstanceID>0</InstanceID>", timeoutMs);
     }
 
     /** Hand the group (and the music) over to another member; the old coordinator leaves. */
-    public static void delegate(String coordinatorIp, String newCoordinatorUuid) throws Exception {
-        avt(coordinatorIp, "DelegateGroupCoordinationTo",
-                "<NewCoordinator>" + newCoordinatorUuid + "</NewCoordinator><RejoinGroup>0</RejoinGroup>");
+    public static void delegate(String coordinatorIp, String newCoordinatorUuid, int timeoutMs) throws Exception {
+        soap(coordinatorIp, "/MediaRenderer/AVTransport/Control", AVT, "DelegateGroupCoordinationTo",
+                "<InstanceID>0</InstanceID><NewCoordinator>" + newCoordinatorUuid + "</NewCoordinator><RejoinGroup>0</RejoinGroup>", timeoutMs);
     }
 
     // ------------------------------------------------------------------ topology

@@ -37,8 +37,8 @@ public interface MenuEnv {
     GamesMenu games();
     /** The permanent queue code was turned on or off. */
     void queueQrChanged();
-    /** Spotify is set up and signed in: the shared queue can work. */
-    boolean spotifyReady();
+    /** A music service is ready for the guests: the shared queue can work. */
+    boolean queueReady();
 
     /** Shows the "UPnP is switched off" warning. */
     void showUpnpWarning();

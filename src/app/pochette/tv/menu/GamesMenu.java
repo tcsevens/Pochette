@@ -10,7 +10,6 @@ import app.pochette.tv.party.PartyView;
 import app.pochette.tv.party.QueueServer;
 import app.pochette.tv.sonos.Poller;
 import app.pochette.tv.sonos.SonosClient;
-import app.pochette.tv.spotify.SpotifyClient;
 import app.pochette.tv.ui.MenuOverlay;
 import app.pochette.tv.ui.NowPlayingView;
 import app.pochette.tv.ui.ShareView;
@@ -25,8 +24,6 @@ public final class GamesMenu {
     private static final int[] ROUND_VALUES = {10, 20, 30, 0};
     private static final String[] ROUND_NAMES = {"10", "20", "30", "Infini"};
     private static final int[] Q_ROUNDS = {5, 10, 15, 20}, TURN_VALUES = {1, 2, 3, 5}, DUR_VALUES = {45, 60, 90, 120};
-    /** Card index of the shared queue (after the seven games). */
-    private static final int SHARE_CARD = 7;
     /** « The Infiltrators »: one card in the games grid that opens a folder of its themes. */
     public static final int CONSIGLIERI = 8, LUTINS = 9, INFILTRATORS = 10, CREATE_THEME = 11, CREDITS = 12;
     /** The owner's themes of The Infiltrators: USER_THEME + their index in ThemeStore.mine(). */
@@ -54,6 +51,7 @@ public final class GamesMenu {
     private ConsiglieriView consiglieri;
     private Game game;
     private QueueServer queueServer;
+    private Poller queueFor;
     /** Selected card: -1 = the grid, 0-3 music games, 4-6 party games. */
     private int gameSel = -1;
     /** True while the section shows the playlist picker of the music games. */
@@ -102,7 +100,6 @@ public final class GamesMenu {
         List<MenuOverlay.Card> cs = cards();                // grid position -> game number (the hidden slot is skipped)
         if (index < 0 || index >= cs.size()) return;
         index = cs.get(index).icon;
-        if (index == SHARE_CARD) { openShare(); return; }
         if (index == CREDITS && guide != null) { guide.openInfiltrators(); return; }   // the « i »: how to play, where the game comes from
         if (index == INFILTRATORS) {
             infiltrators = true;
@@ -161,9 +158,6 @@ public final class GamesMenu {
                 {0xFFF0BE3A, 0xFF7A4A08}, {0xFFE8524F, 0xFF5A0E1E}, {0xFF4A9AF0, 0xFF0F3070}};
         String[] imgs = {"game_blindtest", "game_chaise", "game_paroles", null, "game_quiz", "game_devine", "game_dessine"};
         for (int i = 0; i < names.length; i++) if (i != Game.PIXEL_SLOT) out.add(new MenuOverlay.Card(T.t(names[i]), T.t(subs[i]), cols[i][0], cols[i][1], i).img(imgs[i]));
-        SpotifyClient sp = env.poller() != null ? env.poller().spotify : null;
-        if (sp != null && sp.connected() && prefs.spotifyOn())
-            out.add(new MenuOverlay.Card(T.t("File d'attente partagée"), T.t("Chacun ajoute un morceau"), 0xFF1DB954, 0xFF0B4A22, SHARE_CARD).img("game_file"));
         if (consiglieri != null) out.add(new MenuOverlay.Card("The Infiltrators", T.t("Les Infiltrés · rôles cachés, 5 à 10 joueurs"), 0xFF3A2A4A, 0xFF0E0A14, INFILTRATORS).wide());
         return out;
     }
@@ -440,9 +434,15 @@ public final class GamesMenu {
     }
     /** Starts the shared-queue page if needed; false when the port could not be opened. */
     private boolean startQueue() {
-        if (queueServer != null && queueServer.isRunning()) return true;
-        queueServer = new QueueServer(env.poller().spotify, prefs.queueToken(), new QueueServer.Listener() {
-            @Override public boolean enqueue(String uri, String title) throws Exception { return env.poller().enqueueSonos(uri, title); }
+        if (queueServer != null && queueServer.isRunning() && queueFor == env.poller()) return true;
+        if (queueServer != null) queueServer.stop();             // the app came back with a new connection to the speakers
+        queueFor = env.poller();
+        queueServer = new QueueServer(env.poller().services, prefs.queueToken(), new QueueServer.Listener() {
+            @Override public void enqueue(app.pochette.tv.sonos.MusicServices.Song song) throws Exception {
+                Poller p = env.poller();
+                if (p == null) throw new Poller.QueueRefused(T.t("Impossible d'ajouter ce morceau."));
+                p.enqueue(song);
+            }
             @Override public void added(final String title, final String artist) {
                 env.activity().runOnUiThread(new Runnable() { @Override public void run() { view.showToast(T.t("Ajouté : ") + title, 4000); } });
             }
@@ -476,12 +476,6 @@ public final class GamesMenu {
         return queueServer.url();
     }
 
-    private void openShare() {
-        if (env.poller() == null) return;
-        if (!startQueue()) { view.showToast(T.t("Impossible de démarrer la page pour téléphone"), 3000); return; }
-        menu.hide();
-        shareView.open(queueServer, prefs.wifiQr(), prefs.wifiSsid());
-    }
 
     // ---- running game
 

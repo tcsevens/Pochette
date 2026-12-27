@@ -13,7 +13,7 @@ public final class WifiBigView extends View {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), tp = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Typeface bold = Typeface.create("sans-serif", Typeface.BOLD);
     private final Typeface regular = Typeface.create("sans-serif", Typeface.NORMAL);
-    private String payload = "", ssid = "", queue = "";
+    private String payload = "", ssid = "", queue = "", note = "";
 
     public WifiBigView(Context c) {
         super(c);
@@ -40,6 +40,9 @@ public final class WifiBigView extends View {
         invalidate();
     }
 
+    /** What is missing for the guests' songs to be added right now; empty when nothing is. */
+    public void note(String n) { if (!n.equals(note)) { note = n; invalidate(); } }
+
     public void close() { setVisibility(GONE); }
 
     private void drawQueue(Canvas c, int W, int H, float s) {
@@ -53,11 +56,15 @@ public final class WifiBigView extends View {
         c.drawRoundRect(r, 22f * s, 22f * s, fill);
         tp.setTextAlign(Paint.Align.CENTER);
         tp.setTypeface(bold); tp.setTextSize(15f * s); tp.setColor(QrDraw.ACCENT); tp.setLetterSpacing(0.16f);
-        c.drawText(T.t("File partagée").toUpperCase(T.locale()), x + cw / 2f, y + 34f * s, tp);
+        c.drawText(T.t("Jam Party").toUpperCase(T.locale()), x + cw / 2f, y + 34f * s, tp);
         tp.setLetterSpacing(0f);
         QrDraw.draw(c, queue, x + (cw - qs) / 2f, y + 46f * s, qs);
         tp.setTypeface(bold); tp.setTextSize(17f * s); tp.setColor(0xFF26215C);
         c.drawText(T.t("Scanne pour ajouter une chanson"), x + cw / 2f, y + ch - 26f * s, tp);
+        if (note.length() > 0) {
+            tp.setTypeface(bold); tp.setTextSize(19f * s); tp.setColor(0xFFF2C66B);
+            c.drawText(note, x + cw / 2f, y - 34f * s, tp);
+        }
         if (wifi) {
             float wx = x + cw + gap, wy = y + (ch - wh) / 2f + 12f * s;
             tp.setTypeface(bold); tp.setTextSize(13f * s); tp.setColor(0xFF5FD6D0); tp.setLetterSpacing(0.16f);
@@ -66,7 +73,7 @@ public final class WifiBigView extends View {
             WifiCard.draw(c, wx, wy, wq, payload, ssid, bold, regular, s, 255);
         }
         tp.setTypeface(regular); tp.setTextSize(15f * s); tp.setColor(0xB3FFFFFF); tp.setTextAlign(Paint.Align.CENTER);
-        c.drawText(T.t("Même Wi-Fi que la télé.") + " · " + T.t("OK pour fermer"), W / 2f, y + ch + 34f * s, tp);
+        c.drawText(T.t("Même Wi-Fi que la télé.") + " · " + T.t("OK pour fermer"), x + cw / 2f, y + ch + 34f * s, tp);     // under the big code, not between the two
     }
 
     @Override protected void onDraw(Canvas c) {

@@ -9,24 +9,26 @@ It talks straight to your speakers on the local network. No account, no cloud. P
 Tested on a Google TV Chromecast; interface in English, French and Spanish.
 
 ## Features
-- **Guest Wi-Fi QR**: optional first step of the invitation screen (set the network once from your phone in Settings › Advanced › Guests). Display › Guest Wi-Fi QR can also keep it in a corner of the screen, or as a small button in the menu that shows it full size.
+- **Guest Wi-Fi QR**: optional first step of the invitation screen (set the network once from your phone in Settings › Advanced › Guests). Display › Guest Wi-Fi QR can also keep it as a small button in the menu that shows it full size.
 - **Five display styles**: classic, illustrated (record, radio), lyrics, clean (the cover alone) and wallpaper only. Up/Down switches style.
 - **Synced lyrics** from [LRCLIB](https://lrclib.net) (optional, can be turned off).
 - **Ambiances**: one OK starts a Sonos favourite (playlist), the rooms, the volume and a wallpaper (looping video or drawn scene), with an optional wake-up volume ramp and sleep timer. Back during playback opens the ambiance home.
 - **Weather mode**: a wallpaper that follows the weather and the time of day where you live (clear, clouds, rain, fog, storm, snow, sunset). Your city is typed once in Settings, or found from your approximate location (IP address). °C or °F, an optional weather card, and a demo that shows every background.
 - **Kitchen timer**: alarm-clock icon at the far right of the bottom bar. Pick any duration from 1 to 240 minutes; the countdown shows above the bar in the last minute, and the chime plays on your Sonos speakers.
 - **Volume**: arrows adjust it, one press mutes, a long press opens a per-room volume panel.
-- **Back up and restore**: Settings › Backup and restore shows a QR code; from your phone, download a file with your ambiances and settings, or restore one. It holds no password and no Spotify connection.
+- **Back up and restore**: Settings › Backup and restore shows a QR code; from your phone, download a file with your ambiances and settings, or restore one. It holds no password and no music service authorisation.
 - **Reorder ambiances**: pick one up with OK, move it with the arrows.
 - **Guide**: a short in-app tour of the remote control and the menu (Settings › Guide).
-- **Favourites**: play a Sonos favourite or playlist in the rooms already playing, without touching volume, rooms or wallpaper.
+- **Favourites**: your Sonos favourites and playlists as a grid of covers. OK plays one in the rooms already playing, without touching volume, rooms or wallpaper.
+- **Sonos Radio**: its stations in the Favourites (can be hidden in the settings).
+- **Jam Party**: guests scan a QR code and add songs to the Sonos queue from their phone, with Spotify, Apple Music, Deezer, Amazon Music, TIDAL or Qobuz (see below).
 - **Party games** with the TV as game master: music games, quiz, guess-the-word, draw-and-guess and **The Infiltrators**, a hidden-role game (see below).
 - **Your own wallpapers**: send up to three videos (MP4/MOV or MKV, H.264 or HEVC, 720p to 4K) from your phone and name them.
 - **Report a bug**: Settings › Advanced › "Log and report a bug…" shows a QR code. On your phone you get a report with the last journal lines (home identifiers such as IP addresses and Sonos IDs are masked), with a Copy button and a "Send by e-mail" button to pochette.support@gmail.com. Nothing is sent unless you send it yourself.
 - **Works with UPnP off**: if UPnP is turned off in the Sonos app, Pochette finds the speakers by mDNS and uses the local websocket API instead (cover, controls, favourites, ambiances, rooms, games). Only the "What's playing now" menu needs UPnP.
 - **New Year's Eve**: on 31 December, banners one hour and ten minutes before midnight, a countdown in the last minute, then "Happy New Year" with fireworks (can be turned off in Settings › Interface).
 - **Birthday ambiance**: type a name and an age from your phone; the ambiance starts with a "Happy birthday" screen with balloons, until you press Back.
-- **History**: the info page (tabs Music, Artist(s), History) lists the last sessions' songs; with Spotify, OK puts one next in the queue, otherwise a QR code finds it on Spotify.
+- **History**: the info page (tabs Music, Artist(s), History) lists the last sessions' songs; when Jam Party can add songs, OK puts one next in the queue; a QR code also finds it on Spotify.
 - **Remote mode**: hold OK for 3 seconds on the music screen; then ◀ ▶ change track and ▲ ▼ set the volume. Can turn itself on 30 s after music starts (Settings › Interface).
 - **Rearrange favourites**: Favourites › Rearrange, OK to pick one up, arrows to move it.
 - **Dim the screen**: Display › a slider to darken the picture at night.
@@ -37,7 +39,6 @@ The TV is the game master; players join with their phone by scanning a QR code (
 - **Music games**: blind test (with a blinking winner podium), musical chairs, finish-the-lyrics.
 - **Quiz** with categories you tick (general culture, France, Québec, geek, pop), in English, French and Spanish.
 - **Guess-the-word** and **draw-and-guess**.
-- **Shared queue** (with Spotify): guests add songs from their phone.
 - **The Infiltrators**: a hidden-role game for 5 to 10 players. Roles are dealt in secret on the phones, the table debates and votes, and the traitors try to pass their cards without being caught. Two themes are included (*The Consiglieri*, 1950s mafia; *Elves & Leprechauns*, family and Christmas), and you can create your own from a phone or a computer, by hand or with the help of an AI.
 
 The Infiltrators uses the mechanics of [Secret Hitler](https://www.secrethitler.com) by Mike Boxleiter, Tommy Maranges, Max Temkin and Mac Schubert (Goat, Wolf & Cabbage), shared under CC BY-NC-SA 4.0. The rules were rewritten and the themes, texts and pictures are original. Not affiliated with or endorsed by the authors of Secret Hitler.
@@ -60,10 +61,17 @@ The TV and the Sonos must be on the same network. If no speaker is found, enter 
 ## Tip: use Sonos favourites
 The most reliable way to play music is to add your playlists (Spotify, Apple Music, radios) to **My Sonos favourites** in the Sonos app, then start them from Pochette's Favourites or an ambiance. Sonos then queues the music itself, so "Up next" and skipping to a title work the same everywhere.
 
-## Spotify (optional)
-Favourites and the next track work without any Spotify account: Pochette also talks to your speaker's local websocket API (the idea came from a Reddit comment), which opens Spotify favourites when UPnP refuses them (some setups answer error 804) and shows the next track while Spotify Connect plays. If Sonos gives no cover for that next track, Pochette looks it up by artist and title on Deezer, then iTunes Search (see `PRIVACY.md`).
+## Jam Party
+Guests on the same Wi-Fi scan the QR code on the TV, search for a song and add it: it goes into the Sonos queue, right after the current track. The QR code can stay on screen all evening, at the top or bottom right (Display).
 
-For a longer "up next" list and the shared queue (guests search and add songs), create an app on the [Spotify developer dashboard](https://developer.spotify.com/dashboard), then Settings › More › Spotify and follow the phone page. Pochette uses your own Client ID; the Spotify Web API needs a Premium account.
+- **Apple Music and Deezer** work as they are: just tick them in your list of services.
+- **Spotify, Amazon Music, TIDAL and Qobuz** are authorised once, by scanning a QR code with your phone (Settings › Music services). No developer account is needed.
+- The service must already be added to your Sonos system. Pochette finds the ones you have.
+- The music must play from the Sonos queue, for example a playlist started from the Favourites. Songs can't be added while the music comes from the Spotify app (Spotify Connect), a radio or the TV, or when UPnP is off.
+- YouTube Music is not supported.
+
+## Next track and covers
+Pochette also talks to your speaker's local websocket API (the idea came from a Reddit comment), which opens Spotify favourites when UPnP refuses them (some setups answer error 804) and shows the next track while Spotify Connect plays. If Sonos gives no cover for that track, Pochette looks it up by artist and title on Deezer, then iTunes Search (see `PRIVACY.md`).
 
 ## Build
 ```
@@ -76,17 +84,16 @@ The ambiance videos in `res/raw/` are not under the GPL license: they come from 
 ## Layout of the code
 Sources live in `src/app/pochette/tv/`:
 - `core/` preferences, translations (`T`), track state, ambiance list, helpers
-- `sonos/` `SonosClient` (local UPnP/SOAP), `SonosWs` and `WsWatch` (local websocket API), `Discovery` and `SonosMdns` (finding speakers), `Poller` (state loop) with `Covers`, `UpNext` and `WsMode` (cover art, next tracks, websocket-only mode)
-- `spotify/` Web API client and the phone-based setup flow
+- `sonos/` `SonosClient` (local UPnP/SOAP), `SonosWs` and `WsWatch` (local websocket API), `Discovery` and `SonosMdns` (finding speakers), `Poller` (state loop) with `Covers`, `UpNext` and `WsMode` (cover art, next tracks, websocket-only mode), `MusicServices` and `Smapi` (searching and queueing songs from the music services), `SonosRadio`
 - `media/` lyrics (LRCLIB) and artist bio
 - `ui/` `NowPlayingView` (rendering), `MenuOverlay`, drawing helpers (`IdleScreen`, `DiscArt`, `RadioScene`, `Icons`, `Draw`), info/share views, video background
 - `theme/` wallpapers: `Themes`, `Scenes*`, `ThemePreview`
-- `party/` games, phone pages and the shared queue server
+- `party/` games, phone pages, the Jam Party server and the page that authorises the music services
 - `menu/` menu controllers (ambiances, games, rooms, settings, favorites)
 - `MainActivity` wires everything and routes remote-control keys
 
 ## Not affiliated
-Independent project, not affiliated with Sonos, Inc. or Spotify AB. Sonos and Spotify are trademarks of their owners, named here only to say what Pochette works with. Sonos relies on an unofficial local API that may change. See `NOTICE.md`. Code under the GNU GPL v3 (`LICENSE`), except the videos and the quiz questions (see `NOTICE.md`): if you distribute a modified version, you must share its source code under the same license. Copyright (C) 2026 Pochette contributors. Versions published before 24 November 2026 (up to 1.0.32) were released under the MIT license and stay under it. Developed with the Claude AI.
+Independent project, not affiliated with Sonos, Inc. or any music service. Sonos, Spotify, Apple Music, Deezer, Amazon Music, TIDAL and Qobuz are trademarks of their owners, named here only to say what Pochette works with. Sonos relies on an unofficial local API that may change. See `NOTICE.md`. Code under the GNU GPL v3 (`LICENSE`), except the videos and the quiz questions (see `NOTICE.md`): if you distribute a modified version, you must share its source code under the same license. Copyright (C) 2026 Pochette contributors. Versions published before 24 November 2026 (up to 1.0.32) were released under the MIT license and stay under it. Developed with the Claude AI.
 
 ## Credits
 Ambiance videos from [Pixabay](https://pixabay.com), under the Pixabay Content License. Thanks to their authors: Monk_Vadim, JusticeTran, LofiPlace, Joe_hackney, BackgroundsCHAIR, victorsteep, doktorkleinmusic, Girl_From_Nowhere, tramp963, Mohamed_hassan, dlabiebrzy and Pauline_17 (links in `NOTICE.md`). Weather forecasts come from [Open-Meteo](https://open-meteo.com).

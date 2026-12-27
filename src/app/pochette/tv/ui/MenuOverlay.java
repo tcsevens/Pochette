@@ -93,6 +93,22 @@ public class MenuOverlay extends View {
         public static Row action(String id, String label) { return make(id, ROW_ACTION, label); }
         /** An item of a list to rearrange: OK picks it up, ▲▼ move it, OK puts it down. */
         public static Row sortItem(String id, String label, int num, boolean grabbed) { Row r = make(id, ROW_ACTION, label); r.num = num; r.grabbed = grabbed; return r; }
+        /** Sonos Radio among the favourites: a taller row with its own colour. */
+        public boolean radio;
+        public static Row radio(String id) { Row r = make(id, ROW_ACTION, "Sonos Radio"); r.radio = true; return r; }
+        /** Favourites drawn as covers: the line under the title, and the address of the cover (four of them: a mosaic). */
+        public boolean cover;
+        public String sub = "";
+        public List<String> arts;
+        public static Row cover(String id, String title, String sub, List<String> arts) {
+            Row r = make(id, ROW_ACTION, title); r.cover = true; r.sub = sub; r.arts = arts; return r;
+        }
+        /** A room: its loudspeaker on a tile (brick red when it belongs to the group on screen), a star, a tick. */
+        public boolean room, lit;
+        public static Row room(String id, String name, boolean on, boolean lit) { Row r = check(id, name, on); r.room = true; r.lit = lit; return r; }
+        /** The button of a list, in the top right corner next to the title (always the last row). */
+        public boolean corner;
+        public static Row corner(String id, String label) { Row r = action(id, label); r.corner = true; return r; }
         public static Row check(String id, String label, boolean on) { Row r = make(id, ROW_CHECK, label); r.on = on; return r; }
         public static Row button(String id, String label) { return make(id, ROW_BUTTON, label); }
         public static Row text(String label) { return make(null, ROW_TEXT, label); }
@@ -119,8 +135,6 @@ public class MenuOverlay extends View {
         void seekCommit();
         /** True when a music screen is showing, so the player strip is shown at the bottom. */
         boolean stripOn();
-        /** Spotify indicator shown in the menu bars (not clickable): 0 hidden, 1 connected (green), 2 problem (red). */
-        int spotifyState();
         /** Rooms playing, shown small in the menu bars ("" = hidden). */
         String roomsLabel();
         /** Group volume 0..100 (-1 unknown), mute state, and a volume step (dir +1 / -1, repeat count of the key). */
@@ -143,6 +157,8 @@ public class MenuOverlay extends View {
         List<Card> cards();
         List<Card> gameCards();
         boolean gameGrid();
+        /** The Favourites show their covers (not a list of stations). */
+        boolean coverGrid();
         /** Name of the game being set up, or null. */
         String gameTitle();
         /** Title and line under it for the games grid when a folder of games is open (null: the normal « Party games »). */
@@ -173,8 +189,8 @@ public class MenuOverlay extends View {
         String sortDelete(int section, Row row);
         /** The shared queue's card over the music (« File » button of the bottom bar). */
         void openQueueCard();
-        /** « File » shows only when the shared queue can work (Spotify set up). */
-        boolean queueAvailable();
+        /** « File » stays in the bar as long as a music service is ready (and the owner did not hide it). */
+        boolean queueButton();
         /** OK held 3 s on « File »: the queue's code on screen, on or off; returns the new state. */
         boolean queueQrToggle();
         /** Ring of a held OK on « File » (0..1), -1 hides it. */
@@ -257,6 +273,8 @@ public class MenuOverlay extends View {
     public boolean stripUp() {
         return !visible && stripSec > 0 && host.stripOn() && host.isPlaying() && stripUntil - SystemClock.uptimeMillis() > 0;
     }
+    /** The bottom bar is there for good: always on (Settings), or the music is paused. */
+    public boolean stripStays() { return !visible && host.stripOn() && (stripSec <= 0 || !host.isPlaying()); }
     public void dismissStrip() { stripUntil = 0; invalidate(); }
     public void wake() { stripUntil = SystemClock.uptimeMillis() + Math.max(1, stripSec) * 1000L; invalidate(); }
     private int al(int col) { return (((int) ((col >>> 24) * stripA)) << 24) | (col & 0xFFFFFF); }
@@ -288,8 +306,12 @@ public class MenuOverlay extends View {
     }
 
     public boolean isOpen() { return visible; }
+    /** That section is on screen. */
+    public boolean shows(int section) { return visible && railIdx == section && (zone == Z_RAIL || zone == Z_PANEL || zone == Z_GRID); }
 
     private boolean gridNow() { return (railIdx == SEC_AMB && !host.ambRows()) || (railIdx == SEC_GAMES && host.gameGrid()); }
+    private final CoverGrid covers = new CoverGrid(this);
+    private boolean coversNow() { return railIdx == SEC_FAV && host.coverGrid(); }
     private List<Card> gridCards() { return railIdx == SEC_GAMES ? host.gameCards() : host.cards(); }
 
     // grid layout: row, first column and width (in columns) of each card; a mini card sits apart, bottom right
@@ -419,9 +441,11 @@ public class MenuOverlay extends View {
         }
         rows = railIdx == SEC_PLAY ? new ArrayList<Row>() : host.rows(railIdx);
         scroll = 0;
+        covers.reset();
     }
 
     private int firstFocusable() {
+        for (int i = 0; i < rows.size(); i++) if (rows.get(i).cover) return i;       // the covers come before the buttons above them
         for (int i = 0; i < rows.size(); i++) if (rows.get(i).focusable()) return i;
         return -1;
     }
@@ -515,7 +539,7 @@ public class MenuOverlay extends View {
                 if (goLeft) {
                     if (hasQ) { zone = Z_QUEUE; qIdx = Math.max(0, Math.min(qShown, Math.min(3, host.upNext().size())) - 1); }
                     else tIdx = 3;
-                } else if (host.queueAvailable()) tIdx = 6;
+                } else if (host.queueButton()) tIdx = 6;
                 else if (toEdge) { zone = Z_RAIL; enterRailItem(); }
             } else if (tIdx == 6 && (goRight || goLeft) && first) {         // « File » (shared queue), far right
                 if (goLeft) tIdx = 5;
@@ -550,7 +574,7 @@ public class MenuOverlay extends View {
                         okLong = true;
                         host.queueHold(-1f);
                         boolean on = host.queueQrToggle();
-                        host.toast(on ? T.t("QR de la file affiché à l'écran") : T.t("QR de la file masqué"));
+                        host.toast(on ? T.t("QR de la Jam Party affiché à l'écran") : T.t("QR de la Jam Party masqué"));
                     } else if (held >= 350) host.queueHold(held / 3000f);    // the same filling ring as the remote mode
                 }
             } else if (ok && first) {
@@ -662,6 +686,18 @@ public class MenuOverlay extends View {
         // Z_PANEL
         if (rows.isEmpty()) { if (toEdge) zone = Z_RAIL; invalidate(); return true; }
         Row r = rows.get(Math.min(rowIdx, rows.size() - 1));
+        if (coversNow() && (up || down || toContent || toEdge)) {
+            if (r.grabbed) {
+                String nid = host.sortMove(railIdx, r, up ? -CoverGrid.COLS : down ? CoverGrid.COLS : toEdge ? -1 : 1);
+                if (nid != null) { rows = host.rows(railIdx); focusOn(nid); }
+            } else {
+                int to = covers.move(rows, rowIdx, up, down, toEdge);
+                if (to >= 0) rowIdx = to;
+                else if (first) zone = Z_RAIL;
+            }
+            invalidate();
+            return true;
+        }
         if (trashRow != null && trashRow == r) {                          // the bin has the cursor: OK asks, OK again deletes
             if (ok) {
                 if (!first) return true;
@@ -691,6 +727,11 @@ public class MenuOverlay extends View {
         if ((up || down) && r.grabbed) {                                   // a picked-up item follows the arrows
             String nid = host.sortMove(railIdx, r, up ? -1 : 1);
             if (nid != null) { rows = host.rows(railIdx); focusOn(nid); }
+            invalidate();
+            return true;
+        }
+        if (rows.get(rows.size() - 1).corner && ((up && rowIdx == firstFocusable()) || (down && r.corner))) {      // the button at the top: above the first row, after the last one
+            rowIdx = up ? rows.size() - 1 : Math.max(0, firstFocusable());
             invalidate();
             return true;
         }
@@ -969,9 +1010,8 @@ public class MenuOverlay extends View {
         float itemH = (expanded ? 54f : 56f) * s, gap = (expanded ? 8f : 14f) * s;
         float total = SEC_NAMES.length * itemH + (SEC_NAMES.length - 1) * gap;
         float y0 = (H - total) / 2f;
-        // bottom of the rail, from the bottom up: Spotify, the rooms, then the Wi-Fi button, with some air
-        boolean spOn = host.spotifyState() != 0;
-        float spY = H - 22f * s, roomsY = spOn ? H - 46f * s : H - 22f * s;
+        // bottom of the rail, from the bottom up: the rooms, then the Wi-Fi button, with some air
+        float roomsY = H - 22f * s;
         float wifiH = 56f * s, wifiTop = roomsY - 30f * s - wifiH;
         if (expanded && host.wifiInMenu() != null) y0 = Math.min(y0, wifiTop - 28f * s - total);
         if (expanded) {
@@ -1013,12 +1053,17 @@ public class MenuOverlay extends View {
                 tp.setTypeface(f ? bold : regular); tp.setTextSize(16f * s); tp.setColor(f ? 0xFF170D12 : 0xBFFFFFFF);
                 c.drawText(T.t("Wi-Fi invité"), rf.left + 64f * s, by + 8f * s + qs / 2f + 6f * s, tp);
             }
-            spotifyMark(c, rx + 32f * s, spY, s, false, 255);
             roomsMark(c, rx + 32f * s, roomsY, s, false, 255);
         }
 
         // ---------------------------------------------------------- panel
         if (panel && gridNow()) drawGrid(c, W, H, s, rx, rw);
+        else if (panel && coversNow()) {
+            fill.setShader(null);
+            fill.setColor((Math.max(panelAlpha, 0xF4) << 24) | 0x160E12);           // names straight on it: nothing may show through
+            c.drawRect(rx + rw, 0, W, H, fill);
+            covers.draw(c, rows, zone == Z_PANEL ? rowIdx : -1, rx + rw, W, H, s);
+        }
         else if (panel) drawPanel(c, W, H, s, rx, rw);
 
         // ---------------------------------------------------------- transport
@@ -1262,20 +1307,21 @@ public class MenuOverlay extends View {
         fill.setColor(0x14FFFFFF);
         c.drawRect(px, 0, px + 1, H, fill);
         float pad = 32f * s;
-        float cw = pw - 2 * pad;
+        float cw = pw - 2 * pad, rowGap = (railIdx == SEC_ROOMS ? 12f : 22f) * s;
 
         // measure rows to scroll the focused one into view
         float[] heights = new float[rows.size()];
         float contentH = 0;
         for (int i = 0; i < rows.size(); i++) {
             heights[i] = rowHeight(rows.get(i), cw, s);
-            contentH += heights[i] + (i > 0 ? 22f * s : 0);
+            if (rows.get(i).corner) continue;
+            contentH += heights[i] + (i > 0 ? rowGap : 0);
         }
         float top = 56f * s + 28f * s + 32f * s, bottom = H - 60f * s;
         boolean focusing = zone == Z_PANEL && firstFocusable() >= 0;
-        if (focusing) {
+        if (focusing && !rows.get(rowIdx).corner) {
             float fy = 0;
-            for (int i = 0; i < rowIdx; i++) fy += heights[i] + 22f * s;
+            for (int i = 0; i < rowIdx; i++) fy += heights[i] + rowGap;
             if (fy - scroll < 0) scroll = fy;
             if (fy + heights[rowIdx] - scroll > bottom - top) scroll = fy + heights[rowIdx] - (bottom - top);
         }
@@ -1291,10 +1337,12 @@ public class MenuOverlay extends View {
         float y = top - scroll;
         for (int i = 0; i < rows.size(); i++) {
             boolean f = zone == Z_PANEL && i == rowIdx;
+            if (rows.get(i).corner) continue;
             drawRow(c, rows.get(i), px + pad, y, cw, heights[i], s, f);
-            y += heights[i] + 22f * s;
+            y += heights[i] + rowGap;
         }
         c.restore();
+        for (int i = 0; i < rows.size(); i++) if (rows.get(i).corner) drawCorner(c, rows.get(i), px + pw - 18f * s, 72f * s, s, zone == Z_PANEL && i == rowIdx);
 
         resetTp();
         tp.setTypeface(regular); tp.setTextSize(17f * s); tp.setColor(0xB3FFFFFF);
@@ -1308,14 +1356,62 @@ public class MenuOverlay extends View {
         c.drawText(hint, px + pad, H - 26f * s, tp);
     }
 
+    /** The green button next to the title. */
+    private void drawCorner(Canvas c, Row r, float right, float cy, float s, boolean focused) {
+        resetTp();
+        tp.setTypeface(bold); tp.setTextSize(17f * s);
+        float h = 38f * s, w = tp.measureText(r.label) + 32f * s, o = 4.5f * s;
+        fill.setShader(null);
+        rf.set(right - w, cy - h / 2f, right, cy + h / 2f);
+        fill.setColor(OK_GREEN);
+        c.drawRoundRect(rf, h / 2f, h / 2f, fill);
+        tp.setColor(0xFF0D1A12);
+        c.drawText(r.label, right - w + 16f * s, cy + 6f * s, tp);
+        if (!focused) return;
+        rf.inset(-o, -o);
+        stroke.setColor(FOCUS); stroke.setStrokeWidth(3.4f * s);
+        c.drawRoundRect(rf, h / 2f + o, h / 2f + o, stroke);
+    }
+
+    private void drawRoom(Canvas c, Row r, float x, float y, float cw, float h, float s, boolean focused) {
+        float l = x - 14f * s, side = h - 16f * s;
+        fill.setShader(null); fill.setColor(0xFF2A2125);
+        rf.set(l, y, x + cw + 14f * s, y + h);
+        c.drawRoundRect(rf, 12f * s, 12f * s, fill);
+        if (focused) {
+            float o = 4.5f * s;
+            rf.inset(-o, -o);
+            stroke.setColor(FOCUS); stroke.setStrokeWidth(3.4f * s);
+            c.drawRoundRect(rf, 12f * s + o, 12f * s + o, stroke);
+        }
+        rf.set(l + 8f * s, y + 8f * s, l + 8f * s + side, y + 8f * s + side);
+        fill.setColor(r.lit ? RADIO : 0xFF3A2F34);
+        c.drawRoundRect(rf, 10f * s, 10f * s, fill);
+        icons.icon(c, 1, rf.centerX(), rf.centerY(), side * 0.72f, r.lit ? 0xFFFFFFFF : 0xBFFFFFFF);
+
+        float tx = l + 8f * s + side + 16f * s, right = x + cw - 74f * s;
+        String sub = r.lit ? T.t(host.isPlaying() ? "Joue en ce moment" : "En pause") : "";
+        if (r.star == 2) sub += (sub.length() > 0 ? "  ·  " : "") + T.t("Par défaut");
+        resetTp();
+        tp.setTypeface(focused ? bold : medium); tp.setTextSize(19f * s); tp.setColor(0xFFFFFFFF);
+        c.drawText(ellipsize(r.label, right - tx), tx, y + h / 2f + (sub.length() > 0 ? -2f : 7f) * s, tp);
+        if (sub.length() > 0) {
+            tp.setTypeface(regular); tp.setTextSize(14f * s); tp.setColor(0x99FFFFFF);
+            c.drawText(ellipsize(sub, right - tx), tx, y + h / 2f + 20f * s, tp);
+        }
+        star(c, r.star == 2, x + cw - 48f * s, y + h / 2f, s, focused);
+        tick(c, r.on, x + cw - 7f * s, y + h / 2f, 11f * s, s);
+    }
+
     private float rowHeight(Row r, float cw, float s) {
+        if (r.room) return 76f * s;
         switch (r.kind) {
             case ROW_CHIPS: if (r.cards) return 130f * s; return 14f * s + 12f * s + chipLines(r, cw, s) * (40f * s) + (chipLines(r, cw, s) - 1) * 8f * s;
             case ROW_TOGGLE: return 46f * s;
             case ROW_SLIDER: return 70f * s;
             case ROW_BUTTON: return 84f * s;
             case ROW_QR: return qrRowHeight(r, cw, s);
-            case ROW_ACTION: case ROW_CHECK: return 50f * s;
+            case ROW_ACTION: case ROW_CHECK: return (r.radio && r.num == 0 ? 76f : 50f) * s;
             default: return r.dot == -1 ? 44f * s : textLayout(r.label, cw, s).getHeight();
         }
     }
@@ -1412,7 +1508,9 @@ public class MenuOverlay extends View {
         c.drawText(String.valueOf(r.num), x + 24f * s, ty, tp);
         tp.setTextAlign(Paint.Align.LEFT);
         tp.setTypeface(focused ? medium : regular); tp.setTextSize(17f * s); tp.setColor(ink);
-        c.drawText(ellipsize(r.label, cw - (r.trash ? 200f : 90f) * s), x + 40f * s, ty, tp);
+        float in = r.radio ? 40f * s : 0f;
+        if (in > 0) { radioTile(c, x + 38f * s, y + h / 2f - 16f * s, 32f * s); resetTp(); tp.setTypeface(focused ? medium : regular); tp.setTextSize(17f * s); tp.setColor(ink); }
+        c.drawText(ellipsize(r.label, cw - (r.trash ? 200f : 90f) * s - in), x + 40f * s + in, ty, tp);
         if (r.trash && !r.grabbed) { drawBin(c, r, x + cw, y + h / 2f, s, focused); return; }
         if (!focused) return;
         stroke.setColor(r.grabbed ? ink : 0x99FFFFFF); stroke.setStrokeWidth(2.5f * s);   // grip: three lines, or up/down arrows while held
@@ -1422,6 +1520,46 @@ public class MenuOverlay extends View {
             c.drawLine(gx - 6f * s, gy - 5f * s, gx, gy - 11f * s, stroke); c.drawLine(gx + 6f * s, gy - 5f * s, gx, gy - 11f * s, stroke);
             c.drawLine(gx - 6f * s, gy + 5f * s, gx, gy + 11f * s, stroke); c.drawLine(gx + 6f * s, gy + 5f * s, gx, gy + 11f * s, stroke);
         } else for (int k = -1; k <= 1; k++) c.drawLine(gx - 9f * s, gy + k * 6f * s, gx + 9f * s, gy + k * 6f * s, stroke);
+    }
+
+    private static final int RADIO = 0xFFBB4725;
+
+    /** A small brick-red square with « Radio » at its bottom and an antenna's waves above it. */
+    private void radioTile(Canvas c, float x, float y, float side) { radioTile(c, x, y, side, side * 0.12f); }
+
+    void radioTile(Canvas c, float x, float y, float side, float rad) {
+        rf.set(x, y, x + side, y + side);
+        fill.setShader(null); fill.setColor(RADIO);
+        c.drawRoundRect(rf, rad, rad, fill);
+        resetTp();
+        tp.setTypeface(bold); tp.setColor(0xFFFFFFFF); tp.setTextSize(side * 0.32f);
+        float cx = x + side / 2f, cy = y + side * 0.34f;
+        tp.setTextAlign(Paint.Align.CENTER);
+        c.drawText("Radio", cx, y + side * 0.88f, tp);
+        tp.setTextAlign(Paint.Align.LEFT);
+        stroke.setColor(0xFFFFFFFF); stroke.setStrokeWidth(side * 0.052f);
+        fill.setColor(0xFFFFFFFF);
+        c.drawCircle(cx, cy, side * 0.055f, fill);
+        for (int k = 0; k < 2; k++) {
+            float r = side * (0.145f + 0.11f * k);
+            rf.set(cx - r, cy - r, cx + r, cy + r);
+            c.drawArc(rf, -45f, 90f, false, stroke);
+            c.drawArc(rf, 135f, 90f, false, stroke);
+        }
+    }
+
+    private void drawRadio(Canvas c, float x, float y, float cw, float h, float s, boolean focused) {
+        plate(c, x, y, cw, h, s, focused);
+        radioTile(c, x - 4f * s, y + 2f * s, h - 4f * s);
+        float tx = x + h + 10f * s;
+        resetTp();
+        tp.setTypeface(bold); tp.setTextSize(20f * s); tp.setColor(0xFFFFFFFF);
+        c.drawText("Sonos Radio", tx, y + h / 2f - 2f * s, tp);
+        tp.setTypeface(regular); tp.setTextSize(15f * s); tp.setColor(0xB3FFFFFF);
+        c.drawText(ellipsize(T.t("Des stations prêtes à écouter"), x + cw - 24f * s - tx), tx, y + h / 2f + 22f * s, tp);
+        stroke.setColor(0x99FFFFFF); stroke.setStrokeWidth(2f * s);
+        float ax = x + cw - 6f * s, ay = y + h / 2f;
+        c.drawLine(ax - 6f * s, ay - 7f * s, ax, ay, stroke); c.drawLine(ax, ay, ax - 6f * s, ay + 7f * s, stroke);
     }
 
     /** The bin at the end of a deletable row: faint, outlined when the row has the cursor, an orange then red button on it. */
@@ -1544,6 +1682,8 @@ public class MenuOverlay extends View {
 
     private void drawRow(Canvas c, Row r, float x, float y, float cw, float h, float s, boolean focused) {
         if (r.num > 0) { drawSortRow(c, r, x, y, cw, h, s, focused); return; }
+        if (r.room) { drawRoom(c, r, x, y, cw, h, s, focused); return; }
+        if (r.radio) { drawRadio(c, x, y, cw, h, s, focused); return; }
         if (r.kind != ROW_TEXT && r.kind != ROW_QR && r.kind != ROW_BUTTON && !(r.kind == ROW_CHIPS && r.cards)) plate(c, x, y, cw, h, s, focused);
         if (r.kind == ROW_CHIPS && r.cards) { drawCardStrip(c, r, x, y, cw, s, focused); return; }
         if (r.kind == ROW_SLIDER) {
@@ -1682,6 +1822,21 @@ public class MenuOverlay extends View {
 
     private final Path starPath = new Path();
 
+    /** The default-room star alone, centred on (cx, cy). */
+    private void star(Canvas c, boolean on, float cx, float cy, float s, boolean focused) {
+        float r = 12f * s;
+        starPath.reset();
+        for (int i = 0; i < 10; i++) {
+            double a = Math.PI * i / 5 - Math.PI / 2;
+            float d = i % 2 == 0 ? r : r * 0.45f, px = cx + (float) Math.cos(a) * d, py = cy + (float) Math.sin(a) * d;
+            if (i == 0) starPath.moveTo(px, py); else starPath.lineTo(px, py);
+        }
+        starPath.close();
+        if (on) { fill.setColor(FOCUS); c.drawPath(starPath, fill); return; }
+        stroke.setColor(focused ? 0xB3FFFFFF : 0x66FFFFFF); stroke.setStrokeWidth(1.6f * s);
+        c.drawPath(starPath, stroke);
+    }
+
     /** The default-room star, right-aligned at {@code right}: gold with « Par défaut » when on, a faint outline when off. */
     private void drawStarChip(Canvas c, boolean on, float right, float cy, float s) {
         float r = 10f * s, cx = right - r;
@@ -1729,27 +1884,7 @@ public class MenuOverlay extends View {
     }
 
     /** Flat full-width player band: thin progress line on top, icons (no circles), next tracks as plain text. */
-    /** Small « SPOTIFY » mark, green when the connection works and red when it does not. Display only. */
-    private void spotifyMark(Canvas c, float x, float y, float s, boolean alignRight, int alpha) {
-        int st = host.spotifyState();
-        if (st == 0 || alpha <= 0) return;
-        int col = st == 1 ? 0x3FD17A : 0xFF5A4A;
-        resetTp();
-        tp.setTypeface(medium); tp.setTextSize(11f * s); tp.setLetterSpacing(0.12f);
-        tp.setColor((alpha << 24) | col);
-        float sq = 8f * s, gap = 8f * s;
-        String label = "SPOTIFY";
-        float tw = tp.measureText(label);
-        float left = alignRight ? x - tw - gap - sq : x;
-        fill.setShader(null);
-        fill.setColor((alpha << 24) | col);
-        c.drawRect(left, y - sq, left + sq, y, fill);
-        tp.setTextAlign(Paint.Align.LEFT);
-        c.drawText(label, left + sq + gap, y, tp);
-        tp.setLetterSpacing(0f);
-    }
-
-    /** Rooms that play, small and grey, same style as the Spotify mark. */
+    /** Rooms that play, small and grey. */
     /** Returns the number of lines drawn (the bottom bar stacks a long group name, the menu keeps one line). */
     private int roomsMark(Canvas c, float x, float y, float s, boolean alignRight, int alpha) {
         String r = host.roomsLabel();
@@ -1821,7 +1956,7 @@ public class MenuOverlay extends View {
     }
 
     private int qShown = 3;
-    private boolean marksTop;   // the room / Spotify marks sit on the time line (a track with a length is playing)   // queue items that fit left of the room / Spotify marks
+    private boolean marksTop;   // the room marks sit on the time line (a track with a length is playing)   // queue items that fit left of the room marks
 
     private float markWidth(String label, float s) {
         resetTp();
@@ -1832,23 +1967,20 @@ public class MenuOverlay extends View {
     }
 
     /**
-     * Far right of the bottom bar: the room / Spotify marks and the alarm clock. Everything sits on the line of the
+     * Far right of the bottom bar: the room marks and the alarm clock. Everything sits on the line of the
      * underline of the "up next" titles (ulY), so the bar reads as one row.
      */
     private void rightColumn(Canvas c, float rEdge, float marksR, float top, float ph, float s, float ulY) {
         int a = (int) (255 * stripA);
-        String rlab = host.roomsLabel();
-        boolean hasRooms = rlab != null && rlab.length() > 0;
         if (!marksTop) {
             float mt = top + 24f * s;                                                  // first mark on the baseline of the elapsed / remaining times
-            int lines = roomsMark(c, marksR, mt, s, true, a);
-            if (host.spotifyState() == 1) spotifyMark(c, marksR, hasRooms ? mt + ((lines - 1) * MARK_LINE + 20f) * s : mt, s, true, a);
+            roomsMark(c, marksR, mt, s, true, a);
         }
         // Right end of the row, on the controls' middle line (barCy): the timer, then « File » far right (when the
         // shared queue exists). Same size; the focused one shows its name above it. A running timer turns green
         // with its remaining time small under it.
         boolean f = visible && zone == Z_TRANSPORT && tIdx == 5, run = KitchenTimer.running();
-        boolean hasFile = host.queueAvailable();
+        boolean hasFile = host.queueButton();
         final float cy = barCy, uy = barCy + 20f * s;      // middle line and focus underline, as the transport icons
         float fileX = rEdge - 12f * s;
         float ax = hasFile ? fileX - 58f * s : fileX;
@@ -1900,7 +2032,7 @@ public class MenuOverlay extends View {
                 c.drawRect(qx - 16f * s, uy, qx + 16f * s, uy + 3f * s, fill);
                 resetTp();
                 tp.setTypeface(medium); tp.setTextSize(11f * s); tp.setColor(al(0xFFB8A8F0)); tp.setTextAlign(Paint.Align.CENTER);
-                c.drawText(T.t("File partagée"), qx, qy - h - 8f * s, tp);
+                c.drawText(T.t("Jam Party"), qx, qy - h - 8f * s, tp);
                 tp.setTextAlign(Paint.Align.LEFT);
             }
         }
@@ -1938,15 +2070,12 @@ public class MenuOverlay extends View {
             float remW = tp.measureText(remT);
             tp.setTextAlign(Paint.Align.LEFT);
             rowCy = top + 58f * s;                             // the controls sit in the middle of the strip, not low
-            // The room / Spotify marks go on this line, left of the remaining time: the row below keeps its whole
+            // The room marks go on this line, left of the remaining time: the row below keeps its whole
             // width for the "up next" titles (3 fit even with a long group name).
             marksTop = true;
             int a = (int) (255 * stripA);
-            // Far left, above the "i" (the left is free since only the remaining time shows): the rooms that play,
-            // then the Spotify mark under them. The right of the line keeps only the remaining time.
-            int rlines = roomsMark(c, 24f * s, top + 24f * s, s, false, a);
-            // Spotify in the bar only when it works: a broken link shows (in red) in the left menu only.
-            if (host.spotifyState() == 1) spotifyMark(c, 24f * s, top + (rlines > 0 ? 40f : 24f) * s, s, false, a);
+            // Far left, above the "i" (the left is free since only the remaining time shows): the rooms that play. The right of the line keeps only the remaining time.
+            roomsMark(c, 24f * s, top + 24f * s, s, false, a);
         } else {
             marksTop = false;
         }
@@ -1970,7 +2099,7 @@ public class MenuOverlay extends View {
             float zoneL = 36f * s + 52f * s, zoneR = marksR - 40f * s;
             ox = Math.max(x0, zoneL + (zoneR - zoneL - (vxOff + volW)) / 2f);
         }
-        // Up next: as many titles as fit left of the room / Spotify marks, sharing the free width (3 when there is room).
+        // Up next: as many titles as fit left of the room marks, sharing the free width (3 when there is room).
         float qx = ox + vxOff + volW + 52f * s, iw = 272f * s, ta = 44f * s;
         int shown = 0;
         float markLeft = marksR;
@@ -1978,7 +2107,6 @@ public class MenuOverlay extends View {
             float mwMax = 0;
             if (!marksTop) {
                 mwMax = Math.max(mwMax, roomsMarkWidth(s));
-                if (host.spotifyState() == 1) mwMax = Math.max(mwMax, markWidth("SPOTIFY", s));
             }
             markLeft = marksR - mwMax;
             float avail = markLeft - 24f * s - qx;
@@ -2023,8 +2151,8 @@ public class MenuOverlay extends View {
         final float rowCyBar = rowCy;
         {   // info: small square speech bubble with an "i", bottom left (always its small size)
             boolean f = visible && zone == Z_TRANSPORT && tIdx == 4;
-            float ix = 36f * s, h = 12f * s;          // far left, in line with the rooms / Spotify marks
-            // With the rooms / Spotify marks above it, the "i" sits lower (same place for 0, 1, 2 or 3 titles),
+            float ix = 36f * s, h = 12f * s;          // far left, in line with the room marks
+            // With the room marks above it, the "i" sits lower (same place for 0, 1, 2 or 3 titles),
             // leaving room under them.
             final float iy = marksTop ? top + 74f * s : rowCyBar;
             int col = al(f ? 0xFFFFFFFF : 0x99FFFFFF);

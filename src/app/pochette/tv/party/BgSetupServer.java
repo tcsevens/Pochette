@@ -222,7 +222,7 @@ public final class BgSetupServer {
          .append("button,a.b{display:inline-block;padding:12px 18px;background:#ff7a5c;color:#200;border:0;font-size:16px;text-decoration:none;margin-top:8px}</style></head><body>")
          .append("<h1>Pochette · ").append(esc(T.t("Sauvegarde et restauration"))).append("</h1>")
          .append("<h2>").append(esc(T.t("Sauvegarder"))).append("</h2><p>")
-         .append(esc(T.t("Télécharge un fichier avec tes ambiances et tes réglages. Il ne contient ni mot de passe, ni connexion Spotify, ni tes vidéos de fonds d'écran."))).append("</p>")
+         .append(esc(T.t("Télécharge un fichier avec tes ambiances et tes réglages. Il ne contient ni mot de passe, ni autorisation de service de musique, ni tes vidéos de fonds d'écran."))).append("</p>")
          .append("<a class=\"b\" href=\"/backup.json\">").append(esc(T.t("Télécharger la sauvegarde"))).append("</a>")
          .append("<h2>").append(esc(T.t("Restaurer"))).append("</h2><p>")
          .append(esc(T.t("Choisis un fichier de sauvegarde Pochette. Il remplace les réglages et ambiances de cette télé."))).append("</p>")

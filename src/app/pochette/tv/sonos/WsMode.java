@@ -5,7 +5,6 @@ import app.pochette.tv.core.ImageUtil;
 import app.pochette.tv.core.Prefs;
 import app.pochette.tv.core.T;
 import app.pochette.tv.core.TrackState;
-import app.pochette.tv.spotify.SpotifyClient;
 import android.graphics.Bitmap;
 import android.os.Handler;
 import android.os.Looper;
@@ -72,7 +71,6 @@ final class WsMode {
         TrackState st = new TrackState();
         st.coordinatorIp = ip;
         st.roomName = p.topo.groupName(coord);
-        if (p.spotify != null) p.spotify.room = st.roomName;
         st.roomsLabel = p.topo.roomsLabel(coord);
         if (n.volume >= 0) { p.vol = n.volume; p.mute = n.muted; }
         if ("PLAYBACK_STATE_PLAYING".equals(n.state)) st.transport = TrackState.PLAYING;
@@ -107,26 +105,16 @@ final class WsMode {
         if (st.isLineIn && st.title.length() == 0) st.title = T.t("Entrée ligne");
         st.artUrl = n.artUrl;
         p.wsArtUrls = n.artUrls;
-        boolean lin = p.nextUp.linear(st, n);        // a Spotify playlist / album played in order: its next tracks
-        boolean sp = !lin && st.hasMusic() && "Spotify".equals(st.source) && p.spotify.enabled();
-        if (sp) p.nextUp.spotifyQueue(st, n.next);      // Spotify linked: the Spotify queue, as with UPnP
-        // Not linked, or Spotify answered nothing (music started from the Sonos app, not through Spotify Connect):
-        // the next track the speaker announces.
-        if (!lin && (!sp || p.spQueueEmpty)) {
-            if (sp && n.next != null && !n.next.title.equals(p.wsNextLogged)) {
-                p.wsNextLogged = n.next.title;
-                app.pochette.tv.core.Journal.i("Sonos", "Spotify queue empty: the speaker's next track is shown (" + n.next.title + ")");
-            }
-            List<SonosClient.Item> up = new ArrayList<SonosClient.Item>();
-            List<SonosClient.Item> before = p.upNext;
-            SonosClient.Item prev = before.isEmpty() ? null : before.get(0);
-            if (n.next != null) {
-                boolean same = prev != null && prev.title.equals(n.next.title) && prev.artist.equals(n.next.artist);
-                up.add(same ? prev : n.next);
-                if (!same) p.coverArt.thumbLater(n.next);
-            }
-            p.upNext = up;
+        // Up next: the track the speaker announces.
+        List<SonosClient.Item> up = new ArrayList<SonosClient.Item>();
+        List<SonosClient.Item> before = p.upNext;
+        SonosClient.Item prev = before.isEmpty() ? null : before.get(0);
+        if (n.next != null) {
+            boolean same = prev != null && prev.title.equals(n.next.title) && prev.artist.equals(n.next.artist);
+            up.add(same ? prev : n.next);
+            if (!same) p.coverArt.thumbLater(n.next);
         }
+        p.upNext = up;
         List<SonosClient.Item> nextUp = p.upNext;
         if (st.hasMusic() && !st.isRadio && !nextUp.isEmpty()) p.coverArt.prefetchCover(nextUp.get(0));
         rememberLastWs(st, coord, n.containerName);
@@ -142,6 +130,7 @@ final class WsMode {
         p.exec(new Runnable() {
             @Override public void run() {
                 String err = null;
+                boolean ordered = false;
                 try {
                     if (t == null || wanted.isEmpty()) throw new Exception(T.t("rien à faire"));
                     SonosClient.Room coord = t.byUuid.get(coordUuid);
@@ -155,14 +144,21 @@ final class WsMode {
                     }
                     for (SonosClient.Room r : t.rooms)
                         if (coordUuid.equals(r.coordinatorUuid) && !wanted.contains(r.uuid)) remove.add(r.uuid);
+                    ordered = true;
                     if (!add.isEmpty() || !remove.isEmpty()) SonosWs.modifyGroupMembers(coord.ws(), coord.groupId, add, remove);
                     if (!wanted.contains(coordUuid)) {
                         p.currentCoordUuid = wanted.get(0);      // the new coordinator shows in the next topology read
                     }
-                } catch (Exception e) {
-                    err = e.getMessage();
+                    p.expectGroup(wanted, false);
+                } catch (Exception e) {                                    // a slow answer is not a failure: the result decides
+                    err = String.valueOf(e.getMessage());
+                    app.pochette.tv.core.Journal.w("Sonos", "rooms: " + err);
+                    if (ordered && p.settled(t, wanted, 10000)) {
+                        err = null;
+                        if (!wanted.contains(coordUuid)) p.currentCoordUuid = wanted.get(0);
+                    }
                 }
-                SystemClock.sleep(800);
+                SystemClock.sleep(300);
                 synchronized (p.wake) { p.topoAt = 0; }
                 p.poke();
                 final String fe = err;
