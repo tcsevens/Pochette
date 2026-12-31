@@ -21,7 +21,7 @@ Testée sur un Chromecast Google TV ; interface en français, anglais et espagno
 - **Guide** : une courte visite dans l'app de la télécommande et du menu (Réglages › Guide).
 - **Favoris** : tes favoris et playlists Sonos en grille de pochettes. OK en lance un dans les pièces qui jouent déjà, sans toucher au volume, aux pièces ni au fond d'écran.
 - **Sonos Radio** : ses stations dans les Favoris (masquable dans les réglages).
-- **Jam Party** : tes invités scannent un QR code et ajoutent des chansons à la file Sonos depuis leur téléphone, avec Spotify, Apple Music, Deezer, Amazon Music, TIDAL ou Qobuz (voir plus bas).
+- **Jam Party** : tes invités scannent un QR code et ajoutent des chansons à la file Sonos depuis leur téléphone, avec Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz ou ton propre serveur Navidrome (voir plus bas).
 - **Party games** avec la télé comme maître du jeu : jeux musicaux, quiz, Devine-moi, Dessine-moi et **The Infiltrators**, un jeu à rôles cachés (voir plus bas).
 - **Tes propres fonds d'écran** : envoie jusqu'à trois vidéos (MP4/MOV ou MKV, H.264 ou HEVC, 720p à 4K) depuis ton téléphone et donne-leur un nom.
 - **Signaler un bogue** : Réglages › Avancé › « Journal et signaler un bogue… » affiche un QR code. Sur ton téléphone, tu obtiens un rapport avec les dernières lignes du journal (les identifiants de ta maison, comme les adresses IP et les identifiants Sonos, sont masqués), avec un bouton Copier et un bouton « Envoyer par courriel » vers pochette.support@gmail.com. Rien n'est envoyé si tu ne l'envoies pas toi-même.
@@ -66,7 +66,8 @@ Les invités connectés au même Wi-Fi scannent le QR code de la télé, cherche
 
 - **Apple Music et Deezer** fonctionnent tels quels : il suffit de les cocher dans ta liste de services.
 - **Spotify, Amazon Music, TIDAL et Qobuz** s'autorisent une fois, en scannant un QR code avec ton téléphone (Réglages › Services de musique). Aucun compte développeur n'est nécessaire.
-- Le service doit déjà être ajouté à ton système Sonos. Pochette trouve ceux que tu as.
+- **Navidrome**, pour ceux qui ont leur propre serveur de musique à la maison : Pochette le trouve sur ton réseau, et tu entres une fois un nom et un mot de passe sur ton téléphone. Ses albums et playlists apparaissent alors dans les Favoris, et tes invités peuvent chercher dans ta bibliothèque. Un compte réservé à Pochette, sans droits d'administrateur, est le plus sûr ; rends tes playlists publiques dans Navidrome pour que ce compte les voie. Rien à ajouter dans l'app Sonos.
+- À part Navidrome, le service doit déjà être ajouté à ton système Sonos. Pochette trouve ceux que tu as.
 - La musique doit venir de la file Sonos, par exemple une playlist lancée depuis les Favoris. L'ajout n'est pas possible quand la musique vient de l'app Spotify (Spotify Connect), d'une radio ou de la télé, ni quand l'UPnP est désactivé.
 - YouTube Music n'est pas pris en charge.
 
@@ -84,7 +85,7 @@ Les vidéos d'ambiance de `res/raw/` ne sont pas sous licence GPL : elles vienne
 ## Organisation du code
 Les sources sont dans `src/app/pochette/tv/` :
 - `core/` préférences, traductions (`T`), état de la lecture, liste des ambiances, utilitaires
-- `sonos/` `SonosClient` (UPnP/SOAP local), `SonosWs` et `WsWatch` (API websocket locale), `Discovery` et `SonosMdns` (recherche des enceintes), `Poller` (boucle d'état) avec `Covers`, `UpNext` et `WsMode` (pochettes, titres suivants, mode websocket seul), `MusicServices` et `Smapi` (recherche et ajout des chansons des services de musique), `SonosRadio`
+- `sonos/` `SonosClient` (UPnP/SOAP local), `SonosWs` et `WsWatch` (API websocket locale), `Discovery` et `SonosMdns` (recherche des enceintes), `Poller` (boucle d'état) avec `Covers`, `UpNext` et `WsMode` (pochettes, titres suivants, mode websocket seul), `MusicServices` et `Smapi` (recherche et ajout des chansons des services de musique), `Subsonic` (serveur Navidrome), `SonosRadio`
 - `media/` paroles (LRCLIB) et biographie de l'artiste
 - `ui/` `NowPlayingView` (rendu), `MenuOverlay`, outils de dessin (`IdleScreen`, `DiscArt`, `RadioScene`, `Icons`, `Draw`), vues d'info et de partage, fond vidéo
 - `theme/` fonds d'écran : `Themes`, `Scenes*`, `ThemePreview`
@@ -93,7 +94,7 @@ Les sources sont dans `src/app/pochette/tv/` :
 - `MainActivity` relie le tout et aiguille les touches de la télécommande
 
 ## Sans affiliation
-Projet indépendant, sans lien avec Sonos, Inc. ni aucun service de musique. Sonos, Spotify, Apple Music, Deezer, Amazon Music, TIDAL et Qobuz sont des marques de leurs propriétaires, citées ici seulement pour dire avec quoi Pochette fonctionne. Sonos s'appuie sur une API locale non officielle qui peut changer. Voir `NOTICE.md`. Code sous GNU GPL v3 (`LICENSE`), sauf les vidéos et les questions du quiz (voir `NOTICE.md`) : si tu distribues une version modifiée, tu dois en partager le code source sous la même licence. Copyright (C) 2026 Pochette contributors. Les versions publiées avant le 24 novembre 2026 (jusqu'à la 1.0.32) l'ont été sous licence MIT et le restent. Développé avec l'IA Claude.
+Projet indépendant, sans lien avec Sonos, Inc. ni aucun service de musique. Sonos, Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz et Navidrome sont des marques de leurs propriétaires, citées ici seulement pour dire avec quoi Pochette fonctionne. Sonos s'appuie sur une API locale non officielle qui peut changer. Voir `NOTICE.md`. Code sous GNU GPL v3 (`LICENSE`), sauf les vidéos et les questions du quiz (voir `NOTICE.md`) : si tu distribues une version modifiée, tu dois en partager le code source sous la même licence. Copyright (C) 2026 Pochette contributors. Les versions publiées avant le 24 novembre 2026 (jusqu'à la 1.0.32) l'ont été sous licence MIT et le restent. Développé avec l'IA Claude.
 
 ## Crédits
 Vidéos d'ambiance de [Pixabay](https://pixabay.com), sous la Pixabay Content License. Merci à leurs auteurs : Monk_Vadim, JusticeTran, LofiPlace, Joe_hackney, BackgroundsCHAIR, victorsteep, doktorkleinmusic, Girl_From_Nowhere, tramp963, Mohamed_hassan, dlabiebrzy et Pauline_17 (liens dans `NOTICE.md`). Les prévisions viennent d'[Open-Meteo](https://open-meteo.com).

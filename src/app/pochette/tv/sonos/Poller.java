@@ -787,7 +787,7 @@ public final class Poller {
         }
         if (mediaUri.startsWith("x-rincon:")) throw new StaleTopology("this speaker follows another one");
 
-        st.source = TrackState.sourceFor(st.uri);
+        st.source = services.fromServer(st.uri) ? "Navidrome" : TrackState.sourceFor(st.uri);
         String cls = SonosClient.tag(didl, "class").toLowerCase();
         String lu = st.uri.toLowerCase();
         st.isPodcast = cls.contains("podcast") || cls.contains("audiobook") || lu.contains("episode") || lu.contains("podcast");
@@ -1078,8 +1078,84 @@ public final class Poller {
         try { launchAmbiance(a, services.radio().item(e), cb); } catch (Exception ex) { cb.done(ex.getMessage()); }
     }
 
+    /** What the owner's music server holds. */
+    public void loadLibrary(final String kind, final Library cb) {
+        new Thread(new Runnable() { @Override public void run() {
+            List<Subsonic.Entry> l = null;
+            String err = null;
+            try {
+                Subsonic s = services.server();
+                if (s == null) throw new Exception(T.t("serveur non connecté"));
+                l = s.list(kind);
+            } catch (Exception ex) {
+                app.pochette.tv.core.Journal.w("Navidrome", ex);
+                err = T.t("ton serveur ne répond pas");
+            }
+            final List<Subsonic.Entry> fl = l;
+            final String fe = err;
+            main.post(new Runnable() { @Override public void run() { cb.got(fl, fe); } });
+        } }, "pochette-library").start();
+    }
+    public interface Library { void got(List<Subsonic.Entry> l, String error); }
+
+    /** Plays an album or a playlist of the owner's server in the rooms already playing, from the Sonos queue. */
+    public void playLibrary(final Subsonic.Entry e, final boolean shuffle, final Done cb) {
+        if (upnpOff) { cb.done(T.t("active l'UPnP dans l'app Sonos")); return; }
+        new Thread(new Runnable() { @Override public void run() {
+            final SonosClient.Item it = new SonosClient.Item();
+            String err = null;
+            try {
+                Subsonic s = services.server();
+                if (s == null) throw new Exception("no server");
+                it.title = e.title;
+                it.uri = "navidrome:" + e.kind;
+                it.songs = new ArrayList<String[]>();
+                for (Subsonic.Track t : s.songs(e)) it.songs.add(new String[] { s.uri(t), s.meta(t) });
+                if (it.songs.isEmpty()) err = T.t("aucune chanson ici");
+                else if (shuffle) it.songs.add(0, it.songs.remove(new java.util.Random().nextInt(it.songs.size())));
+            } catch (Exception ex) {
+                app.pochette.tv.core.Journal.w("Navidrome", ex);
+                err = T.t("ton serveur ne répond pas");
+            }
+            final String fe = err;
+            main.post(new Runnable() { @Override public void run() {
+                if (fe != null) { cb.done(fe); return; }
+                Ambiance a = new Ambiance();
+                a.name = a.fav = e.title;
+                a.volume = -1;
+                a.shuffle = shuffle;
+                launchAmbiance(a, it, cb);
+            } });
+        } }, "pochette-library").start();
+    }
+
+    /** Changes at each launch: a queue still being filled for the one before stops there. */
+    private final java.util.concurrent.atomic.AtomicInteger filling = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** The first song plays already: adds the others behind it. Stops when the queue is no longer ours (it became shorter). */
+    private void fillQueue(final String ip, final List<String[]> songs) {
+        final int mine = filling.get();
+        Thread th = new Thread(new Runnable() { @Override public void run() {
+            int length = 1, n = 1, no = 0;
+            for (; n < songs.size() && filling.get() == mine && no < 3; n++) {
+                try {
+                    int now = SonosClient.append(ip, songs.get(n)[0], songs.get(n)[1]);
+                    if (now > 0 && now <= length) { app.pochette.tv.core.Journal.i("Navidrome", "the queue was replaced"); break; }
+                    if (now > 0) length = now;
+                    no = 0;
+                } catch (Exception ex) { no++; app.pochette.tv.core.Journal.w("Navidrome", "song left out: " + ex.getMessage()); }
+            }
+            app.pochette.tv.core.Journal.i("Navidrome", n + " of " + songs.size() + " songs in the queue");
+            queueKey = "";
+            poke();
+        } }, "pochette-fill");
+        th.setDaemon(true);
+        th.start();
+    }
+
     /** {@code direct}: play this instead of looking for the ambiance's favourite. */
     private void launchAmbiance(final Ambiance a, final SonosClient.Item direct, final Done cb) {
+        filling.incrementAndGet();
         if (upnpOff) { ws.launchAmbianceWs(a, cb); return; }
         exec(new Runnable() {
             @Override public void run() {
@@ -1188,6 +1264,11 @@ public final class Poller {
                         SonosClient.setUri(ip, "x-rincon-queue:" + coord.uuid + "#0", "");
                         try { SonosClient.setShuffle(ip, a.shuffle); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
                         try { SonosClient.seekTrack(ip, a.randomStart ? randomTrack(ip) : 1); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
+                    } else if (fav.songs != null) {
+                        SonosClient.clearQueue(ip);
+                        SonosClient.append(ip, fav.songs.get(0)[0], fav.songs.get(0)[1]);
+                        SonosClient.setUri(ip, "x-rincon-queue:" + coord.uuid + "#0", "");
+                        try { SonosClient.setShuffle(ip, a.shuffle); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
                     } else if (fav.isStream()) {
                         SonosClient.setUri(ip, fav.uri, fav.meta);
                     } else {
@@ -1236,6 +1317,7 @@ public final class Poller {
                         }
                     }
                     SonosClient.play(ip);
+                    if (!wsDone && fav.songs != null) fillQueue(ip, fav.songs);
                     verifyLater(ip, coord.uuid, a.fav, a.shuffle);
                     try { SonosClient.sleepTimer(ip, a.sleepMin); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
 

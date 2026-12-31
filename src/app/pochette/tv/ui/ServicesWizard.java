@@ -36,6 +36,7 @@ final class ServicesWizard {
         tick = new boolean[ms.all.length];
         for (int i = 0; i < tick.length; i++) tick[i] = ms.likely(ms.all[i]);
         line.setStyle(Paint.Style.STROKE);
+        if (server.edit()) { todo.add(ms.navidrome); at = -1; step = 1; next(); }
         line.setStrokeCap(Paint.Cap.ROUND);
     }
 
@@ -53,7 +54,7 @@ final class ServicesWizard {
             else if (ok && cur < n) tick[cur] = !tick[cur];
             else if (ok) begin();
         } else if (step == 1) {
-            if (code == KeyEvent.KEYCODE_BACK) { leave(); step = 0; }
+            if (code == KeyEvent.KEYCODE_BACK) { leave(); if (server.edit()) return false; step = 0; }
             else if (okAt > 0) { if (ok) next(); }
             else if (code == KeyEvent.KEYCODE_DPAD_RIGHT && now().byHand) sel = 1;
             else if (code == KeyEvent.KEYCODE_DPAD_LEFT) sel = 0;
@@ -97,7 +98,7 @@ final class ServicesWizard {
     void draw(Canvas c, int w, int h, float s, Typeface bold, Typeface regular) {
         if (step == 1) {
             long t = System.nanoTime() / 1000000;
-            if (okAt == 0 && ms.authorised(now())) okAt = t;
+            if (okAt == 0 && server.connected(now())) okAt = t;
             else if (okAt > 0 && t - okAt > 2500) next();             // seen long enough: the next one
         }
         float x = 90 * s;
@@ -106,25 +107,26 @@ final class ServicesWizard {
             v.txt(c, T.t("Coche ceux que tu utilises dans ton app Sonos"), x, 225 * s, 36, GOLD, regular, Paint.Align.LEFT, s);
             for (int i = 0; i < ms.all.length; i++) {
                 MusicServices.Service a = ms.all[i];
-                float y = (290 + i * 84) * s;
-                RectF r = new RectF(x, y, x + 800 * s, y + 72 * s);
+                float y = (280 + i * 75) * s;
+                RectF r = new RectF(x, y, x + 800 * s, y + 65 * s);
                 fill.setColor(cur == i ? 0x33FFFFFF : 0x14FFFFFF);
                 c.drawRoundRect(r, 14 * s, 14 * s, fill);
                 if (cur == i) { line.setColor(GOLD); line.setStrokeWidth(3 * s); c.drawRoundRect(r, 14 * s, 14 * s, line); }
-                RectF b = new RectF(x + 22 * s, y + 18 * s, x + 58 * s, y + 54 * s);
+                RectF b = new RectF(x + 22 * s, y + 14 * s, x + 58 * s, y + 50 * s);
                 if (tick[i]) {
                     fill.setColor(GREEN); c.drawRoundRect(b, 8 * s, 8 * s, fill);
                     line.setColor(0xFF16102E); line.setStrokeWidth(5 * s);
                     c.drawLine(b.left + 8 * s, b.top + 19 * s, b.left + 15 * s, b.top + 26 * s, line);
                     c.drawLine(b.left + 15 * s, b.top + 26 * s, b.left + 28 * s, b.top + 11 * s, line);
                 } else { line.setColor(DIM); line.setStrokeWidth(3 * s); c.drawRoundRect(b, 8 * s, 8 * s, line); }
-                v.txt(c, a.name, x + 86 * s, y + 48 * s, 34, WHITE, bold, Paint.Align.LEFT, s);
-                if (tick[i]) v.txt(c, ms.usable(a) ? T.t("Prêt") : T.t("À connecter"), x + 776 * s, y + 47 * s, 28, ms.usable(a) ? GREEN : DIM, regular, Paint.Align.RIGHT, s);
+                v.txt(c, a.name, x + 86 * s, y + 44 * s, 34, WHITE, bold, Paint.Align.LEFT, s);
+                if (tick[i]) v.txt(c, ms.usable(a) ? T.t("Prêt") : T.t("À connecter"), x + 776 * s, y + 43 * s, 28, ms.usable(a) ? GREEN : DIM, regular, Paint.Align.RIGHT, s);
             }
-            button(c, T.t("Continuer"), x, 820 * s, cur == ms.all.length, s, bold);
+            button(c, T.t("Continuer"), x, 835 * s, cur == ms.all.length, s, bold);
             float rx = 1010 * s, rw = w - 90 * s - rx;
             float y = v.wrap(c, T.t("Apple Music et Deezer fonctionnent tout de suite."), rx, 330 * s, 32, WHITE, regular, rw, s) + 24 * s;
             y = v.wrap(c, T.t("Pour les autres, la télé te guide : un QR code à scanner et ton compte à connecter, une seule fois."), rx, y, 32, WHITE, regular, rw, s) + 24 * s;
+            y = v.wrap(c, T.t("Navidrome est pour ceux qui ont leur propre serveur de musique à la maison."), rx, y, 32, WHITE, regular, rw, s) + 24 * s;
             if (ms.youtubeSeen()) v.wrap(c, T.t("YouTube Music n'est pas pris en charge."), rx, y, 28, DIM, regular, rw, s);
             hint(c, T.t("▲ ▼ : choisir  ·  OK : cocher  ·  Retour : fermer"), s, regular);
         } else if (step == 1) one(c, w, s, bold, regular);
@@ -157,7 +159,7 @@ final class ServicesWizard {
         }
         float y = 270 * s;
         y = item(c, 1, T.t("Scanne ce QR code avec ton téléphone."), x, y, mw, s, bold, regular);
-        y = item(c, 2, "tidal".equals(a.slug) ? T.t("Connecte-toi à ton compte. Un code peut t'arriver par e-mail. Puis accepte la connexion à Sonos.")
+        y = item(c, 2, a.local() ? T.t("Vérifie l'adresse de ton serveur, puis entre ton nom d'utilisateur et ton mot de passe.") : "tidal".equals(a.slug) ? T.t("Connecte-toi à ton compte. Un code peut t'arriver par e-mail. Puis accepte la connexion à Sonos.")
                 : T.t("Connecte-toi à ton compte, puis accepte la connexion à Sonos."), x, y, mw, s, bold, regular);
         y = item(c, 3, a.byHand ? T.t("Quand c'est accepté, ne touche plus au téléphone : appuie sur OK ici, avec la télécommande.")
                 : T.t("C'est tout : la télé le voit et continue toute seule."), x, y, mw, s, bold, regular);
@@ -167,16 +169,18 @@ final class ServicesWizard {
         String st = server.checking() ? T.t("Vérification…") : note.length() > 0 ? note
                 : server.failed().length() > 0 ? T.t("Le service n'a pas répondu. Scanne de nouveau le QR code.")
                 : ms.refused(a) ? T.t("Pas encore accepté. Scanne de nouveau le QR code et recommence.")
+                : a.local() ? server.foundAt() == null ? T.t("Recherche de ton serveur…") : server.foundAt().length() > 0 ? T.t("Serveur trouvé : ") + server.foundAt() : ""
                 : ms.waiting(a) ? T.t("En attente de ton accord…") : "";
         v.wrap(c, st, x, y + 14 * s, 30, bad || note.length() > 0 ? RED : GOLD, regular, mw, s);
         float bx = x;
         if (a.byHand) bx = button(c, T.t("C'est accepté"), bx, 770 * s, sel == 0, s, bold) + 30 * s;
-        button(c, T.t("Passer"), bx, 770 * s, !a.byHand || sel == 1, s, bold);
+        if (!server.edit()) button(c, T.t("Passer"), bx, 770 * s, !a.byHand || sel == 1, s, bold);
         v.qr(c, server.url(a), x0, y0, size);
         v.txt(c, server.url(a).replace("http://", ""), x0 + size / 2f, y0 + size + 46 * s, 22, 0x90FFFFFF, regular, Paint.Align.CENTER, s);
-        v.wrap(c, T.t("Pochette passe par l'accès que le service prévoit pour Sonos : il reçoit l'identifiant de ton système Sonos et le numéro de série d'une enceinte, et peut fermer cet accès un jour. L'autorisation reste sur cette télé."),
+        v.wrap(c, a.local() ? T.t("La télé garde l'adresse et une clé d'accès, jamais ton mot de passe. Les enceintes reçoivent cette clé pour lire la musique : un compte réservé à Pochette est le plus sûr.")
+                : T.t("Pochette passe par l'accès que le service prévoit pour Sonos : il reçoit l'identifiant de ton système Sonos et le numéro de série d'une enceinte, et peut fermer cet accès un jour. L'autorisation reste sur cette télé."),
                 x, 910 * s, 21, 0x90FFFFFF, regular, mw, s);
-        hint(c, a.byHand ? T.t("◀ ▶ : choisir  ·  OK : valider  ·  Retour : ma liste") : T.t("OK : passer  ·  Retour : ma liste"), s, regular);
+        hint(c, a.byHand ? T.t("◀ ▶ : choisir  ·  OK : valider  ·  Retour : ma liste") : server.edit() ? T.t("Retour : fermer") : T.t("OK : passer  ·  Retour : ma liste"), s, regular);
     }
 
     private float item(Canvas c, int n, String t, float x, float y, float mw, float s, Typeface bold, Typeface regular) {

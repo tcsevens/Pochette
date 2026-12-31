@@ -5,6 +5,7 @@ import app.pochette.tv.core.T;
 import app.pochette.tv.sonos.Poller;
 import app.pochette.tv.sonos.SonosClient;
 import app.pochette.tv.sonos.SonosRadio;
+import app.pochette.tv.sonos.Subsonic;
 import app.pochette.tv.ui.MenuOverlay;
 
 import java.util.ArrayList;
@@ -28,11 +29,12 @@ public final class FavMenu {
         arrange = false; arrangeSel = null; path.clear();
         favorites.reload();
         if (env.poller() != null && !env.poller().services.hasRadio()) env.poller().services.scanLater();
+        libraryCovers();
     }
 
     // ---- Sonos Radio: its own list inside the section
 
-    private static final class Folder { String title; String from; List<SonosRadio.Entry> list; String error; }
+    private static final class Folder { String title; String from; List<SonosRadio.Entry> list; String error; List<Subsonic.Entry> own; String kind; }
     /** The folders opened, the last one is on screen; empty: the favourites. */
     private final List<Folder> path = new ArrayList<Folder>();
 
@@ -52,9 +54,74 @@ public final class FavMenu {
         env.menu().refresh();
     }
 
+    // ---- the owner's music server: its covers, one list at a time
+
+    /** The lists of the library, in the order of their buttons. */
+    private static final String[] LISTS = { "newest", "albums", "playlists" };
+    private static String listName(String k) { return k.equals("newest") ? T.t("Albums récents") : k.equals("albums") ? T.t("Tous les albums") : T.t("Playlists"); }
+
+    private void openLibrary(String kind, String from) {
+        final Folder f = new Folder();
+        f.title = "Navidrome";
+        f.kind = kind;
+        f.from = from;
+        path.add(f);
+        loadLibrary(f, true);
+    }
+
+    private void loadLibrary(final Folder f, final boolean enter) {
+        final String kind = f.kind;
+        f.own = null; f.error = null;
+        env.poller().loadLibrary(kind, new Poller.Library() {
+            @Override public void got(List<Subsonic.Entry> l, String error) {
+                if (!kind.equals(f.kind)) return;                                   // another list was chosen meanwhile
+                f.own = l == null ? new ArrayList<Subsonic.Entry>() : l; f.error = error;
+                if (path.isEmpty() || path.get(path.size() - 1) != f) return;       // left meanwhile
+                env.menu().refresh();
+                if (enter && !f.own.isEmpty()) env.menu().focusOn("n:0");
+            }
+        });
+        env.menu().refresh();
+        focusLater("nl:" + kind);
+    }
+
+    private void playLibrary(Subsonic.Entry e) {
+        final String label = e.title;
+        env.view().showToast(T.t("Lecture : ") + label + "…", 4000);
+        env.musicStarted();
+        env.menu().hide();
+        env.poller().playLibrary(e, env.prefs().gameInt("favshuffle", 0) == 1, new Poller.Done() {
+            @Override public void done(String error) {
+                if (error != null) env.view().showToast(T.t("Impossible de lancer « ") + label + T.t(" » : ") + error, 6000);
+            }
+        });
+    }
+
+    private List<MenuOverlay.Row> libraryRows(Folder f) {
+        List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
+        out.add(MenuOverlay.Row.head(f.title));
+        out.add(MenuOverlay.Row.toggle("fshuffle", T.t("Lecture aléatoire"), env.prefs().gameInt("favshuffle", 0) == 1));
+        for (String k : LISTS) {
+            MenuOverlay.Row b = MenuOverlay.Row.button("nl:" + k, listName(k));
+            b.lit = k.equals(f.kind);
+            out.add(b);
+        }
+        if (f.error != null) out.add(MenuOverlay.Row.text(T.t("Impossible de lire Navidrome : ") + f.error));
+        else if (f.own == null) out.add(MenuOverlay.Row.text(T.t("Chargement…")));
+        else if (f.own.isEmpty()) out.add(MenuOverlay.Row.text(f.kind.equals("playlists") ? T.t("Rien ici. Une playlist doit être publique dans Navidrome pour que le compte de Pochette la voie.") : T.t("Aucun album ici.")));
+        else for (int i = 0; i < f.own.size(); i++) {
+            Subsonic.Entry e = f.own.get(i);
+            List<String> art = null;
+            if (e.art.length() > 0) { art = new ArrayList<String>(); art.add(e.art); }
+            out.add(MenuOverlay.Row.cover("n:" + i, e.title, e.sub, art));
+        }
+        return out;
+    }
+
     private List<MenuOverlay.Row> radioRows() {
         List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
         Folder f = path.get(path.size() - 1);
+        if (f.kind != null) return libraryRows(f);
         out.add(MenuOverlay.Row.head(f.title));
         if (f.error != null) out.add(MenuOverlay.Row.text(T.t("Impossible de lire Sonos Radio : ") + f.error));
         else if (f.list == null) out.add(MenuOverlay.Row.text(T.t("Chargement…")));
@@ -104,6 +171,7 @@ public final class FavMenu {
         if (favorites.error() != null) {
             out.add(MenuOverlay.Row.text(T.t("Impossible de lire les favoris : ") + favorites.error()));
             if (radio) out.add(tile("radio", null));
+            if (library()) out.add(own());
             return out;
         }
         List<SonosClient.Item> l = favorites.list();
@@ -113,7 +181,26 @@ public final class FavMenu {
             if (l.size() > 1) out.add(MenuOverlay.Row.button("farrange", T.t("Réorganiser")));
         }
         for (int i = 0; i < l.size(); i++) out.add(tile(l.get(i).kind == Favorites.RADIO ? "radio" : "f:" + i, l.get(i)));
+        if (library()) out.add(own());
         return out;
+    }
+
+    private boolean library() { return env.poller() != null && env.poller().services.hasLibrary() && !env.poller().upnpOff(); }
+    private MenuOverlay.Row own() { return MenuOverlay.Row.cover("navi", "Navidrome", T.t("Tes playlists et tes albums"), mosaic); }
+
+    /** The covers of the latest albums of the server, for its tile. */
+    private List<String> mosaic;
+    private void libraryCovers() {
+        if (!library()) { mosaic = null; return; }
+        env.poller().loadLibrary("newest", new Poller.Library() {
+            @Override public void got(List<Subsonic.Entry> l, String error) {
+                if (l == null) return;                                   // no answer: the last ones stay
+                List<String> a = new ArrayList<String>();
+                for (Subsonic.Entry e : l) if (e.art.length() > 0 && a.size() < 4) a.add(e.art);
+                mosaic = a.isEmpty() ? null : a;
+                env.menu().refresh();
+            }
+        });
     }
 
     /** One favourite with its cover; null: Sonos Radio. */
@@ -130,7 +217,7 @@ public final class FavMenu {
     }
 
     /** The section shows the covers; false while a list of stations is open. */
-    public boolean covers() { return path.isEmpty(); }
+    public boolean covers() { return path.isEmpty() || path.get(path.size() - 1).kind != null; }
 
     private void focusLater(final String... ids) {                    // after the menu has put the cursor at the top
         env.menu().post(new Runnable() { @Override public void run() { env.menu().focusOn(ids); } });
@@ -167,6 +254,22 @@ public final class FavMenu {
     public void activate(String id) {
         if ("rback".equals(id)) { back(); return; }
         if ("radio".equals(id) && env.poller() != null) { openRadio(null, id); return; }
+        if ("navi".equals(id) && env.poller() != null) { openLibrary("newest", id); return; }
+        if (id.startsWith("nl:") && !path.isEmpty() && env.poller() != null) {
+            Folder f = path.get(path.size() - 1);
+            String k = id.substring(3);
+            if (k.equals(f.kind) && f.error == null) return;
+            f.kind = k;
+            loadLibrary(f, false);
+            return;
+        }
+        if (id.startsWith("n:") && !path.isEmpty()) {
+            List<Subsonic.Entry> l = path.get(path.size() - 1).own;
+            int i = Integer.parseInt(id.substring(2));
+            if (l == null || i >= l.size() || env.poller() == null) return;
+            playLibrary(l.get(i));
+            return;
+        }
         if (id.startsWith("r:") && !path.isEmpty()) {
             List<SonosRadio.Entry> l = path.get(path.size() - 1).list;
             int i = Integer.parseInt(id.substring(2));

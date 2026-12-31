@@ -250,6 +250,13 @@ public final class SonosClient {
                 + "</EnqueuedURIMetaData><DesiredFirstTrackNumberEnqueued>" + pos + "</DesiredFirstTrackNumberEnqueued><EnqueueAsNext>0</EnqueueAsNext>");
     }
 
+    /** Adds a song at the end of the queue; returns the new length, 0 when the speaker does not say. */
+    static int append(String ip, String uri, String meta) throws Exception {
+        String r = avt(ip, "AddURIToQueue", "<EnqueuedURI>" + escape(uri) + "</EnqueuedURI><EnqueuedURIMetaData>" + escape(meta)
+                + "</EnqueuedURIMetaData><DesiredFirstTrackNumberEnqueued>0</DesiredFirstTrackNumberEnqueued><EnqueueAsNext>0</EnqueueAsNext>");
+        try { return Integer.parseInt(tag(r, "NewQueueLength").trim()); } catch (NumberFormatException e) { return 0; }
+    }
+
     private static void addToQueue0(String ip, String uri, String meta) throws Exception {
         avt(ip, "AddURIToQueue", "<EnqueuedURI>" + escape(uri) + "</EnqueuedURI><EnqueuedURIMetaData>" + escape(meta)
                 + "</EnqueuedURIMetaData><DesiredFirstTrackNumberEnqueued>0</DesiredFirstTrackNumberEnqueued><EnqueueAsNext>0</EnqueueAsNext>");
@@ -274,6 +281,8 @@ public final class SonosClient {
         public android.graphics.Bitmap thumb;
         /** Sonos playlists: up to four covers of its songs, for a mosaic. */
         public List<String> arts;
+        /** Songs of the owner's server, put in the queue one by one: address and description. */
+        public List<String[]> songs;
 
         /** Radio-like item: played directly; anything else goes through the queue. */
         public boolean isStream() {

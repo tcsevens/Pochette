@@ -170,7 +170,7 @@ public final class SettingsMenu {
                     out.add(MenuOverlay.Row.text("Weather data by Open-Meteo.com (CC BY 4.0) : https://open-meteo.com/"));
                     out.add(MenuOverlay.Row.text(T.t("Questions du quiz « Pop & geek » : Open Trivia DB (opentdb.com), licence CC BY-SA 4.0, sélectionnées et traduites.")));
                     out.add(MenuOverlay.Row.text(T.t("Jeu The Infiltrators : mécanique de Secret Hitler (Mike Boxleiter, Tommy Maranges, Max Temkin, Mac Schubert), licence CC BY-NC-SA 4.0, règles réécrites et thèmes originaux. Polices Playfair Display (OFL), Special Elite et Mountains of Christmas (Apache 2.0).")));
-                    out.add(MenuOverlay.Row.text(T.t("Sonos, Spotify, Deezer, Apple Music, Amazon Music, TIDAL et Qobuz sont des marques de leurs propriétaires.")));
+                    out.add(MenuOverlay.Row.text(T.t("Sonos, Spotify, Deezer, Apple Music, Amazon Music, TIDAL, Qobuz et Navidrome sont des marques de leurs propriétaires.")));
                     break;
                 }
                 out.add(MenuOverlay.Row.text("Pochette " + versionName() + " · " + T.t("Ton Sonos sur grand écran. Gratuite, libre, sans pub.")));
@@ -236,6 +236,8 @@ public final class SettingsMenu {
             menu.refresh();
         } else if ("svcauth".equals(id)) {
             startServicesSetup();
+        } else if ("svcnavi".equals(id)) {
+            startServicesSetup(true);
         } else if ("svcforget".equals(id)) {
             if (env.poller() == null) return;
             env.poller().services.forgetAll();
@@ -389,14 +391,16 @@ public final class SettingsMenu {
         }
         out.add(MenuOverlay.Row.text(T.t("Tu utilises un autre service ? Clique ci-dessous pour le configurer maintenant et profiter de la Jam Party.")));
         out.add(MenuOverlay.Row.action("svcauth", T.t("Configurer mes services…")));
+        if (ms.hasLibrary() || ms.expired(ms.navidrome)) out.add(MenuOverlay.Row.action("svcnavi", T.t("Modifier le serveur Navidrome…")));
         if (ms.anyAuthorised()) out.add(MenuOverlay.Row.action("svcforget", T.t("Oublier les autorisations")));
         if (ms.youtubeSeen()) out.add(MenuOverlay.Row.text(T.t("YouTube Music n'est pas pris en charge : Google n'ouvre pas sa recherche aux autres applis.")));
     }
 
     /** The page where the music services of the shared queue are authorised, from a phone. */
-    public void startServicesSetup() {
+    public void startServicesSetup() { startServicesSetup(false); }
+    private void startServicesSetup(boolean navidrome) {
         if (env.poller() == null) return;
-        app.pochette.tv.party.ServiceSetupServer a = new app.pochette.tv.party.ServiceSetupServer(env.poller().services);
+        app.pochette.tv.party.ServiceSetupServer a = new app.pochette.tv.party.ServiceSetupServer(env.poller().services, navidrome);
         if (!a.start()) { menu.say("", T.t("Impossible de démarrer la page pour téléphone"), 3000); return; }
         menu.hide();
         shareView.openServices(a);

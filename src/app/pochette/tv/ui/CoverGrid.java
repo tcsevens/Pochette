@@ -91,7 +91,9 @@ final class CoverGrid {
         float pad = 37f * s, gap = 19f * s, x0 = px + pad, w = W - px - 2 * pad;
         boolean sorting = false, grabbed = false;
         text(30f * s, bold, 0xFFFFFFFF);
-        c.drawText(T.t("Favoris"), x0, 60f * s, tp);
+        String title = T.t("Favoris");
+        for (MenuOverlay.Row r : rows) if (r.kind == MenuOverlay.ROW_TEXT && r.dot == -1) title = r.label;          // a library opened from the favourites
+        c.drawText(title, x0, 60f * s, tp);
 
         float right = W - pad;
         for (int k = pills.size() - 1; k >= 0; k--) {
@@ -100,7 +102,7 @@ final class CoverGrid {
             right = pill(c, r, right, 50f * s, s, pills.get(k) == focus) - 12f * s;
         }
         float top = 114f * s;
-        for (MenuOverlay.Row r : rows) if (r.kind == MenuOverlay.ROW_TEXT) {
+        for (MenuOverlay.Row r : rows) if (r.kind == MenuOverlay.ROW_TEXT && r.dot != -1) {
             StaticLayout l = lay(r.label, w, 16f * s, regular, 0xB3FFFFFF, 3);
             c.save(); c.translate(x0, top - 10f * s); l.draw(c); c.restore();
             top += l.getHeight() + 14f * s;
@@ -189,6 +191,10 @@ final class CoverGrid {
         fill.setColor(focused ? 0xFFFFFFFF : 0x1FFFFFFF);
         c.drawRoundRect(rf, h / 2f, h / 2f, fill);
         c.drawText(r.label, x - w + 16f * s, cy + 6f * s, tp);
+        if (r.lit) {                                                        // the list on screen
+            stroke.setColor(FOCUS); stroke.setStrokeWidth(2.4f * s);
+            c.drawRoundRect(rf, h / 2f, h / 2f, stroke);
+        }
         if (toggle) {
             float r0 = 10f * s, l = x - 16f * s - 36f * s;
             rf.set(l, cy - r0, l + 36f * s, cy + r0);

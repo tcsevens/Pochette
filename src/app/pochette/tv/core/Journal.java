@@ -63,8 +63,12 @@ public final class Journal {
         return s.length() > 4000 ? s.substring(0, 4000) : s;
     }
 
-    private static void add(String level, String tag, String msg) {
+    /** The addresses of a personal music server carry its access key: cut before it. */
+    static String safe(String m) { return m.replaceAll("(?i)((?:/|%2f)rest(?:/|%2f)[a-z0-9]+)[^\\s<\"']*", "$1"); }
+
+    private static void add(String level, String tag, String raw) {
         if (dir == null) return;
+        String msg = safe(raw == null ? "" : raw);
         long now = System.currentTimeMillis();
         String key = level + tag + msg;
         synchronized (Journal.class) {

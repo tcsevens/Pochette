@@ -70,7 +70,7 @@ The TV app embeds both fonts and serves them to the phones on the local network 
   stored or redistributed by this project; the feature can be turned off in the menu.
 - **Biographies** shown on the info page come from Wikipedia and are available under CC BY-SA 4.0.
 - **Music services** of Jam Party (optional): songs are searched with the authorisation the owner of the TV gives, or through
-  the public search of Deezer and Apple (iTunes Search API). Spotify, Apple Music, Deezer, Amazon Music, TIDAL and Qobuz are
+  the public search of Deezer and Apple (iTunes Search API). Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz and Navidrome are
   trademarks of their respective owners. This project is not affiliated with or endorsed by any of them.
 - **Sonos** is a trademark of Sonos, Inc. This project is not affiliated with or endorsed by Sonos. It uses the local
   UPnP interface that Sonos speakers expose on the home network, which is not an official or supported API.

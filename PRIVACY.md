@@ -27,6 +27,7 @@ Only these, and only when the related feature is used:
 | [ipwho.is](https://ipwho.is), then [ipapi.co](https://ipapi.co) if the first fails | Finding your approximate location for the weather, only when you have not typed a city | Your IP address, as any website receives it; only the approximate position it returns is kept, on your TV |
 | [Deezer](https://developers.deezer.com) and [iTunes Search](https://performance-partners.apple.com/search-api) | Jam Party: searching Deezer and Apple Music, only for the ones you switched on | The words a guest types in the search |
 | Spotify, Amazon Music, TIDAL and Qobuz | Jam Party: searching the services you authorised | The words a guest types in the search, the authorisation the service gave you, the identifier of your Sonos system and the serial number of one of your speakers; see below |
+| Your own Navidrome server | Its albums, playlists and covers in the Favourites, and searching it in Jam Party | The user name you entered, an access key made from your password, and the words a guest types in the search; see below |
 | Sonos Radio | Its stations in the Favourites | A request for the list of stations, with the serial number of one of your speakers and, where the service asks for it, the identifier of your Sonos system |
 
 These services have their own privacy policies and receive your IP address like any website would.
@@ -42,6 +43,14 @@ Your guests give no name and no account: only the words they search for are sent
 
 Up to version 1.3.9, Pochette could be linked to a Spotify developer app of your own. This link no longer exists, and the update
 erases its Client ID and tokens from your TV.
+
+### Your own music server (optional)
+If you choose Navidrome in the settings, your TV looks for it by asking the devices of your home network on port 4533. You enter
+the address, a user name and a password on a page served by your TV. The password is not kept: the TV stores the address, the user
+name and an access key made from the password. To play a song, your speakers receive its address on your server, which holds this
+user name and key; it stays in the Sonos queue until the queue is replaced. An account just for Pochette, without administrator
+rights, is therefore the safest. The key is left out of the backup file and of the log. "Forget the authorisations" removes it from
+the TV; changing the password of that account in Navidrome makes the key useless everywhere.
 
 ## What the app does not do
 - It does not use analytics, crash-reporting services, advertising or trackers.
@@ -61,4 +70,4 @@ If this policy changes, the new version will be published in this repository wit
 ## Contact
 Open an issue at <https://github.com/tcsevens/Pochette/issues> or write to pochette.support@gmail.com.
 
-*Sonos, Spotify, Apple Music, Deezer, Amazon Music, TIDAL and Qobuz are trademarks of their respective owners. Pochette is an independent project, not affiliated with or endorsed by any of them.*
+*Sonos, Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz and Navidrome are trademarks of their respective owners. Pochette is an independent project, not affiliated with or endorsed by any of them.*

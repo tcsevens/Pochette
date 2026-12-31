@@ -445,7 +445,7 @@ public final class GuideView extends View {
         float x = 960, mw = w - 110 - x, y = 250;
         y = para(c, x, y, T.t("À quoi ça sert ?"), T.t("Tes invités scannent le QR code du bouton « Jam Party » et ajoutent des chansons à la file Sonos, sans appli ni compte."), mw);
         y = para(c, x, y, T.t("Apple Music et Deezer"), T.t("Ils fonctionnent nativement : il suffit qu'ils soient cochés dans ta liste de services."), mw);
-        y = para(c, x, y, T.t("Tu utilises un autre service ?"), T.t("Clique ci-dessous pour le configurer maintenant et profiter de la Jam Party : Spotify, Amazon Music, TIDAL ou Qobuz."), mw);
+        y = para(c, x, y, T.t("Tu utilises un autre service ?"), T.t("Clique ci-dessous pour le configurer maintenant et profiter de la Jam Party : Spotify, Amazon Music, TIDAL, Qobuz ou ton serveur Navidrome."), mw);
         buttons(c, x, y + 20, T.t("Continuer"), T.t("Tu pourras le faire plus tard dans Réglages › Services de musique."));
     }
 

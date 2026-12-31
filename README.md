@@ -21,7 +21,7 @@ Tested on a Google TV Chromecast; interface in English, French and Spanish.
 - **Guide**: a short in-app tour of the remote control and the menu (Settings › Guide).
 - **Favourites**: your Sonos favourites and playlists as a grid of covers. OK plays one in the rooms already playing, without touching volume, rooms or wallpaper.
 - **Sonos Radio**: its stations in the Favourites (can be hidden in the settings).
-- **Jam Party**: guests scan a QR code and add songs to the Sonos queue from their phone, with Spotify, Apple Music, Deezer, Amazon Music, TIDAL or Qobuz (see below).
+- **Jam Party**: guests scan a QR code and add songs to the Sonos queue from their phone, with Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz or your own Navidrome server (see below).
 - **Party games** with the TV as game master: music games, quiz, guess-the-word, draw-and-guess and **The Infiltrators**, a hidden-role game (see below).
 - **Your own wallpapers**: send up to three videos (MP4/MOV or MKV, H.264 or HEVC, 720p to 4K) from your phone and name them.
 - **Report a bug**: Settings › Advanced › "Log and report a bug…" shows a QR code. On your phone you get a report with the last journal lines (home identifiers such as IP addresses and Sonos IDs are masked), with a Copy button and a "Send by e-mail" button to pochette.support@gmail.com. Nothing is sent unless you send it yourself.
@@ -66,7 +66,8 @@ Guests on the same Wi-Fi scan the QR code on the TV, search for a song and add i
 
 - **Apple Music and Deezer** work as they are: just tick them in your list of services.
 - **Spotify, Amazon Music, TIDAL and Qobuz** are authorised once, by scanning a QR code with your phone (Settings › Music services). No developer account is needed.
-- The service must already be added to your Sonos system. Pochette finds the ones you have.
+- **Navidrome**, for those who have their own music server at home: Pochette finds it on your network, and you enter a user name and password once on your phone. Its albums and playlists then appear in the Favourites, and your guests can search your library. An account just for Pochette, without administrator rights, is the safest; make your playlists public in Navidrome so that this account can see them. Nothing to add in the Sonos app.
+- Apart from Navidrome, the service must already be added to your Sonos system. Pochette finds the ones you have.
 - The music must play from the Sonos queue, for example a playlist started from the Favourites. Songs can't be added while the music comes from the Spotify app (Spotify Connect), a radio or the TV, or when UPnP is off.
 - YouTube Music is not supported.
 
@@ -84,7 +85,7 @@ The ambiance videos in `res/raw/` are not under the GPL license: they come from 
 ## Layout of the code
 Sources live in `src/app/pochette/tv/`:
 - `core/` preferences, translations (`T`), track state, ambiance list, helpers
-- `sonos/` `SonosClient` (local UPnP/SOAP), `SonosWs` and `WsWatch` (local websocket API), `Discovery` and `SonosMdns` (finding speakers), `Poller` (state loop) with `Covers`, `UpNext` and `WsMode` (cover art, next tracks, websocket-only mode), `MusicServices` and `Smapi` (searching and queueing songs from the music services), `SonosRadio`
+- `sonos/` `SonosClient` (local UPnP/SOAP), `SonosWs` and `WsWatch` (local websocket API), `Discovery` and `SonosMdns` (finding speakers), `Poller` (state loop) with `Covers`, `UpNext` and `WsMode` (cover art, next tracks, websocket-only mode), `MusicServices` and `Smapi` (searching and queueing songs from the music services), `Subsonic` (Navidrome server), `SonosRadio`
 - `media/` lyrics (LRCLIB) and artist bio
 - `ui/` `NowPlayingView` (rendering), `MenuOverlay`, drawing helpers (`IdleScreen`, `DiscArt`, `RadioScene`, `Icons`, `Draw`), info/share views, video background
 - `theme/` wallpapers: `Themes`, `Scenes*`, `ThemePreview`
@@ -93,7 +94,7 @@ Sources live in `src/app/pochette/tv/`:
 - `MainActivity` wires everything and routes remote-control keys
 
 ## Not affiliated
-Independent project, not affiliated with Sonos, Inc. or any music service. Sonos, Spotify, Apple Music, Deezer, Amazon Music, TIDAL and Qobuz are trademarks of their owners, named here only to say what Pochette works with. Sonos relies on an unofficial local API that may change. See `NOTICE.md`. Code under the GNU GPL v3 (`LICENSE`), except the videos and the quiz questions (see `NOTICE.md`): if you distribute a modified version, you must share its source code under the same license. Copyright (C) 2026 Pochette contributors. Versions published before 24 November 2026 (up to 1.0.32) were released under the MIT license and stay under it. Developed with the Claude AI.
+Independent project, not affiliated with Sonos, Inc. or any music service. Sonos, Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz and Navidrome are trademarks of their owners, named here only to say what Pochette works with. Sonos relies on an unofficial local API that may change. See `NOTICE.md`. Code under the GNU GPL v3 (`LICENSE`), except the videos and the quiz questions (see `NOTICE.md`): if you distribute a modified version, you must share its source code under the same license. Copyright (C) 2026 Pochette contributors. Versions published before 24 November 2026 (up to 1.0.32) were released under the MIT license and stay under it. Developed with the Claude AI.
 
 ## Credits
 Ambiance videos from [Pixabay](https://pixabay.com), under the Pixabay Content License. Thanks to their authors: Monk_Vadim, JusticeTran, LofiPlace, Joe_hackney, BackgroundsCHAIR, victorsteep, doktorkleinmusic, Girl_From_Nowhere, tramp963, Mohamed_hassan, dlabiebrzy and Pauline_17 (links in `NOTICE.md`). Weather forecasts come from [Open-Meteo](https://open-meteo.com).

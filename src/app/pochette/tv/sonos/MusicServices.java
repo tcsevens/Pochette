@@ -46,6 +46,8 @@ public final class MusicServices {
         volatile String sn = "";              // account number on this Sonos system, "" = never seen
         volatile String descriptor = "";
         volatile Smapi api;
+        /** The owner's own server: connected with an address and a login, unknown to Sonos. */
+        public boolean local() { return "navidrome".equals(slug); }
         String lastNo = "";                   // the last song Sonos refused, "" once one was accepted
         volatile boolean waiting, refused;    // authorisation page opened; the last answer was a no
         Service(String slug, String name, int sid, boolean open, boolean byHand) { this.slug = slug; this.name = name; this.sid = defSid = sid; this.open = open; this.byHand = byHand; }
@@ -55,6 +57,7 @@ public final class MusicServices {
     public static final class Song {
         public Service service;
         public String id = "", title = "", artist = "", mime = "";
+        Subsonic.Track own;                   // from the owner's server
     }
 
     /** The songs found, and the services that did not answer. */
@@ -66,7 +69,10 @@ public final class MusicServices {
     public final Service[] all = {
         new Service("spotify", "Spotify", 9, false, false), new Service("deezer", "Deezer", 2, true, false),
         new Service("apple", "Apple Music", 204, true, false), new Service("amazon", "Amazon Music", 201, false, false),
-        new Service("tidal", "TIDAL", 174, false, true), new Service("qobuz", "Qobuz", 31, false, true) };
+        new Service("tidal", "TIDAL", 174, false, true), new Service("qobuz", "Qobuz", 31, false, true),
+        new Service("navidrome", "Navidrome", -2, false, false) };
+    public final Service navidrome = all[all.length - 1];
+    private volatile Subsonic server;
 
     /** Sonos Radio, as the speaker describes it; "" = not offered here, or not known yet. */
     private volatile String radioDescriptor = "";
@@ -90,8 +96,9 @@ public final class MusicServices {
         prefs = p;
         for (Service v : all) {
             String[] a = get(v, "acc").split(",");
-            if (a.length == 2) { v.sid = num(a[0], v.defSid); v.sn = a[1]; }
+            if (a.length == 2 && !v.local()) { v.sid = num(a[0], v.defSid); v.sn = a[1]; }
         }
+        server = Subsonic.saved(get(navidrome, "key"));
         refresh();
     }
 
@@ -108,9 +115,10 @@ public final class MusicServices {
     }
 
     /** The owner authorised it for this Sonos system, and it still works. */
-    public boolean authorised(Service s) { return keys(s) != null && get(s, "bad").length() == 0; }
+    public boolean authorised(Service s) { return has(s) && get(s, "bad").length() == 0; }
+    private boolean has(Service s) { return s.local() ? server != null : keys(s) != null; }
     /** It worked, and the service refuses it now. */
-    public boolean expired(Service s) { return !s.open && keys(s) != null && get(s, "bad").length() > 0; }
+    public boolean expired(Service s) { return !s.open && has(s) && get(s, "bad").length() > 0; }
     /** Seen in the favourites, the queue or the music of this Sonos system. */
     public boolean seen(Service s) { return s.sn.length() > 0; }
     /** It can be searched (whether the owner keeps it for the guests or not). */
@@ -133,7 +141,7 @@ public final class MusicServices {
 
     public List<Service> ready() { return ready; }
     /** Proposed already ticked: it works, or this Sonos system seems to have it. */
-    public boolean likely(Service s) { return on(s) || !gone(s) && (seen(s) || keys(s) != null) && !"0".equals(get(s, "on")); }
+    public boolean likely(Service s) { return on(s) || !gone(s) && (seen(s) || has(s)) && !"0".equals(get(s, "on")); }
     /** Has its switch in the settings. */
     public boolean listed(Service s) { return usable(s) && !gone(s) && (on(s) || seen(s) || authorised(s) || get(s, "on").length() > 0); }
     /** What the owner chose. */
@@ -146,6 +154,7 @@ public final class MusicServices {
     public boolean anyAuthorised() { for (Service s : all) if (get(s, "key").length() > 0) return true; return false; }
 
     public void forgetAll() {
+        server = null;
         for (Service s : all) { put(s, "key", ""); put(s, "bad", ""); s.api = null; s.waiting = false; s.refused = false; }
         refresh();
     }
@@ -321,6 +330,32 @@ public final class MusicServices {
         return false;
     }
 
+    // ------------------------------------------------------------------ the owner's own server
+
+    /** Null when it worked, else what to tell the owner. */
+    public String connect(String address, String user, String password) {
+        try {
+            Subsonic s = Subsonic.connect(address, user, password);
+            put(navidrome, "key", s.save()); put(navidrome, "bad", ""); put(navidrome, "on", "");
+            server = s;
+            refresh();
+            Journal.i("Services", "Navidrome: connected");
+            return null;
+        } catch (Exception e) {
+            Journal.w("Services", "Navidrome: " + e.getMessage());
+            return e instanceof Subsonic.No && ((Subsonic.No) e).login ? T.t("Le nom ou le mot de passe n'est pas le bon.")
+                    : T.t("La télé ne trouve pas ton serveur à cette adresse. Vérifie qu'il est allumé et sur le même réseau.");
+        }
+    }
+    /** What was typed last time, to change it: address and name. */
+    public String[] typed() { Subsonic s = server; return s == null ? new String[] { "", "" } : new String[] { s.base, s.user }; }
+    /** The owner's server; null when there is none. */
+    Subsonic server() { return authorised(navidrome) ? server : null; }
+    /** Its library belongs in the favourites. */
+    public boolean hasLibrary() { return server() != null; }
+    /** This song is read from the owner's server. */
+    boolean fromServer(String uri) { Subsonic s = server; return s != null && uri != null && uri.startsWith(s.base + "/rest/"); }
+
     // ------------------------------------------------------------------ search
 
     /** Searches in every service open to the guests, or in {@code only} (its slug). A song found twice is kept once. */
@@ -328,7 +363,7 @@ public final class MusicServices {
         Result out = new Result();
         List<Service> in = new ArrayList<Service>();
         for (Service s : ready()) if (only.length() == 0 || only.equals(s.slug)) {
-            if (playing.contains("sid=" + s.sid + "&")) in.add(0, s); else in.add(s);       // the service that plays comes first
+            if (s.local() ? fromServer(playing) : playing.contains("sid=" + s.sid + "&")) in.add(0, s); else in.add(s);       // the service that plays comes first
         }
         List<Future<List<Song>>> f = new ArrayList<Future<List<Song>>>();
         for (final Service s : in) f.add(pool.submit(new Callable<List<Song>>() { @Override public List<Song> call() throws Exception { return searchIn(s, q, 8); } }));
@@ -341,7 +376,7 @@ public final class MusicServices {
                 out.failed.add(in.get(i).name);
                 Throwable c = e.getCause() == null ? e : e.getCause();
                 Journal.w("Services", in.get(i).name + " search: " + (c.getMessage() == null ? c.getClass().getSimpleName() : c.getMessage()));
-                if (c instanceof Smapi.Fault && ((Smapi.Fault) c).auth()) { put(in.get(i), "bad", "1"); refresh(); }
+                if (c instanceof Smapi.Fault && ((Smapi.Fault) c).auth() || c instanceof Subsonic.No && ((Subsonic.No) c).login) { put(in.get(i), "bad", "1"); refresh(); }
             }
         }
         Set<String> keys = new HashSet<String>();
@@ -370,7 +405,11 @@ public final class MusicServices {
 
     private List<Song> searchIn(Service s, String q, int max) throws Exception {
         List<Song> out = new ArrayList<Song>();
-        if ("deezer".equals(s.slug)) {
+        if (s.local()) {
+            Subsonic v = server;
+            if (v == null) return out;
+            for (Subsonic.Track t : v.search(q, max)) { add(out, s, t.id, t.title, t.artist, t.type); out.get(out.size() - 1).own = t; }
+        } else if ("deezer".equals(s.slug)) {
             JSONArray a = new JSONObject(Smapi.http(DEEZER + "?limit=" + max + "&q=" + Smapi.enc(q), null, null)).optJSONArray("data");
             for (int i = 0; a != null && i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i), w = o.optJSONObject("artist");
@@ -404,7 +443,7 @@ public final class MusicServices {
         try { write(ip, g, pos); g.service.lastNo = ""; return; }
         catch (Poller.QueueRefused no) {
             Service s = g.service;
-            if (s.lastNo.length() > 0 && !s.lastNo.equals(g.id)) {        // two songs in a row: not the song, the account
+            if (s.lastNo.length() > 0 && !s.lastNo.equals(g.id) && !s.local()) {        // two songs in a row: not the song, the account
                 put(s, "gone", s.sid + "," + s.sn);
                 put(s, "acc", "");
                 s.sn = ""; s.lastNo = "";
@@ -426,6 +465,12 @@ public final class MusicServices {
 
     private void write(String ip, Song g, int pos) throws Exception {
         Service s = g.service;
+        if (s.local()) {
+            Subsonic v = server;
+            try { if (v != null && g.own != null) { SonosClient.addToQueueAt(ip, v.uri(g.own), v.meta(g.own), pos); return; } }
+            catch (SonosClient.HttpError e) { Journal.w("Services", "Navidrome: song refused, " + e.getMessage()); }
+            throw new Poller.QueueRefused(T.t("Sonos ne peut pas lire ce morceau depuis ton serveur."));
+        }
         List<String[]> forms = new ArrayList<String[]>();        // address, item id
         if ("spotify".equals(s.slug)) { String e = Smapi.enc(g.id); forms.add(new String[] { e, "00032020" + e }); }
         else if ("deezer".equals(s.slug)) forms.add(new String[] { "track-" + g.id, "00032020track-" + g.id });
