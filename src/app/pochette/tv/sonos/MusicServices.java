@@ -36,7 +36,8 @@ public final class MusicServices {
     public static final String PREF = "svc_";
 
     public static final class Service {
-        public final String slug, name;
+        public final String slug;
+        public volatile String name;
         final int defSid;
         /** The search is public: no authorisation. */
         public final boolean open;
@@ -48,6 +49,8 @@ public final class MusicServices {
         volatile Smapi api;
         /** The owner's own server: connected with an address and a login, unknown to Sonos. */
         public boolean local() { return "navidrome".equals(slug); }
+        /** The library shared in the Sonos app: nothing to authorise, it is there or not. */
+        public boolean shared() { return "library".equals(slug); }
         String lastNo = "";                   // the last song Sonos refused, "" once one was accepted
         volatile boolean waiting, refused;    // authorisation page opened; the last answer was a no
         Service(String slug, String name, int sid, boolean open, boolean byHand) { this.slug = slug; this.name = name; this.sid = defSid = sid; this.open = open; this.byHand = byHand; }
@@ -70,8 +73,10 @@ public final class MusicServices {
         new Service("spotify", "Spotify", 9, false, false), new Service("deezer", "Deezer", 2, true, false),
         new Service("apple", "Apple Music", 204, true, false), new Service("amazon", "Amazon Music", 201, false, false),
         new Service("tidal", "TIDAL", 174, false, true), new Service("qobuz", "Qobuz", 31, false, true),
-        new Service("navidrome", "Navidrome", -2, false, false) };
-    public final Service navidrome = all[all.length - 1];
+        new Service("navidrome", "Navidrome", -2, false, false), new Service("library", "", -3, true, false) };
+    public final Service navidrome = all[all.length - 2], library = all[all.length - 1];
+    /** Those the owner ticks and connects. */
+    public final Service[] toSetUp = java.util.Arrays.copyOf(all, all.length - 1);
     private volatile Subsonic server;
 
     /** Sonos Radio, as the speaker describes it; "" = not offered here, or not known yet. */
@@ -122,7 +127,9 @@ public final class MusicServices {
     /** Seen in the favourites, the queue or the music of this Sonos system. */
     public boolean seen(Service s) { return s.sn.length() > 0; }
     /** It can be searched (whether the owner keeps it for the guests or not). */
-    public boolean usable(Service s) { return s.open || authorised(s); }
+    public boolean usable(Service s) { return s.shared() ? seen(s) : s.open || authorised(s); }
+    /** A music library is shared in the Sonos app. */
+    public boolean hasShared() { return seen(library); }
 
     /** Open to the guests: what the owner chose, else automatic (a public search needs the service seen on Sonos). */
     public boolean on(Service s) {
@@ -134,6 +141,7 @@ public final class MusicServices {
     public void toggle(Service s) { boolean on = on(s); if (!on) put(s, "gone", ""); put(s, "on", on ? "0" : "1"); refresh(); }
 
     private void refresh() {
+        library.name = T.t("Bibliothèque musicale");
         List<Service> l = new ArrayList<Service>();
         for (Service s : all) if (on(s)) l.add(s);
         ready = l;
@@ -206,12 +214,19 @@ public final class MusicServices {
             describe(SonosClient.unescape(SonosClient.tag(SonosClient.soap(at, "/MusicServices/Control", "urn:schemas-upnp-org:service:MusicServices:1", "ListAvailableServices", "", 10000), "AvailableServiceDescriptorList")), x);
             learn(x, false);
             accounts(at);
+            try { share(SonosLibrary.there(at)); } catch (Exception e) { Journal.w("Services", "library: " + e.getMessage()); }
             nextScan = SystemClock.elapsedRealtime() + SCAN_MS;
         } catch (Exception e) { Journal.w("Services", "scan: " + e.getMessage()); }
         refresh();
         StringBuilder l = new StringBuilder();
         for (Service s : all) l.append(s.name).append(' ').append(seen(s) ? "seen" : "not seen").append(authorised(s) ? ", authorised" : expired(s) ? ", expired" : "").append(on(s) ? ", on; " : "; ");
         Journal.i("Services", l.toString());
+    }
+
+    private void share(boolean there) {
+        if (there == hasShared()) return;
+        library.sn = there ? "1" : "";
+        put(library, "acc", there ? library.sid + ",1" : "");
     }
 
     /** The speaker's own list of accounts, where it still gives one in clear: only the numbers are read, nothing else of it is kept or logged. */
@@ -363,7 +378,7 @@ public final class MusicServices {
         Result out = new Result();
         List<Service> in = new ArrayList<Service>();
         for (Service s : ready()) if (only.length() == 0 || only.equals(s.slug)) {
-            if (s.local() ? fromServer(playing) : playing.contains("sid=" + s.sid + "&")) in.add(0, s); else in.add(s);       // the service that plays comes first
+            if (s.shared() ? playing.startsWith("x-file-cifs:") || playing.startsWith("x-smb:") || playing.startsWith("x-sonos-smb:") : s.local() ? fromServer(playing) : playing.contains("sid=" + s.sid + "&")) in.add(0, s); else in.add(s);       // the service that plays comes first
         }
         List<Future<List<Song>>> f = new ArrayList<Future<List<Song>>>();
         for (final Service s : in) f.add(pool.submit(new Callable<List<Song>>() { @Override public List<Song> call() throws Exception { return searchIn(s, q, 8); } }));
@@ -409,6 +424,8 @@ public final class MusicServices {
             Subsonic v = server;
             if (v == null) return out;
             for (Subsonic.Track t : v.search(q, max)) { add(out, s, t.id, t.title, t.artist, t.type); out.get(out.size() - 1).own = t; }
+        } else if (s.shared()) {
+            for (Subsonic.Track t : SonosLibrary.search(ip, q, max)) { add(out, s, t.id, t.title, t.artist, ""); out.get(out.size() - 1).own = t; }
         } else if ("deezer".equals(s.slug)) {
             JSONArray a = new JSONObject(Smapi.http(DEEZER + "?limit=" + max + "&q=" + Smapi.enc(q), null, null)).optJSONArray("data");
             for (int i = 0; a != null && i < a.length(); i++) {
@@ -443,7 +460,7 @@ public final class MusicServices {
         try { write(ip, g, pos); g.service.lastNo = ""; return; }
         catch (Poller.QueueRefused no) {
             Service s = g.service;
-            if (s.lastNo.length() > 0 && !s.lastNo.equals(g.id) && !s.local()) {        // two songs in a row: not the song, the account
+            if (s.lastNo.length() > 0 && !s.lastNo.equals(g.id) && !s.local() && !s.shared()) {        // two songs in a row: not the song, the account
                 put(s, "gone", s.sid + "," + s.sn);
                 put(s, "acc", "");
                 s.sn = ""; s.lastNo = "";
@@ -470,6 +487,11 @@ public final class MusicServices {
             try { if (v != null && g.own != null) { SonosClient.addToQueueAt(ip, v.uri(g.own), v.meta(g.own), pos); return; } }
             catch (SonosClient.HttpError e) { Journal.w("Services", "Navidrome: song refused, " + e.getMessage()); }
             throw new Poller.QueueRefused(T.t("Sonos ne peut pas lire ce morceau depuis ton serveur."));
+        }
+        if (s.shared()) {
+            try { SonosClient.addToQueueAt(ip, g.own.uri, g.own.meta, pos); return; }
+            catch (SonosClient.HttpError e) { Journal.w("Services", "library: song refused, " + e.getMessage()); }
+            throw new Poller.QueueRefused(T.t("Sonos ne peut pas lire ce morceau de la bibliothèque."));
         }
         List<String[]> forms = new ArrayList<String[]>();        // address, item id
         if ("spotify".equals(s.slug)) { String e = Smapi.enc(g.id); forms.add(new String[] { e, "00032020" + e }); }

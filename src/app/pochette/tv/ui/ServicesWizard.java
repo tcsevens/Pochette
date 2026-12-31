@@ -33,8 +33,8 @@ final class ServicesWizard {
     ServicesWizard(ServiceSetupServer server, ShareView v) {
         this.server = server; this.v = v;
         ms = server.services();
-        tick = new boolean[ms.all.length];
-        for (int i = 0; i < tick.length; i++) tick[i] = ms.likely(ms.all[i]);
+        tick = new boolean[ms.toSetUp.length];
+        for (int i = 0; i < tick.length; i++) tick[i] = ms.likely(ms.toSetUp[i]);
         line.setStyle(Paint.Style.STROKE);
         if (server.edit()) { todo.add(ms.navidrome); at = -1; step = 1; next(); }
         line.setStrokeCap(Paint.Cap.ROUND);
@@ -46,7 +46,7 @@ final class ServicesWizard {
     /** False: the screen closes. */
     boolean key(int code) {
         boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
-        int n = ms.all.length;
+        int n = ms.toSetUp.length;
         if (step == 0) {
             if (code == KeyEvent.KEYCODE_BACK) return false;
             if (code == KeyEvent.KEYCODE_DPAD_DOWN) cur = Math.min(n, cur + 1);
@@ -68,7 +68,7 @@ final class ServicesWizard {
     private void begin() {
         todo.clear();
         for (int i = 0; i < tick.length; i++) {
-            MusicServices.Service s = ms.all[i];
+            MusicServices.Service s = ms.toSetUp[i];
             if (!tick[i]) ms.set(s, false);
             else if (ms.usable(s)) ms.set(s, true);
             else todo.add(s);
@@ -105,8 +105,8 @@ final class ServicesWizard {
         if (step == 0) {
             v.txt(c, T.t("Tes services de musique"), x, 150 * s, 72, WHITE, bold, Paint.Align.LEFT, s);
             v.txt(c, T.t("Coche ceux que tu utilises dans ton app Sonos"), x, 225 * s, 36, GOLD, regular, Paint.Align.LEFT, s);
-            for (int i = 0; i < ms.all.length; i++) {
-                MusicServices.Service a = ms.all[i];
+            for (int i = 0; i < ms.toSetUp.length; i++) {
+                MusicServices.Service a = ms.toSetUp[i];
                 float y = (280 + i * 75) * s;
                 RectF r = new RectF(x, y, x + 800 * s, y + 65 * s);
                 fill.setColor(cur == i ? 0x33FFFFFF : 0x14FFFFFF);
@@ -122,7 +122,7 @@ final class ServicesWizard {
                 v.txt(c, a.name, x + 86 * s, y + 44 * s, 34, WHITE, bold, Paint.Align.LEFT, s);
                 if (tick[i]) v.txt(c, ms.usable(a) ? T.t("Prêt") : T.t("À connecter"), x + 776 * s, y + 43 * s, 28, ms.usable(a) ? GREEN : DIM, regular, Paint.Align.RIGHT, s);
             }
-            button(c, T.t("Continuer"), x, 835 * s, cur == ms.all.length, s, bold);
+            button(c, T.t("Continuer"), x, 835 * s, cur == ms.toSetUp.length, s, bold);
             float rx = 1010 * s, rw = w - 90 * s - rx;
             float y = v.wrap(c, T.t("Apple Music et Deezer fonctionnent tout de suite."), rx, 330 * s, 32, WHITE, regular, rw, s) + 24 * s;
             y = v.wrap(c, T.t("Pour les autres, la télé te guide : un QR code à scanner et ton compte à connecter, une seule fois."), rx, y, 32, WHITE, regular, rw, s) + 24 * s;

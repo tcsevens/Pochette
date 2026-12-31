@@ -13,6 +13,8 @@ cp AndroidManifest.xml $B/AndroidManifest.xml
 PROBE_SRC=
 [ "${PROBE:-0}" = 1 ] && PROBE_SRC=test/probe && sed 's#</application>#        <activity android:name="app.pochette.tv.sonos.SonosProbeActivity" android:label="Sonde Sonos (test)" android:exported="true" android:screenOrientation="landscape">\n            <intent-filter>\n                <action android:name="android.intent.action.MAIN" />\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />\n            </intent-filter>\n        </activity>\n    </application>#' \
     AndroidManifest.xml > $B/AndroidManifest.xml
+# TEST=22 shows "1.5.0 test 22" in About, to tell two test builds apart.
+[ -z "${TEST:-}" ] || sed -i "s/versionName=\"\([^\"]*\)\"/versionName=\"\1 test $TEST\"/" $B/AndroidManifest.xml
 aapt package -f -m -J $B/gen -M $B/AndroidManifest.xml -S $B/res -I "$AAPT_JAR" --rename-manifest-package app.pochette.tv.dev -F $B/unsigned.apk
 javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR" -classpath "$ANDROID_JAR" \
       -d $B/classes $(find src $PROBE_SRC $B/gen -name '*.java')

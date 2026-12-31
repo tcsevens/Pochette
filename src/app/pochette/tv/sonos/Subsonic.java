@@ -20,13 +20,15 @@ public final class Subsonic {
         No(boolean login, String m) { super(m); this.login = login; }
     }
 
-    public static final class Track { String id = "", title = "", artist = "", album = "", cover = "", type = "", suffix = ""; int sec, rate; }
+    public static final class Track { String id = "", title = "", artist = "", album = "", cover = "", type = "", suffix = ""; int sec, rate; String uri = "", meta = ""; }
 
     /** An album or a playlist of the library; {@code kind}: "album" or "playlist". */
     public static final class Entry {
         public final String kind, id, title, sub;
         /** Address of the cover, "" when there is none. */
         public String art = "";
+        /** For the library of the Sonos system: how the speaker calls it. */
+        String uri = "";
         public Entry(String kind, String id, String title, String sub) { this.kind = kind; this.id = id; this.title = title; this.sub = sub; }
     }
 

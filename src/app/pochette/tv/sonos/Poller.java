@@ -1098,6 +1098,35 @@ public final class Poller {
     }
     public interface Library { void got(List<Subsonic.Entry> l, String error); }
 
+    /** What the library shared in the Sonos app holds: a list of {@link SonosLibrary}, or the id of an artist. */
+    public void loadShared(final String id, final int max, final Library cb) {
+        final String ip = currentIp;
+        new Thread(new Runnable() { @Override public void run() {
+            List<Subsonic.Entry> l = null;
+            String err = null;
+            try {
+                if (ip == null || ip.length() == 0) throw new Exception("no speaker");
+                l = SonosLibrary.list(ip, id, max);
+            } catch (Exception ex) {
+                app.pochette.tv.core.Journal.w("Library", ex);
+                err = T.t("l'enceinte ne répond pas");
+            }
+            final List<Subsonic.Entry> fl = l;
+            final String fe = err;
+            main.post(new Runnable() { @Override public void run() { cb.got(fl, fe); } });
+        } }, "pochette-library").start();
+    }
+
+    /** Plays an album, a playlist or an artist of that library in the rooms already playing. */
+    public void playShared(Subsonic.Entry e, boolean shuffle, Done cb) {
+        if (upnpOff) { cb.done(T.t("active l'UPnP dans l'app Sonos")); return; }
+        Ambiance a = new Ambiance();
+        a.name = a.fav = e.title;
+        a.volume = -1;
+        a.shuffle = a.randomStart = shuffle;
+        launchAmbiance(a, SonosLibrary.item(e), cb);
+    }
+
     /** Plays an album or a playlist of the owner's server in the rooms already playing, from the Sonos queue. */
     public void playLibrary(final Subsonic.Entry e, final boolean shuffle, final Done cb) {
         if (upnpOff) { cb.done(T.t("active l'UPnP dans l'app Sonos")); return; }

@@ -297,7 +297,7 @@ public final class SonosClient {
     public static List<Item> browse(String ip, String objectId, int start, int count) throws Exception {
         String resp = soap(ip, "/MediaServer/ContentDirectory/Control", CD, "Browse",
                 "<ObjectID>" + objectId + "</ObjectID><BrowseFlag>BrowseDirectChildren</BrowseFlag><Filter>*</Filter><StartingIndex>"
-                        + start + "</StartingIndex><RequestedCount>" + count + "</RequestedCount><SortCriteria></SortCriteria>", objectId.equals("FV:2") ? 15000 : 5000);
+                        + start + "</StartingIndex><RequestedCount>" + count + "</RequestedCount><SortCriteria></SortCriteria>", objectId.equals("FV:2") || objectId.startsWith("A:") ? 15000 : 5000);
         String didl = unescape(tag(resp, "Result"));
         List<Item> out = new ArrayList<Item>();
         Matcher m = Pattern.compile("<(item|container)\\b([^>]*)>(.*?)</\\1>", Pattern.DOTALL).matcher(didl);

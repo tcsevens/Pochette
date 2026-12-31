@@ -52,6 +52,8 @@ user name and key; it stays in the Sonos queue until the queue is replaced. An a
 rights, is therefore the safest. The key is left out of the backup file and of the log. "Forget the authorisations" removes it from
 the TV; changing the password of that account in Navidrome makes the key useless everywhere.
 
+The music library you share in the Sonos app is read and searched through your speakers, inside your home network: nothing is sent elsewhere.
+
 ## What the app does not do
 - It does not use analytics, crash-reporting services, advertising or trackers.
 - It does not access your contacts, camera, microphone, GPS or files. For the weather, if you do not type a city, it uses an approximate location worked out from your IP address (see above), never your GPS.

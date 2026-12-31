@@ -13,7 +13,7 @@ Pochette turns your TV into a now-playing screen for your Sonos speakers. A Sono
 - Party games with the TV as game master: blind test, musical chairs, finish-the-lyrics, a quiz with categories you tick (general culture, France, Québec, geek, pop), guess-the-word and draw-and-guess. Phones join by QR code.
 - The Infiltrators: a hidden-role game for 5 to 10 players. The TV is the board, each phone shows a secret role and votes. Two themes included (The Consiglieri, Elves & Leprechauns), and a theme editor on your phone or computer, with an optional AI-assisted mode.
 - Guest Wi-Fi: a QR code in the menu that guests scan to join your network.
-- Jam Party: guests scan a QR code and add songs from their phone, with the music service of your Sonos: Spotify, Apple Music, Deezer, Amazon Music, TIDAL or Qobuz. Your own Navidrome server works too.
+- Jam Party: guests scan a QR code and add songs from their phone, with the music service of your Sonos: Spotify, Apple Music, Deezer, Amazon Music, TIDAL or Qobuz. Your own Navidrome server and the music library of your Sonos work too.
 - Works over your local network. No account, no cloud. English, French and Spanish.
 
 Works with Sonos speakers. Not affiliated with, or endorsed by, Sonos, Inc. or any music service.
@@ -29,7 +29,7 @@ Pochette transforme ta télé en écran « en cours de lecture » pour tes encei
 - Jeux de soirée où la télé est maître du jeu : blind test, chaise musicale, n'oubliez pas les paroles, quiz avec catégories à cocher (culture générale, France, Québec, geek, pop), Devine-moi et Dessine-moi. Les téléphones se connectent par QR code.
 - The Infiltrators : un jeu à rôles cachés de 5 à 10 joueurs. La télé est le plateau, chaque téléphone montre un rôle secret et sert à voter. Deux thèmes fournis (Les Consiglieri, Lutins & Leprechauns) et un éditeur de thèmes sur téléphone ou ordinateur, avec un mode assisté par IA facultatif.
 - Wi-Fi invité : un QR code dans le menu, que les invités scannent pour rejoindre ton réseau.
-- Jam Party : tes invités scannent un QR code et ajoutent des chansons depuis leur téléphone, avec le service de musique de ta Sonos : Spotify, Apple Music, Deezer, Amazon Music, TIDAL ou Qobuz. Ton propre serveur Navidrome marche aussi.
+- Jam Party : tes invités scannent un QR code et ajoutent des chansons depuis leur téléphone, avec le service de musique de ta Sonos : Spotify, Apple Music, Deezer, Amazon Music, TIDAL ou Qobuz. Ton propre serveur Navidrome et la bibliothèque musicale de ta Sonos marchent aussi.
 - Fonctionne sur ton réseau local, sans compte ni cloud. Français, anglais et espagnol.
 
 Compatible avec les enceintes Sonos. Sans lien avec Sonos, Inc. ni avec les services de musique, qui ne l'ont ni approuvé ni recommandé.
@@ -45,7 +45,7 @@ Pochette convierte tu tele en una pantalla de «ahora suena» para tus altavoces
 - Juegos de fiesta con la tele como presentador: adivina la canción, sillas musicales, completa la letra, un quiz con categorías a marcar (cultura general, Francia, Quebec, friki, pop), adivina la palabra y dibuja y adivina. Los móviles se unen con un código QR.
 - The Infiltrators: un juego de roles ocultos para 5 a 10 jugadores. La tele es el tablero y cada móvil muestra un rol secreto y sirve para votar. Dos temas incluidos (Los Consiglieri, Duendes y Leprechauns) y un editor de temas en el móvil o el ordenador, con un modo asistido por IA opcional.
 - Wi-Fi de invitados: un código QR en el menú que los invitados escanean para unirse a tu red.
-- Jam Party: tus invitados escanean un código QR y añaden canciones desde el móvil, con el servicio de música de tu Sonos: Spotify, Apple Music, Deezer, Amazon Music, TIDAL o Qobuz. Tu propio servidor Navidrome también funciona.
+- Jam Party: tus invitados escanean un código QR y añaden canciones desde el móvil, con el servicio de música de tu Sonos: Spotify, Apple Music, Deezer, Amazon Music, TIDAL o Qobuz. Tu propio servidor Navidrome y la biblioteca musical de tu Sonos también funcionan.
 - Funciona en tu red local, sin cuenta ni nube. Español, francés e inglés.
 
 Compatible con altavoces Sonos. Sin relación con Sonos, Inc. ni con los servicios de música, que no lo han aprobado ni recomendado.

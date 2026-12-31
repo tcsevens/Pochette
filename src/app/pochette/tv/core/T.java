@@ -921,6 +921,15 @@ public final class T {
         add("Navidrome est pour ceux qui ont leur propre serveur de musique à la maison.", "Navidrome is for those who have their own music server at home.", "Navidrome es para quienes tienen su propio servidor de música en casa.");
         add("La télé garde l'adresse et une clé d'accès, jamais ton mot de passe. Les enceintes reçoivent cette clé pour lire la musique : un compte réservé à Pochette est le plus sûr.", "The TV keeps the address and an access key, never your password. The speakers get this key to play the music: an account just for Pochette is the safest.", "La tele guarda la dirección y una clave de acceso, nunca tu contraseña. Los altavoces reciben esta clave para reproducir la música: lo más seguro es una cuenta solo para Pochette.");
         add("Playlists", "Playlists", "Listas");
+        add("Bibliothèque musicale", "Music library", "Biblioteca musical");
+        add("La musique partagée dans ton app Sonos", "The music shared in your Sonos app", "La música compartida en tu app Sonos");
+        add("Albums", "Albums", "Álbumes");
+        add("Artistes", "Artists", "Artistas");
+        add("Toutes les chansons", "All songs", "Todas las canciones");
+        add("l'enceinte ne répond pas", "the speaker isn't answering", "el altavoz no responde");
+        add("Impossible de lire la bibliothèque : ", "Can't read the library: ", "No se puede leer la biblioteca: ");
+        add("Rien ici pour le moment.", "Nothing here yet.", "Nada aquí por ahora.");
+        add("Sonos ne peut pas lire ce morceau de la bibliothèque.", "Sonos can't play this song from the library.", "Sonos no puede reproducir esta canción de la biblioteca.");
         add("Aucun album ici.", "No albums here.", "No hay álbumes aquí.");
         add("Albums récents", "Recent albums", "Álbumes recientes");
         add("Tous les albums", "All albums", "Todos los álbumes");
