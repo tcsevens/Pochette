@@ -63,8 +63,11 @@ public final class Journal {
         return s.length() > 4000 ? s.substring(0, 4000) : s;
     }
 
-    /** The addresses of a personal music server carry its access key: cut before it. */
-    static String safe(String m) { return m.replaceAll("(?i)((?:/|%2f)rest(?:/|%2f)[a-z0-9]+)[^\\s<\"']*", "$1"); }
+    /** The addresses of a personal music server carry its access key: cut before it. Those of a shared folder tell its name and its files: left out. */
+    static String safe(String m) {
+        return m.replaceAll("(?i)((?:/|%2f)rest(?:/|%2f)[a-z0-9]+)[^\\s<\"']*", "$1")
+                .replaceAll("((?:x-file-cifs|x-smb|x-sonos-smb|\\bS):)//.*?(?= meta=|[<\"]|$)", "$1//…");
+    }
 
     private static void add(String level, String tag, String raw) {
         if (dir == null) return;

@@ -1,5 +1,6 @@
 package app.pochette.tv.sonos;
 
+import app.pochette.tv.core.Journal;
 import app.pochette.tv.core.T;
 
 import java.util.ArrayList;
@@ -47,6 +48,35 @@ public final class SonosLibrary {
         it.uri = e.uri;
         it.meta = meta("container", e.id, e.title, e.kind.equals("album") ? "object.container.album.musicAlbum" : "object.container.playlistContainer");
         return it;
+    }
+
+    static boolean owns(SonosClient.Item it) { return it.meta.contains("RINCON_AssociatedZPUDN"); }
+
+    /**
+     * Plays the queue just written. The speakers list the albums from their index even when the computer or the NAS does not
+     * answer: the song may only fail here, so a second try, then the reason is told.
+     */
+    static void start(String ip) throws Exception {
+        String state = "", status = "", refused = "";
+        for (int go = 0; go < 2; go++) {
+            try { SonosClient.play(ip); refused = ""; } catch (SonosClient.HttpError e) { refused = e.getMessage(); }
+            for (int i = 0; i < 8; i++) {
+                android.os.SystemClock.sleep(500);
+                String r = SonosClient.avt(ip, "GetTransportInfo", null);
+                state = SonosClient.tag(r, "CurrentTransportState"); status = SonosClient.tag(r, "CurrentTransportStatus");
+                if ("PLAYING".equals(state)) { Journal.i("Library", "playing" + (go > 0 ? " at the second try" : "")); return; }
+                if (refused.length() > 0 && i == 2) break;
+            }
+        }
+        String queue = "?";
+        try {
+            List<SonosClient.Item> l = SonosClient.browse(ip, "Q:0", 0, 100);
+            String u = l.isEmpty() ? "" : l.get(0).uri;
+            int dot = u.lastIndexOf('.');
+            queue = l.size() + " songs" + (u.length() == 0 ? "" : ", " + u.substring(0, Math.max(0, u.indexOf(':'))) + (dot > 0 && u.length() - dot < 7 ? " " + u.substring(dot) : ""));   // never the path
+        } catch (Exception e) { Journal.w("Library", e); }
+        Journal.w("Library", "not playing: state=" + state + " status=" + status + " queue=" + queue + (refused.length() > 0 ? " play=" + refused : ""));
+        throw new Exception(T.t("Sonos n'arrive pas à lire le dossier partagé"));
     }
 
     /** Songs by title, then those of the artists of that name, then those that have every word somewhere. */

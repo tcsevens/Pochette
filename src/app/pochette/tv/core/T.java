@@ -930,6 +930,7 @@ public final class T {
         add("Impossible de lire la bibliothèque : ", "Can't read the library: ", "No se puede leer la biblioteca: ");
         add("Rien ici pour le moment.", "Nothing here yet.", "Nada aquí por ahora.");
         add("Sonos ne peut pas lire ce morceau de la bibliothèque.", "Sonos can't play this song from the library.", "Sonos no puede reproducir esta canción de la biblioteca.");
+        add("Sonos n'arrive pas à lire le dossier partagé", "Sonos can't read the shared folder", "Sonos no puede leer la carpeta compartida");
         add("Aucun album ici.", "No albums here.", "No hay álbumes aquí.");
         add("Albums récents", "Recent albums", "Álbumes recientes");
         add("Tous les albums", "All albums", "Todos los álbumes");

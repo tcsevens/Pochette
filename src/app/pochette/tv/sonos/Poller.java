@@ -1345,7 +1345,8 @@ public final class Poller {
                             try { SonosClient.seekTrack(ip, a.randomStart ? randomTrack(ip) : 1); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
                         }
                     }
-                    SonosClient.play(ip);
+                    if (direct != null && SonosLibrary.owns(direct)) SonosLibrary.start(ip);
+                    else SonosClient.play(ip);
                     if (!wsDone && fav.songs != null) fillQueue(ip, fav.songs);
                     verifyLater(ip, coord.uuid, a.fav, a.shuffle);
                     try { SonosClient.sleepTimer(ip, a.sleepMin); } catch (Exception ignored) { app.pochette.tv.core.Journal.w("Sonos", ignored); }
