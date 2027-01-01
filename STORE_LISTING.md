@@ -9,7 +9,7 @@ Do not put third-party brand names in the app name or title. Mentioning compatib
 Pochette turns your TV into a now-playing screen for your Sonos speakers. A Sonos speaker on the same Wi-Fi network is required. Cover art, title, artist, progress and synced lyrics fill the screen, with several display styles you switch with Up and Down.
 
 - Ambiances: one press starts a playlist, the right rooms, the volume and a matching wallpaper (looping video or drawn scene). Add your own videos from your phone.
-- Favourites: your favourites and playlists as a grid of covers, and Sonos Radio.
+- Playlists: your own playlists and albums from Spotify, Deezer, Amazon Music, TIDAL, Qobuz and Navidrome, your music library, Sonos Radio and your Sonos favourites, as covers.
 - Party games with the TV as game master: blind test, musical chairs, finish-the-lyrics, a quiz with categories you tick (general culture, France, Québec, geek, pop), guess-the-word and draw-and-guess. Phones join by QR code.
 - The Infiltrators: a hidden-role game for 5 to 10 players. The TV is the board, each phone shows a secret role and votes. Two themes included (The Consiglieri, Elves & Leprechauns), and a theme editor on your phone or computer, with an optional AI-assisted mode.
 - Guest Wi-Fi: a QR code in the menu that guests scan to join your network.
@@ -25,7 +25,7 @@ Works with Sonos speakers. Not affiliated with, or endorsed by, Sonos, Inc. or a
 Pochette transforme ta télé en écran « en cours de lecture » pour tes enceintes Sonos. Une enceinte Sonos sur le même réseau Wi-Fi est nécessaire. Pochette, titre, artiste, progression et paroles synchronisées en plein écran, avec plusieurs styles d'affichage que tu changes avec ▲ et ▼.
 
 - Ambiances : un appui lance une playlist, les bonnes pièces, le volume et un fond d'écran assorti (vidéo en boucle ou scène dessinée). Ajoute tes propres vidéos depuis ton téléphone.
-- Favoris : tes favoris et playlists en grille de pochettes, et Sonos Radio.
+- Playlists : tes playlists et albums Spotify, Deezer, Amazon Music, TIDAL, Qobuz et Navidrome, ta bibliothèque musicale, Sonos Radio et tes favoris Sonos, en pochettes.
 - Jeux de soirée où la télé est maître du jeu : blind test, chaise musicale, n'oubliez pas les paroles, quiz avec catégories à cocher (culture générale, France, Québec, geek, pop), Devine-moi et Dessine-moi. Les téléphones se connectent par QR code.
 - The Infiltrators : un jeu à rôles cachés de 5 à 10 joueurs. La télé est le plateau, chaque téléphone montre un rôle secret et sert à voter. Deux thèmes fournis (Les Consiglieri, Lutins & Leprechauns) et un éditeur de thèmes sur téléphone ou ordinateur, avec un mode assisté par IA facultatif.
 - Wi-Fi invité : un QR code dans le menu, que les invités scannent pour rejoindre ton réseau.

@@ -28,14 +28,14 @@ public final class GuideView extends View {
     }
 
     private static final int BG = 0xFF160E12, INK = 0xFFF4ECE0, DIM = 0xFFB0A6A0, ACC = 0xFFF2C66B, CORAL = 0xFFFF7A5C;
-    private int mode;                     // 0 the app's guide, 1 The Infiltrators (how to play, where the game comes from)
+    private int mode;                     // 0 the app's guide, 1 The Infiltrators (how to play, where the game comes from), 2 what Playlists is
     /** The pages in their order: first how to use Pochette, then what to set up (guest Wi-Fi while none is saved, services), then go. */
     private static final int NAVIGATE = 0, MENU1 = 1, MENU2 = 2, REMOTE = 3, WIFI = 4, QUEUE = 5, START = 6;
     private static final int[] ALL = {NAVIGATE, MENU1, MENU2, REMOTE, WIFI, QUEUE, START}, NO_WIFI = {NAVIGATE, MENU1, MENU2, REMOTE, QUEUE, START};
     private int[] order = ALL;
     private int sel;                      // on a page with buttons: 0 set it up now, 1 go on
-    private int pages() { return mode == 1 ? 2 : order.length; }
-    private int kind() { return mode == 1 ? -1 : order[page]; }
+    private int pages() { return mode == 1 ? 2 : mode == 2 ? 1 : order.length; }
+    private int kind() { return mode > 0 ? -1 : order[page]; }
     private boolean choice() { return kind() == WIFI || kind() == QUEUE; }
     private void turn(int p) { page = p; sel = 0; invalidate(); }
 
@@ -72,6 +72,10 @@ public final class GuideView extends View {
 
     /** The Infiltrators: its rules, then where the game comes from (credits). */
     public void openInfiltrators() { mode = 1; page = 0; setVisibility(VISIBLE); invalidate(); }
+
+    /** The section Playlists, shown once, the first time it is opened; renamed: it was « Favoris » here before. */
+    public void openPlaylists(boolean renamed) { mode = 2; page = 0; this.renamed = renamed; setVisibility(VISIBLE); invalidate(); }
+    private boolean renamed;
 
     public void close() {
         if (!active()) return;
@@ -182,12 +186,14 @@ public final class GuideView extends View {
 
         String[] titles = mode == 1 ? new String[]{T.t("The Infiltrators : les règles"), T.t("D'où vient ce jeu")}
                 : new String[]{T.t("Bienvenue dans Pochette"), T.t("Le menu (1/2)"), T.t("Le menu (2/2)"), T.t("Le mode télécommande"), T.t("Wi-Fi des invités"), T.t("La Jam Party"), T.t("À toi de jouer !")};
-        txt(c, titles[mode == 1 ? page : kind()], 110, 140, 64, INK, bold, Paint.Align.LEFT);
+        if (mode == 2) titles = new String[]{renamed ? T.t("Favoris fait peau neuve et devient Playlists") : T.t("Tes playlists, directement ici")};
+        txt(c, titles[mode > 0 ? page : kind()], 110, 140, 64, INK, bold, Paint.Align.LEFT);
         line(c, 110, 170, 560, 170, ACC, 5, 2);
-        txt(c, (page + 1) + " / " + pages(), w - 110, 118, 30, DIM, medium, Paint.Align.RIGHT);
+        if (pages() > 1) txt(c, (page + 1) + " / " + pages(), w - 110, 118, 30, DIM, medium, Paint.Align.RIGHT);
 
         if (mode == 1 && page == 0) pageRules(c, w);
         else if (mode == 1) pageCredits(c, w);
+        else if (mode == 2) pagePlaylists(c, w);
         else if (kind() == NAVIGATE) pageNavigate(c, w);
         else if (kind() == MENU1) pageMenuReading(c, w);
         else if (kind() == REMOTE) pageRemote(c, w);
@@ -203,8 +209,33 @@ public final class GuideView extends View {
 
         String nav = choice() ? T.t("◀ ▶ : choisir   ·   OK : valider   ·   Retour : fermer")
                 : page < pages() - 1 ? T.t("▶ ou OK : suivant   ·   Retour : fermer")
+                : pages() == 1 ? T.t("OK ou Retour : fermer")
                 : T.t("◀ : précédent   ·   OK ou Retour : fermer");
         txt(c, nav, w - 110, 1030, 26, DIM, regular, Paint.Align.RIGHT);
+    }
+
+    /** Playlists: the services as circles over the covers of the favourites, and what changes. */
+    private void pagePlaylists(Canvas c, float w) {
+        rect(c, 120, 290, 820, 740, INK, 5, 3);                             // television
+        rect(c, 146, 316, 794, 714, DIM, 3, 2);
+        line(c, 420, 780, 520, 780, INK, 5, 2);
+        line(c, 470, 740, 470, 780, INK, 5, 2);
+        for (int i = 0; i < 5; i++) {
+            float cx = 226 + i * 122;
+            circle(c, cx, 402, 42, i == 1 ? ACC : CORAL, i == 1 ? 6 : 4);
+            note(c, cx - 4, 410, i == 1 ? ACC : INK, 0.8f);
+        }
+        line(c, 186, 486, 330, 486, INK, 4, 1);
+        for (int i = 0; i < 4; i++) {
+            float x = 186 + i * 148;
+            rect(c, x, 520, x + 122, 642, i % 2 == 0 ? ACC : CORAL, 4, 2);
+            line(c, x, 668, x + 90, 668, DIM, 4, 1);
+        }
+        float x = 920, mw = w - 110 - x, y = 250;
+        y = para(c, x, y, T.t("Tes services au même endroit"), T.t("Spotify, Deezer, Amazon Music, TIDAL et Qobuz, mais aussi Navidrome et ta Bibliothèque musicale Sonos. Ouvre un rond : tes playlists et tes albums sont là."), mw);
+        y = para(c, x, y, T.t("Directement dans Pochette"), T.t("Plus besoin d'ajouter tes playlists aux favoris Sonos. L'ancienne méthode marche toujours : tes favoris sont juste en dessous, et c'est le chemin pour Apple Music."), mw);
+        y = para(c, x, y, T.t("Ajouter un service"), T.t("Ceux que tu as déjà connectés apparaissent tout seuls. Pour les autres : Réglages › Services de musique › Configurer mes services."), mw);
+        para(c, x, y, T.t("Ton préféré en premier"), T.t("Dans un service, choisis « Mettre par défaut » : Playlists s'ouvrira directement dessus."), mw);
     }
 
     private void pageNavigate(Canvas c, float w) {
@@ -254,7 +285,7 @@ public final class GuideView extends View {
         c.restore();
         float x = 460, mw = w - 110 - x, y = 205;
         y = para(c, x, y, T.t("Ambiances"), T.t("Des présélections en un clic : la musique, les pièces, le volume, le fond d'écran et le style d'affichage sont mémorisés ensemble. Le mode Météo en est une : le fond d'écran s'adapte seul selon la météo et l'heure de chez toi."), mw);
-        y = para(c, x, y, T.t("Favoris"), T.t("Tes favoris Sonos, à lancer depuis la télé."), mw);
+        y = para(c, x, y, T.t("Playlists"), T.t("Les playlists et les albums de tes services, et tes favoris Sonos."), mw);
         y = para(c, x, y, T.t("Pièces"), T.t("Choisis où le son est diffusé, et tes pièces par défaut (▶)."), mw);
         y = para(c, x, y, T.t("Lecture"), T.t("La barre du bas commande la musique, comme dessiné ci-dessous."), mw);
 
@@ -561,7 +592,7 @@ public final class GuideView extends View {
         note(c, 1000, 430, ACC, 1.2f);
         note(c, 650, 500, ACC, 1.0f);
         float x = 1290, mw = w - 110 - x, y = 330;
-        y = para(c, x, y, T.t("Pour commencer"), T.t("Lance une musique depuis ton smartphone (appli Sonos) ou depuis le menu Favoris de Pochette."), mw);
+        y = para(c, x, y, T.t("Pour commencer"), T.t("Lance une musique depuis ton smartphone (appli Sonos) ou depuis le menu Playlists de Pochette."), mw);
         txt(c, T.t("Bonne ambiance !"), x, y + 50, 50, CORAL, bold, Paint.Align.LEFT);
         txt(c, T.t("Retrouve ce guide à tout moment dans Réglages › Guide."), 110, 985, 28, DIM, regular, Paint.Align.LEFT);
     }

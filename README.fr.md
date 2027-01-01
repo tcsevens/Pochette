@@ -19,8 +19,8 @@ Testée sur un Chromecast Google TV ; interface en français, anglais et espagno
 - **Sauvegarde et restauration** : Réglages › Sauvegarde et restauration affiche un QR code ; depuis ton téléphone, tu télécharges un fichier avec tes ambiances et réglages, ou tu en restaures un. Il ne contient ni mot de passe ni autorisation de service de musique.
 - **Réorganiser les ambiances** : prends-en une avec OK, déplace-la avec les flèches.
 - **Guide** : une courte visite dans l'app de la télécommande et du menu (Réglages › Guide).
-- **Favoris** : tes favoris et playlists Sonos en grille de pochettes. OK en lance un dans les pièces qui jouent déjà, sans toucher au volume, aux pièces ni au fond d'écran.
-- **Sonos Radio** : ses stations dans les Favoris (masquable dans les réglages).
+- **Playlists** : tes services de musique en ronds (Spotify, Deezer, Amazon Music, TIDAL, Qobuz, Navidrome, ta bibliothèque musicale, Sonos Radio), chacun avec tes propres playlists et albums, et tes favoris Sonos en dessous en grille de pochettes. OK en lance un dans les pièces qui jouent déjà, sans toucher au volume, aux pièces ni au fond d'écran. Mets un service par défaut et Playlists s'ouvre directement dessus.
+- **Sonos Radio** : ses stations dans Playlists (masquable dans les réglages).
 - **Jam Party** : tes invités scannent un QR code et ajoutent des chansons à la file Sonos depuis leur téléphone, avec Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz ou ton propre serveur Navidrome (voir plus bas).
 - **Party games** avec la télé comme maître du jeu : jeux musicaux, quiz, Devine-moi, Dessine-moi et **The Infiltrators**, un jeu à rôles cachés (voir plus bas).
 - **Tes propres fonds d'écran** : envoie jusqu'à trois vidéos (MP4/MOV ou MKV, H.264 ou HEVC, 720p à 4K) depuis ton téléphone et donne-leur un nom.
@@ -30,7 +30,7 @@ Testée sur un Chromecast Google TV ; interface en français, anglais et espagno
 - **Ambiance Anniversaire** : tape un prénom et un âge depuis ton téléphone ; l'ambiance démarre avec un écran « Joyeux anniversaire » et des ballons, jusqu'à ce que tu appuies sur Retour.
 - **Historique** : la page d'infos (onglets Musique, Artiste(s), Historique) liste les titres des dernières sessions ; quand la Jam Party peut ajouter des chansons, OK met un titre à suivre ; un QR code le retrouve aussi sur Spotify.
 - **Mode télécommande** : maintiens OK 3 secondes sur l'écran de la musique ; ◀ ▶ changent de titre et ▲ ▼ règlent le volume. Il peut s'activer seul 30 s après le lancement d'une musique (Réglages › Interface).
-- **Réorganiser les favoris** : Favoris › Réorganiser, OK pour saisir, les flèches pour déplacer.
+- **Réorganiser les services et les favoris** : Playlists › Réorganiser, OK pour saisir, les flèches pour déplacer.
 - **Assombrir l'écran** : Affichage › un curseur pour baisser l'image le soir.
 - **À suivre**, choix des pièces, mode économiseur d'écran, horloge quand rien ne joue, et un menu dessiné par l'app (elle te prévient si les sons système de la télé sont actifs, et comment les couper).
 
@@ -59,18 +59,18 @@ La télé et la Sonos doivent être sur le même réseau. Si aucune enceinte n'e
 | Retour (pendant la lecture) | Accueil des ambiances ; Retour encore quitte |
 
 ## Astuce : utilise les favoris Sonos
-La façon la plus fiable de jouer de la musique est d'ajouter tes playlists (Spotify, Apple Music, radios) à **Mes favoris Sonos** dans l'appli Sonos, puis de les lancer depuis les Favoris de Pochette ou une ambiance. Sonos met alors lui-même la musique en file d'attente : « À suivre » et le saut vers un titre fonctionnent partout de la même façon.
+Pour Apple Music, les radios et la musique de tes ambiances, ajoute tes playlists à **Mes favoris Sonos** dans l'appli Sonos, puis lance-les depuis Playlists ou une ambiance. Sonos met alors lui-même la musique en file d'attente : « À suivre » et le saut vers un titre fonctionnent partout de la même façon.
 
 ## Jam Party
 Les invités connectés au même Wi-Fi scannent le QR code de la télé, cherchent une chanson et l'ajoutent : elle va dans la file Sonos, juste après le titre en cours. Le QR code peut rester à l'écran toute la soirée, en haut ou en bas à droite (Affichage).
 
 - **Apple Music et Deezer** fonctionnent tels quels : il suffit de les cocher dans ta liste de services.
 - **Spotify, Amazon Music, TIDAL et Qobuz** s'autorisent une fois, en scannant un QR code avec ton téléphone (Réglages › Services de musique). Aucun compte développeur n'est nécessaire.
-- **Tes propres playlists et albums** de ces services autorisés apparaissent aussi dans les Favoris, sans devoir les ajouter aux favoris Sonos.
-- **Navidrome**, pour ceux qui ont leur propre serveur de musique à la maison : Pochette le trouve sur ton réseau, et tu entres une fois un nom et un mot de passe sur ton téléphone. Ses albums et playlists apparaissent alors dans les Favoris, et tes invités peuvent chercher dans ta bibliothèque. Un compte réservé à Pochette, sans droits d'administrateur, est le plus sûr ; rends tes playlists publiques dans Navidrome pour que ce compte les voie. Rien à ajouter dans l'app Sonos.
-- **Bibliothèque musicale** : si tu partages un dossier d'un ordinateur ou d'un NAS dans l'app Sonos, il apparaît tout seul dans les Favoris (albums, artistes, playlists), et tes invités peuvent y chercher.
+- **Tes propres playlists et albums** de ces services autorisés apparaissent dans Playlists, sans devoir les ajouter aux favoris Sonos. Deezer les montre aussi une fois connecté ; Apple Music passe par les favoris Sonos.
+- **Navidrome**, pour ceux qui ont leur propre serveur de musique à la maison : Pochette le trouve sur ton réseau, et tu entres une fois un nom et un mot de passe sur ton téléphone. Ses albums et playlists apparaissent alors dans Playlists, et tes invités peuvent chercher dans ta bibliothèque. Un compte réservé à Pochette, sans droits d'administrateur, est le plus sûr ; rends tes playlists publiques dans Navidrome pour que ce compte les voie. Rien à ajouter dans l'app Sonos.
+- **Bibliothèque musicale** : si tu partages un dossier d'un ordinateur ou d'un NAS dans l'app Sonos, il apparaît tout seul dans Playlists (albums, artistes, playlists), et tes invités peuvent y chercher.
 - À part Navidrome, le service doit déjà être ajouté à ton système Sonos. Pochette trouve ceux que tu as.
-- La musique doit venir de la file Sonos, par exemple une playlist lancée depuis les Favoris. L'ajout n'est pas possible quand la musique vient de l'app Spotify (Spotify Connect), d'une radio ou de la télé, ni quand l'UPnP est désactivé.
+- La musique doit venir de la file Sonos, par exemple une playlist lancée depuis Playlists. L'ajout n'est pas possible quand la musique vient de l'app Spotify (Spotify Connect), d'une radio ou de la télé, ni quand l'UPnP est désactivé.
 - YouTube Music n'est pas pris en charge.
 
 ## Titre suivant et pochettes
@@ -96,7 +96,7 @@ Les sources sont dans `src/app/pochette/tv/` :
 - `MainActivity` relie le tout et aiguille les touches de la télécommande
 
 ## Sans affiliation
-Projet indépendant, sans lien avec Sonos, Inc. ni aucun service de musique. Sonos, Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz et Navidrome sont des marques de leurs propriétaires, citées ici seulement pour dire avec quoi Pochette fonctionne. Sonos s'appuie sur une API locale non officielle qui peut changer. Voir `NOTICE.md`. Code sous GNU GPL v3 (`LICENSE`), sauf les vidéos et les questions du quiz (voir `NOTICE.md`) : si tu distribues une version modifiée, tu dois en partager le code source sous la même licence. Copyright (C) 2026 Pochette contributors. Les versions publiées avant le 24 novembre 2026 (jusqu'à la 1.0.32) l'ont été sous licence MIT et le restent. Développé avec l'IA Claude.
+Projet indépendant, sans lien avec Sonos, Inc. ni aucun service de musique. Sonos, Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz et Navidrome sont des marques de leurs propriétaires, citées ici, et montrées par leur logo dans l'app, seulement pour dire avec quoi Pochette fonctionne. Sonos s'appuie sur une API locale non officielle qui peut changer. Voir `NOTICE.md`. Code sous GNU GPL v3 (`LICENSE`), sauf les vidéos et les questions du quiz (voir `NOTICE.md`) : si tu distribues une version modifiée, tu dois en partager le code source sous la même licence. Copyright (C) 2026 Pochette contributors. Les versions publiées avant le 24 novembre 2026 (jusqu'à la 1.0.32) l'ont été sous licence MIT et le restent. Développé avec l'IA Claude.
 
 ## Crédits
 Vidéos d'ambiance de [Pixabay](https://pixabay.com), sous la Pixabay Content License. Merci à leurs auteurs : Monk_Vadim, JusticeTran, LofiPlace, Joe_hackney, BackgroundsCHAIR, victorsteep, doktorkleinmusic, Girl_From_Nowhere, tramp963, Mohamed_hassan, dlabiebrzy et Pauline_17 (liens dans `NOTICE.md`). Les prévisions viennent d'[Open-Meteo](https://open-meteo.com).

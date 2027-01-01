@@ -19,8 +19,8 @@ Tested on a Google TV Chromecast; interface in English, French and Spanish.
 - **Back up and restore**: Settings › Backup and restore shows a QR code; from your phone, download a file with your ambiances and settings, or restore one. It holds no password and no music service authorisation.
 - **Reorder ambiances**: pick one up with OK, move it with the arrows.
 - **Guide**: a short in-app tour of the remote control and the menu (Settings › Guide).
-- **Favourites**: your Sonos favourites and playlists as a grid of covers. OK plays one in the rooms already playing, without touching volume, rooms or wallpaper.
-- **Sonos Radio**: its stations in the Favourites (can be hidden in the settings).
+- **Playlists**: your music services as circles (Spotify, Deezer, Amazon Music, TIDAL, Qobuz, Navidrome, your music library, Sonos Radio), each with your own playlists and albums, and your Sonos favourites underneath as a grid of covers. OK plays one in the rooms already playing, without touching volume, rooms or wallpaper. Set a service as default and Playlists opens straight on it.
+- **Sonos Radio**: its stations in Playlists (can be hidden in the settings).
 - **Jam Party**: guests scan a QR code and add songs to the Sonos queue from their phone, with Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz or your own Navidrome server (see below).
 - **Party games** with the TV as game master: music games, quiz, guess-the-word, draw-and-guess and **The Infiltrators**, a hidden-role game (see below).
 - **Your own wallpapers**: send up to three videos (MP4/MOV or MKV, H.264 or HEVC, 720p to 4K) from your phone and name them.
@@ -30,7 +30,7 @@ Tested on a Google TV Chromecast; interface in English, French and Spanish.
 - **Birthday ambiance**: type a name and an age from your phone; the ambiance starts with a "Happy birthday" screen with balloons, until you press Back.
 - **History**: the info page (tabs Music, Artist(s), History) lists the last sessions' songs; when Jam Party can add songs, OK puts one next in the queue; a QR code also finds it on Spotify.
 - **Remote mode**: hold OK for 3 seconds on the music screen; then ◀ ▶ change track and ▲ ▼ set the volume. Can turn itself on 30 s after music starts (Settings › Interface).
-- **Rearrange favourites**: Favourites › Rearrange, OK to pick one up, arrows to move it.
+- **Rearrange services and favourites**: Playlists › Rearrange, OK to pick one up, arrows to move it.
 - **Dim the screen**: Display › a slider to darken the picture at night.
 - **Up next**, rooms picker, screensaver mode, clock when idle, and a menu drawn by the app (it warns you if the TV's system click sounds are on, and how to turn them off).
 
@@ -59,18 +59,18 @@ The TV and the Sonos must be on the same network. If no speaker is found, enter 
 | Back (during playback) | Ambiance home; Back again quits |
 
 ## Tip: use Sonos favourites
-The most reliable way to play music is to add your playlists (Spotify, Apple Music, radios) to **My Sonos favourites** in the Sonos app, then start them from Pochette's Favourites or an ambiance. Sonos then queues the music itself, so "Up next" and skipping to a title work the same everywhere.
+For Apple Music, radios and the music of your ambiances, add your playlists to **My Sonos favourites** in the Sonos app, then start them from Pochette's Playlists or an ambiance. Sonos then queues the music itself, so "Up next" and skipping to a title work the same everywhere.
 
 ## Jam Party
 Guests on the same Wi-Fi scan the QR code on the TV, search for a song and add it: it goes into the Sonos queue, right after the current track. The QR code can stay on screen all evening, at the top or bottom right (Display).
 
 - **Apple Music and Deezer** work as they are: just tick them in your list of services.
 - **Spotify, Amazon Music, TIDAL and Qobuz** are authorised once, by scanning a QR code with your phone (Settings › Music services). No developer account is needed.
-- **Your own playlists and albums** of these authorised services appear in the Favourites too, without adding them to the Sonos favourites first.
-- **Navidrome**, for those who have their own music server at home: Pochette finds it on your network, and you enter a user name and password once on your phone. Its albums and playlists then appear in the Favourites, and your guests can search your library. An account just for Pochette, without administrator rights, is the safest; make your playlists public in Navidrome so that this account can see them. Nothing to add in the Sonos app.
-- **Music library**: if you share a folder of a computer or a NAS in the Sonos app, it appears by itself in the Favourites (albums, artists, playlists), and your guests can search it.
+- **Your own playlists and albums** of these authorised services appear in Playlists, without adding them to the Sonos favourites first. Deezer shows them too once you connect it; Apple Music goes through the Sonos favourites.
+- **Navidrome**, for those who have their own music server at home: Pochette finds it on your network, and you enter a user name and password once on your phone. Its albums and playlists then appear in Playlists, and your guests can search your library. An account just for Pochette, without administrator rights, is the safest; make your playlists public in Navidrome so that this account can see them. Nothing to add in the Sonos app.
+- **Music library**: if you share a folder of a computer or a NAS in the Sonos app, it appears by itself in Playlists (albums, artists, playlists), and your guests can search it.
 - Apart from Navidrome, the service must already be added to your Sonos system. Pochette finds the ones you have.
-- The music must play from the Sonos queue, for example a playlist started from the Favourites. Songs can't be added while the music comes from the Spotify app (Spotify Connect), a radio or the TV, or when UPnP is off.
+- The music must play from the Sonos queue, for example a playlist started from Playlists. Songs can't be added while the music comes from the Spotify app (Spotify Connect), a radio or the TV, or when UPnP is off.
 - YouTube Music is not supported.
 
 ## Next track and covers
@@ -96,7 +96,7 @@ Sources live in `src/app/pochette/tv/`:
 - `MainActivity` wires everything and routes remote-control keys
 
 ## Not affiliated
-Independent project, not affiliated with Sonos, Inc. or any music service. Sonos, Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz and Navidrome are trademarks of their owners, named here only to say what Pochette works with. Sonos relies on an unofficial local API that may change. See `NOTICE.md`. Code under the GNU GPL v3 (`LICENSE`), except the videos and the quiz questions (see `NOTICE.md`): if you distribute a modified version, you must share its source code under the same license. Copyright (C) 2026 Pochette contributors. Versions published before 24 November 2026 (up to 1.0.32) were released under the MIT license and stay under it. Developed with the Claude AI.
+Independent project, not affiliated with Sonos, Inc. or any music service. Sonos, Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz and Navidrome are trademarks of their owners, named here, and shown by their logos in the app, only to say what Pochette works with. Sonos relies on an unofficial local API that may change. See `NOTICE.md`. Code under the GNU GPL v3 (`LICENSE`), except the videos and the quiz questions (see `NOTICE.md`): if you distribute a modified version, you must share its source code under the same license. Copyright (C) 2026 Pochette contributors. Versions published before 24 November 2026 (up to 1.0.32) were released under the MIT license and stay under it. Developed with the Claude AI.
 
 ## Credits
 Ambiance videos from [Pixabay](https://pixabay.com), under the Pixabay Content License. Thanks to their authors: Monk_Vadim, JusticeTran, LofiPlace, Joe_hackney, BackgroundsCHAIR, victorsteep, doktorkleinmusic, Girl_From_Nowhere, tramp963, Mohamed_hassan, dlabiebrzy and Pauline_17 (links in `NOTICE.md`). Weather forecasts come from [Open-Meteo](https://open-meteo.com).

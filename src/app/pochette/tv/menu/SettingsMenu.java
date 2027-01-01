@@ -138,7 +138,7 @@ public final class SettingsMenu {
                 out.add(MenuOverlay.Row.head(T.t("Interface")));
                 out.add(MenuOverlay.Row.chips("lang", T.t("Langue"), new String[]{T.t("Automatique"), "Français", "English", "Español"}, prefs.lang()));
                 out.add(MenuOverlay.Row.toggle("newyear", T.t("Décompte du Nouvel An (31 décembre)"), prefs.newYear()));
-                if (env.poller() != null && env.poller().services.hasRadio()) out.add(MenuOverlay.Row.toggle("favradio", T.t("Sonos Radio dans les Favoris"), prefs.favRadio()));
+                if (env.poller() != null && env.poller().services.hasRadio()) out.add(MenuOverlay.Row.toggle("favradio", T.t("Sonos Radio dans Playlists"), prefs.favRadio()));
                 out.add(MenuOverlay.Row.action("histclear", T.t("Effacer l'historique")));
                 out.add(MenuOverlay.Row.head(T.t("Mode télécommande")));
                 out.add(MenuOverlay.Row.text(T.t("Maintiens OK 3 secondes sur l'écran de la musique pour l'activer ou le désactiver : ◀ ▶ changent de titre, ▲ ▼ règlent le volume des pièces qui diffusent la musique.")));

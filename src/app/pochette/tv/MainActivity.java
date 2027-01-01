@@ -177,6 +177,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         dropOldWatchChannel();
         if (!prefs.guideSeen()) {
             prefs.guideSeen(true);
+            prefs.plOnly(true);
             guideView.open();
         } else if (!prefs.hintShown()) {
             view.showToast(T.t("Appuie sur OK ou sur une flèche pour afficher le menu"), 8000);
@@ -714,6 +715,12 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         if (section == MenuOverlay.SEC_FAV) fav.open();
         else if (section == MenuOverlay.SEC_SETTINGS || section == MenuOverlay.SEC_HELP) settings.open();
         else if (section == MenuOverlay.SEC_ROOMS) roomsMenu.open();
+    }
+
+    @Override public void onEnter(int section) {
+        if (section != MenuOverlay.SEC_FAV || prefs.plSeen() || guideView == null) return;
+        prefs.plSeen(true);
+        guideView.openPlaylists(!prefs.plOnly());
     }
 
     @Override public boolean onBack(int section) {

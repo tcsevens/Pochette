@@ -177,6 +177,10 @@ final class Icons {
                 irf.set(6, 4, 10, 20); c.drawRect(irf, stroke);
                 irf.set(14, 4, 18, 20); c.drawRect(irf, stroke);
                 break;
+            case 13:                                                        // a list of songs
+                p.moveTo(3, 6); p.lineTo(16, 6); p.moveTo(3, 11); p.lineTo(13, 11); p.moveTo(3, 16); p.lineTo(10, 16);
+                c.drawCircle(15.5f, 18, 2.5f, stroke); p.moveTo(18, 18); p.lineTo(18, 9.5f); p.lineTo(21.5f, 8.5f);
+                break;
             case 12:
                 p.moveTo(5, 4); p.lineTo(15, 12); p.lineTo(5, 20); p.close(); p.moveTo(19, 5); p.lineTo(19, 19);
                 break;

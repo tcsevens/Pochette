@@ -10,17 +10,17 @@ import app.pochette.tv.sonos.SonosRadio;
 import app.pochette.tv.sonos.Subsonic;
 import app.pochette.tv.ui.MenuOverlay;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import android.os.SystemClock;
 
-/** The Favourites section: plays a Sonos favourite or playlist in the rooms already playing, without touching volume, rooms or ambiance. */
+import java.util.ArrayList;
+import java.util.List;
+
+/** The Playlists section: the music services as circles, the Sonos favourites underneath. Plays in the rooms already playing, without touching volume, rooms or ambiance. */
 public final class FavMenu {
     private final MenuEnv env;
     private final Favorites favorites;
     private boolean arrange;          // "Rearrange" mode: pick a favourite, then move it
-    private String arrangeSel;        // key of the picked-up favourite
+    private String arrangeSel;        // key of the picked-up favourite, or "@" and the id of the picked-up service
 
     public FavMenu(MenuEnv env) {
         this.env = env;
@@ -28,20 +28,64 @@ public final class FavMenu {
         favorites.covers = true;
     }
 
-    /** The section was opened: reload the list. */
+    /** The section was opened: reload the list, and go straight to the service the owner put first. */
     public void open() {
-        arrange = false; arrangeSel = null; path.clear();
+        arrange = false; arrangeSel = null;
         favorites.reload();
-        if (env.poller() != null && !env.poller().services.hasRadio()) env.poller().services.scanLater();
-        libraryCovers();
-        sharedCovers();
-        ownCovers();
-        if (env.poller() != null) env.poller().findLists(new Runnable() { @Override public void run() { ownCovers(); env.menu().refresh(); } });
+        if (env.poller() != null) {
+            if (!env.poller().services.hasRadio()) env.poller().services.scanLater();
+            env.poller().findLists(new Runnable() { @Override public void run() { env.menu().refresh(); } });
+        }
+        Folder f = path.size() == 1 ? path.get(0) : null;
+        boolean fresh = f != null && f.error == null && first(f.from) && SystemClock.elapsedRealtime() - f.at < 60000;
+        if (fresh) for (Place p : places()) if (p.id.equals(f.from)) return;        // the menu went over its name a moment ago: already there, or on its way
+        path.clear();
+        for (Place p : places()) if (first(p.id)) { enter(p); return; }
+    }
+
+    // ---- the services
+
+    private static final class Place {
+        final String id, name, logo;
+        final MusicServices.Service svc;
+        Place(String id, String name, String logo, MusicServices.Service svc) { this.id = id; this.name = name; this.logo = logo; this.svc = svc; }
+    }
+
+    private boolean first(String id) { return id.equals(env.prefs().plFirst()); }
+
+    /** What can be opened here, in the owner's order; the new ones come last. */
+    private List<Place> places() {
+        List<Place> l = new ArrayList<Place>(), out = new ArrayList<Place>();
+        if (env.poller() == null) return out;
+        MusicServices ms = env.poller().services;
+        boolean off = env.poller().upnpOff();
+        if (!off) for (MusicServices.Service s : ms.withLists()) l.add(new Place("own:" + s.slug, s.name, s.slug, s));
+        if (env.prefs().favRadio() && ms.hasRadio()) l.add(new Place("radio", "Sonos Radio", "radio", null));
+        if (!off && ms.hasLibrary()) l.add(new Place("navi", "Navidrome", "navidrome", null));
+        if (!off && ms.hasShared()) l.add(new Place("share", T.t("Bibliothèque"), "library", null));
+        for (String k : env.prefs().plOrder().split("\n"))
+            for (int i = 0; i < l.size(); i++) if (l.get(i).id.equals(k)) { out.add(l.remove(i)); break; }
+        out.addAll(l);
+        return out;
+    }
+
+    private void enter(Place p) {
+        if (p.id.equals("radio")) openRadio(null, p.id);
+        else if (p.id.equals("navi")) openLibrary("newest", p.name, false, p.id);
+        else if (p.id.equals("share")) openLibrary(SonosLibrary.ALBUMS, T.t("Bibliothèque musicale"), true, p.id);
+        else openLibrary(env.poller().services.hasOwn(p.svc, false) ? OWN_PLAYLISTS : OWN_ALBUMS, p.name, false, p.svc, p.id);
+    }
+
+    /** The service on screen, when it is one of the circles (not a list opened inside it). */
+    private String place() { return path.size() == 1 ? path.get(0).from : null; }
+    private String logo() {
+        for (Place p : places()) if (p.id.equals(place())) return p.logo;
+        return null;
     }
 
     // ---- Sonos Radio: its own list inside the section
 
-    private static final class Folder { String title; String from; List<SonosRadio.Entry> list; String error; List<Subsonic.Entry> own; String kind; boolean shared; MusicServices.Service svc; }
+    private static final class Folder { String title; String from; List<SonosRadio.Entry> list; String error; List<Subsonic.Entry> own; String kind; boolean shared; MusicServices.Service svc; final long at = SystemClock.elapsedRealtime(); }
     /** The folders opened, the last one is on screen; empty: the favourites. */
     private final List<Folder> path = new ArrayList<Folder>();
 
@@ -118,7 +162,15 @@ public final class FavMenu {
 
     private List<MenuOverlay.Row> libraryRows(Folder f) {
         List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
-        out.add(MenuOverlay.Row.head(f.title));
+        MenuOverlay.Row head = MenuOverlay.Row.head(f.title);
+        head.logo = logo();
+        out.add(head);
+        if (place() != null) {
+            boolean on = first(place());
+            MenuOverlay.Row b = MenuOverlay.Row.button("fdef", on ? T.t("Par défaut") : T.t("Mettre par défaut"));
+            b.star = on ? 2 : 1;
+            out.add(b);
+        }
         out.add(MenuOverlay.Row.toggle("fshuffle", T.t("Lecture aléatoire"), env.prefs().gameInt("favshuffle", 0) == 1));
         if (!f.kind.contains("/")) for (String k : f.svc != null ? new String[] { OWN_PLAYLISTS, OWN_ALBUMS } : f.shared ? SHARED : LISTS) {
             if (f.svc != null && !env.poller().services.hasOwn(f.svc, k.equals(OWN_ALBUMS)) && !k.equals(f.kind)) continue;
@@ -151,6 +203,7 @@ public final class FavMenu {
             out.add(e.station() ? MenuOverlay.Row.action("r:" + i, e.title) : MenuOverlay.Row.action("r:" + i, e.title + "…"));
         }
         out.add(MenuOverlay.Row.button("rback", T.t("◀  Retour")));
+        if (place() != null) out.add(MenuOverlay.Row.corner("fdef", first(place()) ? "✓  " + T.t("Par défaut") : T.t("Mettre par défaut")));
         return out;
     }
 
@@ -168,114 +221,37 @@ public final class FavMenu {
 
     public List<MenuOverlay.Row> rows() {
         if (!path.isEmpty()) return radioRows();
-        boolean radio = env.prefs().favRadio() && env.poller() != null && env.poller().services.hasRadio();
-        favorites.radio(radio);
         List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
-        if (arrange && favorites.list() != null && !favorites.list().isEmpty()) {
-            out.add(MenuOverlay.Row.text(T.t("OK pour saisir un favori, les flèches pour le déplacer, OK pour le poser. Les nouveaux favoris arrivent à la fin.")));
-            out.add(MenuOverlay.Row.button("fdone", T.t("✓  Terminer")));
-            List<SonosClient.Item> l = favorites.list();
-            for (int i = 0; i < l.size(); i++) {
-                SonosClient.Item f = l.get(i);
-                if (f.kind == 3) continue;
-                MenuOverlay.Row r = tile("fsel:" + i, f);
-                r.grabbed = Ambiance.keyOf(f).equals(arrangeSel);
-                out.add(r);
-            }
-            return out;
-        }
-        if (favorites.list() == null && favorites.error() == null) {
-            out.add(MenuOverlay.Row.text(T.t("Chargement des favoris…")));
-            return out;
-        }
-        if (favorites.error() != null) {
-            out.add(MenuOverlay.Row.text(T.t("Impossible de lire les favoris : ") + favorites.error()));
-            if (radio) out.add(tile("radio", null));
-            ownTiles(out);
-            if (library()) out.add(own());
-            if (shared()) out.add(sharedTile());
-            return out;
-        }
+        List<Place> places = places();
         List<SonosClient.Item> l = favorites.list();
-        if (l.size() == (radio ? 1 : 0)) out.add(MenuOverlay.Row.text(T.t("Aucun favori pour l'instant. Dans l'appli Sonos : ⋯ sur une playlist › « Ajouter à Mes favoris Sonos ».")));
+        int favs = l == null ? 0 : l.size();
+        boolean sort = arrange && (favs > 0 || !places.isEmpty());
+        if (sort) out.add(MenuOverlay.Row.button("fdone", T.t("✓  Terminer")));
         else {
-            out.add(MenuOverlay.Row.toggle("fshuffle", T.t("Lecture aléatoire"), env.prefs().gameInt("favshuffle", 0) == 1));
-            if (l.size() > 1) out.add(MenuOverlay.Row.button("farrange", T.t("Réorganiser")));
+            if (favs > 0) out.add(MenuOverlay.Row.toggle("fshuffle", T.t("Lecture aléatoire"), env.prefs().gameInt("favshuffle", 0) == 1));
+            if (favs > 1 || places.size() > 1) out.add(MenuOverlay.Row.button("farrange", T.t("Réorganiser")));
         }
-        for (int i = 0; i < l.size(); i++) out.add(tile(l.get(i).kind == Favorites.RADIO ? "radio" : "f:" + i, l.get(i)));
-        ownTiles(out);
-        if (library()) out.add(own());
-        if (shared()) out.add(sharedTile());
+        for (Place p : places) {
+            MenuOverlay.Row r = MenuOverlay.Row.round(sort ? "ssel:" + p.id : p.id, p.name, p.logo, first(p.id));
+            r.grabbed = sort && ("@" + p.id).equals(arrangeSel);
+            out.add(r);
+        }
+        if (!places.isEmpty()) out.add(MenuOverlay.Row.part(T.t("Favoris Sonos")));
+        if (favorites.error() != null) out.add(MenuOverlay.Row.text(T.t("Impossible de lire les favoris : ") + favorites.error()));
+        else if (l == null) out.add(MenuOverlay.Row.text(T.t("Chargement des favoris…")));
+        else if (favs == 0) out.add(MenuOverlay.Row.text(T.t("Aucun favori pour l'instant. Dans l'appli Sonos : ⋯ sur une playlist › « Ajouter à Mes favoris Sonos ».")));
+        for (int i = 0; i < favs; i++) {
+            SonosClient.Item f = l.get(i);
+            if (sort && f.kind == 3) continue;
+            MenuOverlay.Row r = tile((sort ? "fsel:" : "f:") + i, f);
+            r.grabbed = sort && Ambiance.keyOf(f).equals(arrangeSel);
+            out.add(r);
+        }
         return out;
     }
 
-    // the services the owner authorised: their playlists, without going through the Sonos favourites
-    private final Map<String, List<String>> ownMosaics = new HashMap<String, List<String>>();
-    private void ownTiles(List<MenuOverlay.Row> out) {
-        if (env.poller() == null || env.poller().upnpOff()) return;
-        for (MusicServices.Service s : env.poller().services.withLists())
-            out.add(MenuOverlay.Row.cover("own:" + s.slug, s.name, T.t("Tes playlists et tes albums"), ownMosaics.get(s.slug)));
-    }
-    private void ownCovers() {
-        if (env.poller() == null || env.poller().upnpOff()) return;
-        for (final MusicServices.Service s : env.poller().services.withLists()) {
-            if (ownMosaics.containsKey(s.slug)) continue;
-            env.poller().loadOwn(s, !env.poller().services.hasOwn(s, false), new Poller.Library() {
-                @Override public void got(List<Subsonic.Entry> l, String error) {
-                    if (l == null) return;
-                    List<String> a = new ArrayList<String>();
-                    for (Subsonic.Entry e : l) if (e.art.length() > 0 && a.size() < 4 && !a.contains(e.art)) a.add(e.art);
-                    if (!a.isEmpty()) ownMosaics.put(s.slug, a);
-                    env.menu().refresh();
-                }
-            });
-        }
-    }
-
-    private boolean shared() { return env.poller() != null && env.poller().services.hasShared() && !env.poller().upnpOff(); }
-    private MenuOverlay.Row sharedTile() { return MenuOverlay.Row.cover("share", T.t("Bibliothèque musicale"), T.t("La musique partagée dans ton app Sonos"), sharedMosaic); }
-
-    /** A few covers of the shared library, for its tile. */
-    private List<String> sharedMosaic;
-    private void sharedCovers() {
-        if (!shared()) { sharedMosaic = null; return; }
-        if (sharedMosaic != null) return;
-        env.poller().loadShared(SonosLibrary.ALBUMS, 40, new Poller.Library() {
-            @Override public void got(List<Subsonic.Entry> l, String error) {
-                if (l == null) return;
-                List<String> a = new ArrayList<String>();
-                for (Subsonic.Entry e : l) if (e.art.length() > 0 && a.size() < 4) a.add(e.art);
-                sharedMosaic = a.isEmpty() ? null : a;
-                env.menu().refresh();
-            }
-        });
-    }
-
-    private boolean library() { return env.poller() != null && env.poller().services.hasLibrary() && !env.poller().upnpOff(); }
-    private MenuOverlay.Row own() { return MenuOverlay.Row.cover("navi", "Navidrome", T.t("Tes playlists et tes albums"), mosaic); }
-
-    /** The covers of the latest albums of the server, for its tile. */
-    private List<String> mosaic;
-    private void libraryCovers() {
-        if (!library()) { mosaic = null; return; }
-        env.poller().loadLibrary("newest", new Poller.Library() {
-            @Override public void got(List<Subsonic.Entry> l, String error) {
-                if (l == null) return;                                   // no answer: the last ones stay
-                List<String> a = new ArrayList<String>();
-                for (Subsonic.Entry e : l) if (e.art.length() > 0 && a.size() < 4) a.add(e.art);
-                mosaic = a.isEmpty() ? null : a;
-                env.menu().refresh();
-            }
-        });
-    }
-
-    /** One favourite with its cover; null: Sonos Radio. */
+    /** One favourite with its cover. */
     private MenuOverlay.Row tile(String id, SonosClient.Item f) {
-        if (f == null || f.kind == Favorites.RADIO) {
-            MenuOverlay.Row r = MenuOverlay.Row.cover(id, "Sonos Radio", T.t("Des stations prêtes à écouter"), null);
-            r.radio = true;
-            return r;
-        }
         List<String> arts = f.arts;
         String one = f.kind == 3 ? env.poller() == null ? null : env.poller().coverUrl() : f.artUrl;
         if (arts == null && one != null && one.length() > 0) { arts = new ArrayList<String>(); arts.add(one); }
@@ -298,6 +274,7 @@ public final class FavMenu {
             return true;
         }
         if (arrangeSel != null) {
+            if (arrangeSel.startsWith("@")) focusLater("ssel:" + arrangeSel.substring(1));
             if (favorites.list() != null) for (int i = 0; i < favorites.list().size(); i++)
                 if (Ambiance.keyOf(favorites.list().get(i)).equals(arrangeSel)) focusLater("fsel:" + i);
             arrangeSel = null;
@@ -307,8 +284,20 @@ public final class FavMenu {
         return false;
     }
 
-    /** ▲▼ on the picked-up favourite: moves it, returns the id of its row afterwards. */
+    /** The arrows on what was picked up: moves it, returns the id of its row afterwards. */
     public String sortMove(String id, int dir) {
+        if (id.startsWith("ssel:")) {
+            List<Place> l = places();
+            int k = 0;
+            while (k < l.size() && !id.equals("ssel:" + l.get(k).id)) k++;
+            if (Math.abs(dir) != 1 || k == l.size() || k + dir < 0 || k + dir >= l.size()) return null;       // a single line: ▲ ▼ lead nowhere
+            l.add(k + dir, l.remove(k));
+            StringBuilder b = new StringBuilder();
+            for (Place p : l) b.append(b.length() > 0 ? "\n" : "").append(p.id);
+            for (String o : env.prefs().plOrder().split("\n")) if (o.length() > 0 && !("\n" + b + "\n").contains("\n" + o + "\n")) b.append("\n").append(o);    // away for now: they keep a place
+            env.prefs().plOrder(b.toString());
+            return id;
+        }
         if (!id.startsWith("fsel:") || favorites.list() == null) return null;
         int i = Integer.parseInt(id.substring(5));
         if (i >= favorites.list().size()) return null;
@@ -319,14 +308,15 @@ public final class FavMenu {
 
     public void activate(String id) {
         if ("rback".equals(id)) { back(); return; }
-        if ("radio".equals(id) && env.poller() != null) { openRadio(null, id); return; }
-        if ("navi".equals(id) && env.poller() != null) { openLibrary("newest", "Navidrome", false, id); return; }
-        if (id.startsWith("own:") && env.poller() != null) {
-            for (MusicServices.Service s : env.poller().services.withLists()) if (id.equals("own:" + s.slug))
-                openLibrary(env.poller().services.hasOwn(s, false) ? OWN_PLAYLISTS : OWN_ALBUMS, s.name, false, s, id);
+        if ("fdef".equals(id)) {
+            if (place() == null) return;
+            boolean on = first(place());
+            env.prefs().plFirst(on ? "" : place());
+            env.menu().say("", on ? T.t("Playlists s'ouvrira sur tous tes services.") : T.t("Playlists s'ouvrira directement ici."), 3500);
+            env.menu().refresh();
             return;
         }
-        if ("share".equals(id) && env.poller() != null) { openLibrary(SonosLibrary.ALBUMS, T.t("Bibliothèque musicale"), true, id); return; }
+        for (Place p : places()) if (p.id.equals(id)) { enter(p); return; }
         if (id.startsWith("nl:") && !path.isEmpty() && env.poller() != null) {
             Folder f = path.get(path.size() - 1);
             String k = id.substring(3);
@@ -356,7 +346,14 @@ public final class FavMenu {
             arrange = "farrange".equals(id);
             arrangeSel = null;
             env.menu().refresh();
-            env.menu().focusOn(arrange ? new String[] { "fsel:0", "fsel:1" } : new String[] { "farrange" });
+            List<Place> l = places();
+            env.menu().focusOn(!arrange ? new String[] { "farrange" } : new String[] { l.isEmpty() ? "fsel:0" : "ssel:" + l.get(0).id, "fsel:0", "fsel:1" });
+            return;
+        }
+        if (id.startsWith("ssel:")) {
+            String k = "@" + id.substring(5);
+            arrangeSel = k.equals(arrangeSel) ? null : k;
+            env.menu().refresh();
             return;
         }
         if (id.startsWith("fsel:") && favorites.list() != null) {

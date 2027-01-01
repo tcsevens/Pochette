@@ -261,8 +261,7 @@ public final class T {
         add("Musique classique", "Classical", "Clásica");
         add("Latino", "Latin", "Latina");
         add("Électro", "Electronic", "Electrónica");
-        add("Sonos Radio dans les Favoris", "Sonos Radio in Favourites", "Sonos Radio en Favoritos");
-        add("Des stations prêtes à écouter", "Stations ready to play", "Emisoras listas para escuchar");
+        add("Sonos Radio dans Playlists", "Sonos Radio in Playlists", "Sonos Radio en Listas");
         add("Aucune station ici.", "No station here.", "No hay emisoras aquí.");
         add("active l'UPnP dans l'app Sonos", "turn on UPnP in the Sonos app", "activa UPnP en la app de Sonos");
         add("◀  Retour", "◀  Back", "◀  Volver");
@@ -398,7 +397,7 @@ public final class T {
         add("Pour commencer", "To get started", "Para empezar");
         add("À toi de jouer !", "Your turn!", "¡Te toca!");
         add("Bonne ambiance !", "Enjoy the ambience!", "¡Que disfrutes el ambiente!");
-        add("Lance une musique depuis ton smartphone (appli Sonos) ou depuis le menu Favoris de Pochette.", "Play some music from your phone (Sonos app) or from Pochette's Favourites menu.", "Reproduce música desde tu móvil (app Sonos) o desde el menú Favoritos de Pochette.");
+        add("Lance une musique depuis ton smartphone (appli Sonos) ou depuis le menu Playlists de Pochette.", "Play some music from your phone (Sonos app) or from Pochette's Playlists menu.", "Reproduce música desde tu móvil (app Sonos) o desde el menú Listas de Pochette.");
         add("Retrouve ce guide à tout moment dans Réglages › Guide.", "Find this guide at any time in Settings › Guide.", "Encuentra esta guía en cualquier momento en Ajustes › Guía.");
         add("Retour", "Back", "Atrás");
         add("Bienvenue dans Pochette", "Welcome to Pochette", "Bienvenido a Pochette");
@@ -423,7 +422,6 @@ public final class T {
         add("Titres à suivre", "Up next", "A continuación");
         add("Titre suivant — Artiste", "Next title — Artist", "Siguiente título — Artista");
         add("Des présélections en un clic : la musique, les pièces, le volume, le fond d'écran et le style d'affichage sont mémorisés ensemble. Le mode Météo en est une : le fond d'écran s'adapte seul selon la météo et l'heure de chez toi.", "One-click presets: the music, the rooms, the volume, the wallpaper and the display style are saved together. Weather mode is one of them: the wallpaper changes by itself with the weather and the time of day where you live.", "Preajustes con un clic: la música, las habitaciones, el volumen, el fondo y el estilo de pantalla se guardan juntos. El modo Tiempo es uno de ellos: el fondo cambia solo según el tiempo y la hora de tu zona.");
-        add("Tes favoris Sonos, à lancer depuis la télé.", "Your Sonos favourites, ready to play from the TV.", "Tus favoritos de Sonos, listos para reproducir desde la tele.");
         add("La section des party games : blind test, quiz et autres, à jouer avec tes invités.", "The party games section: blind test, quiz and more, to play with your guests.", "La sección de juegos de fiesta: blind test, quiz y más, para jugar con tus invitados.");
         add("Tout est configurable : rien n'est imposé.", "Everything is configurable: nothing is forced on you.", "Todo es configurable: nada es obligatorio.");
         add("Choisis toi-même où le son est diffusé.", "Choose yourself where the sound plays.", "Elige tú dónde suena el sonido.");
@@ -663,7 +661,6 @@ public final class T {
         add("Rien à signaler.", "Nothing to report.", "Nada que señalar.");
         add("Scanne le QR code pour lire tout le journal sur ton téléphone.", "Scan the QR code to read the whole log on your phone.", "Escanea el código QR para leer todo el registro en tu móvil.");
         add("Pop & geek", "Pop & geek", "Pop y friki");
-        add("Favoris", "Favourites", "Favoritos");
         add("Lecture : ", "Playing: ", "Reproduciendo: ");
         add("Catégories (rien de coché = toutes)", "Categories (none ticked = all)", "Categorías (ninguna marcada = todas)");
         add("Questions du quiz « Pop & geek » : Open Trivia DB (opentdb.com), licence CC BY-SA 4.0, sélectionnées et traduites.", "Quiz questions “Pop & geek”: Open Trivia DB (opentdb.com), CC BY-SA 4.0 licence, selected and translated.", "Preguntas del quiz «Pop y friki»: Open Trivia DB (opentdb.com), licencia CC BY-SA 4.0, seleccionadas y traducidas.");
@@ -783,7 +780,6 @@ public final class T {
         add("À suivre : ", "Up next: ", "A continuación: ");
         add("Rôles cachés · 5 à 10 joueurs", "Hidden roles · 5 to 10 players", "Roles ocultos · 5 a 10 jugadores");
         add("✓  Terminer", "✓  Done", "✓  Listo");
-        add("OK pour saisir un favori, les flèches pour le déplacer, OK pour le poser. Les nouveaux favoris arrivent à la fin.", "OK to pick up a favourite, the arrows to move it, OK to put it down. New favourites come last.", "OK para agarrar un favorito, las flechas para moverlo, OK para soltarlo. Los nuevos favoritos van al final.");
         add("▲▼ déplacer   OK poser", "▲▼ move   OK put down", "▲▼ mover   OK soltar");
         add("OK supprimer   ◀ annuler", "OK delete   ◀ cancel", "OK borrar   ◀ cancelar");
         add("OK supprimer   ◀ retour", "OK delete   ◀ back", "OK borrar   ◀ volver");
@@ -923,7 +919,6 @@ public final class T {
         add("La télé garde l'adresse et une clé d'accès, jamais ton mot de passe. Les enceintes reçoivent cette clé pour lire la musique : un compte réservé à Pochette est le plus sûr.", "The TV keeps the address and an access key, never your password. The speakers get this key to play the music: an account just for Pochette is the safest.", "La tele guarda la dirección y una clave de acceso, nunca tu contraseña. Los altavoces reciben esta clave para reproducir la música: lo más seguro es una cuenta solo para Pochette.");
         add("Playlists", "Playlists", "Listas");
         add("Bibliothèque musicale", "Music library", "Biblioteca musical");
-        add("La musique partagée dans ton app Sonos", "The music shared in your Sonos app", "La música compartida en tu app Sonos");
         add("Albums", "Albums", "Álbumes");
         add("Artistes", "Artists", "Artistas");
         add("Toutes les chansons", "All songs", "Todas las canciones");
@@ -938,7 +933,6 @@ public final class T {
         add("Tous les albums", "All albums", "Todos los álbumes");
         add("Impossible de lire Navidrome : ", "Can't read Navidrome: ", "No se puede leer Navidrome: ");
         add("Rien ici. Une playlist doit être publique dans Navidrome pour que le compte de Pochette la voie.", "Nothing here. A playlist must be public in Navidrome for Pochette's account to see it.", "Nada aquí. Una lista debe ser pública en Navidrome para que la cuenta de Pochette la vea.");
-        add("Tes playlists et tes albums", "Your playlists and albums", "Tus listas y álbumes");
         add("Serveur trouvé sur ton réseau. Tu peux changer l'adresse.", "Server found on your network. You can change the address.", "Servidor encontrado en tu red. Puedes cambiar la dirección.");
         add("Aucun serveur trouvé tout seul : entre son adresse.", "No server found automatically: enter its address.", "No se ha encontrado ningún servidor: escribe su dirección.");
         add("Afficher le mot de passe", "Show the password", "Mostrar la contraseña");
@@ -968,5 +962,23 @@ public final class T {
         add("L'UPnP activé dans l'app Sonos, et une musique lancée depuis un favori.", "UPnP switched on in the Sonos app, and music started from a favourite.", "UPnP activado en la app de Sonos y música iniciada desde un favorito.");
         add("YouTube Music n'est pas pris en charge.", "YouTube Music isn't supported.", "YouTube Music no es compatible.");
         add("Ce qu'il faut", "What it needs", "Qué hace falta");
+        add("Favoris Sonos", "Sonos favourites", "Favoritos de Sonos");
+        add("Mettre par défaut", "Set as default", "Abrir por defecto");
+        add("Playlists s'ouvrira directement ici.", "Playlists will open right here.", "Listas se abrirá directamente aquí.");
+        add("Playlists s'ouvrira sur tous tes services.", "Playlists will open on all your services.", "Listas se abrirá con todos tus servicios.");
+        add("◀ ▶ déplacer   OK poser   Retour", "◀ ▶ move   OK put down   Back", "◀ ▶ mover   OK soltar   Atrás");
+        add("▲▼ ◀ ▶ se déplacer   OK choisir   Retour : tous mes services", "▲▼ ◀ ▶ move   OK choose   Back: all my services", "▲▼ ◀ ▶ moverse   OK elegir   Atrás: todos mis servicios");
+        add("Les playlists et les albums de tes services, et tes favoris Sonos.", "The playlists and albums of your services, and your Sonos favourites.", "Las listas y los álbumes de tus servicios, y tus favoritos de Sonos.");
+        add("OK ou Retour : fermer", "OK or Back: close", "OK o Atrás: cerrar");
+        add("Favoris fait peau neuve et devient Playlists", "Favourites has a new look and becomes Playlists", "Favoritos se renueva y pasa a ser Listas");
+        add("Tes playlists, directement ici", "Your playlists, right here", "Tus listas, directamente aquí");
+        add("Tes services au même endroit", "Your services in one place", "Tus servicios en un solo lugar");
+        add("Spotify, Deezer, Amazon Music, TIDAL et Qobuz, mais aussi Navidrome et ta Bibliothèque musicale Sonos. Ouvre un rond : tes playlists et tes albums sont là.", "Spotify, Deezer, Amazon Music, TIDAL and Qobuz, but also Navidrome and your Sonos music library. Open a circle: your playlists and albums are there.", "Spotify, Deezer, Amazon Music, TIDAL y Qobuz, pero también Navidrome y tu biblioteca musical de Sonos. Abre un círculo: ahí están tus listas y tus álbumes.");
+        add("Directement dans Pochette", "Right inside Pochette", "Directamente en Pochette");
+        add("Plus besoin d'ajouter tes playlists aux favoris Sonos. L'ancienne méthode marche toujours : tes favoris sont juste en dessous, et c'est le chemin pour Apple Music.", "No need to add your playlists to the Sonos favourites any more. The old way still works: your favourites are just below, and that's the way for Apple Music.", "Ya no hace falta añadir tus listas a los favoritos de Sonos. El método de siempre sigue funcionando: tus favoritos están justo debajo, y es el camino para Apple Music.");
+        add("Ajouter un service", "Add a service", "Añadir un servicio");
+        add("Ceux que tu as déjà connectés apparaissent tout seuls. Pour les autres : Réglages › Services de musique › Configurer mes services.", "The ones you already connected show up by themselves. For the others: Settings › Music services › Set up my services.", "Los que ya conectaste aparecen solos. Para los demás: Ajustes › Servicios de música › Configurar mis servicios.");
+        add("Ton préféré en premier", "Your favourite one first", "Tu preferido primero");
+        add("Dans un service, choisis « Mettre par défaut » : Playlists s'ouvrira directement dessus.", "In a service, choose “Set as default”: Playlists will open straight on it.", "En un servicio, elige «Abrir por defecto»: Listas se abrirá directamente en él.");
     }
 }

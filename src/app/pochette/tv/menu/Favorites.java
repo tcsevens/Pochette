@@ -46,23 +46,6 @@ final class Favorites {
         });
     }
 
-    /** Sonos Radio among the favourites (Favourites section only): put in at its place, or taken out. */
-    void radio(boolean shown) {
-        if (list == null) return;
-        SonosClient.Item r = null;
-        for (SonosClient.Item it : list) if (it.kind == RADIO) r = it;
-        if (shown == (r != null)) return;
-        if (!shown) { list.remove(r); return; }
-        r = new SonosClient.Item();
-        r.kind = RADIO;
-        r.title = "Sonos Radio";
-        String order = "\n" + env.prefs().favOrder() + "\n";
-        list.add(0, r);                                        // first, until the owner moves it
-        if (order.contains("\n" + Ambiance.keyOf(r) + "\n")) list = sorted(list);
-        else if (list.size() > 1 && list.get(1).kind == 3) { list.remove(0); list.add(1, r); }
-    }
-    static final int RADIO = 4;
-
     /** The favourites in the owner's order ("what is playing now" stays first, new ones come last). */
     List<SonosClient.Item> sorted(List<SonosClient.Item> l) {
         List<SonosClient.Item> out = new java.util.ArrayList<SonosClient.Item>(), rest = new java.util.ArrayList<SonosClient.Item>(l);

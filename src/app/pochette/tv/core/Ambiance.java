@@ -86,7 +86,6 @@ public final class Ambiance {
     /** The key stored for a source item. */
     public static String keyOf(SonosClient.Item it) {
         if (it.kind == 3) return NOW;
-        if (it.kind == 4) return "sonos-radio:";              // Sonos Radio in the Favourites section
         if (it.kind == 2) return PL + it.title;
         return it.title;
     }
