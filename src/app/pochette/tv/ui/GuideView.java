@@ -28,13 +28,13 @@ public final class GuideView extends View {
     }
 
     private static final int BG = 0xFF160E12, INK = 0xFFF4ECE0, DIM = 0xFFB0A6A0, ACC = 0xFFF2C66B, CORAL = 0xFFFF7A5C;
-    private int mode;                     // 0 the app's guide, 1 The Infiltrators (how to play, where the game comes from), 2 what Playlists is
+    private int mode;                     // 0 the app's guide, 1 The Infiltrators (how to play, where the game comes from), 2 what Playlists is, 3 Apple Music in it
     /** The pages in their order: first how to use Pochette, then what to set up (guest Wi-Fi while none is saved, services), then go. */
     private static final int NAVIGATE = 0, MENU1 = 1, MENU2 = 2, REMOTE = 3, WIFI = 4, QUEUE = 5, START = 6;
     private static final int[] ALL = {NAVIGATE, MENU1, MENU2, REMOTE, WIFI, QUEUE, START}, NO_WIFI = {NAVIGATE, MENU1, MENU2, REMOTE, QUEUE, START};
     private int[] order = ALL;
     private int sel;                      // on a page with buttons: 0 set it up now, 1 go on
-    private int pages() { return mode == 1 ? 2 : mode == 2 ? 1 : order.length; }
+    private int pages() { return mode == 1 ? 2 : mode >= 2 ? 1 : order.length; }
     private int kind() { return mode > 0 ? -1 : order[page]; }
     private boolean choice() { return kind() == WIFI || kind() == QUEUE; }
     private void turn(int p) { page = p; sel = 0; invalidate(); }
@@ -76,6 +76,8 @@ public final class GuideView extends View {
     /** The section Playlists, shown once, the first time it is opened; renamed: it was « Favoris » here before. */
     public void openPlaylists(boolean renamed) { mode = 2; page = 0; this.renamed = renamed; setVisibility(VISIBLE); invalidate(); }
     private boolean renamed;
+    /** Why the circle of Apple Music only holds favourites: shown at its first opening, then from its button. */
+    public void openApple() { mode = 3; page = 0; setVisibility(VISIBLE); invalidate(); }
 
     public void close() {
         if (!active()) return;
@@ -187,6 +189,7 @@ public final class GuideView extends View {
         String[] titles = mode == 1 ? new String[]{T.t("The Infiltrators : les règles"), T.t("D'où vient ce jeu")}
                 : new String[]{T.t("Bienvenue dans Pochette"), T.t("Le menu (1/2)"), T.t("Le menu (2/2)"), T.t("Le mode télécommande"), T.t("Wi-Fi des invités"), T.t("Tes services de contenus"), T.t("À toi de jouer !")};
         if (mode == 2) titles = new String[]{renamed ? T.t("Favoris fait peau neuve et devient Playlists") : T.t("Tes playlists, directement ici")};
+        if (mode == 3) titles = new String[]{T.t("Apple Music, un cas à part")};
         txt(c, titles[mode > 0 ? page : kind()], 110, 140, 64, INK, bold, Paint.Align.LEFT);
         line(c, 110, 170, 560, 170, ACC, 5, 2);
         if (pages() > 1) txt(c, (page + 1) + " / " + pages(), w - 110, 118, 30, DIM, medium, Paint.Align.RIGHT);
@@ -194,6 +197,7 @@ public final class GuideView extends View {
         if (mode == 1 && page == 0) pageRules(c, w);
         else if (mode == 1) pageCredits(c, w);
         else if (mode == 2) pagePlaylists(c, w);
+        else if (mode == 3) pageApple(c, w);
         else if (kind() == NAVIGATE) pageNavigate(c, w);
         else if (kind() == MENU1) pageMenuReading(c, w);
         else if (kind() == REMOTE) pageRemote(c, w);
@@ -236,6 +240,39 @@ public final class GuideView extends View {
         y = para(c, x, y, T.t("Directement dans Pochette"), T.t("Plus besoin d'ajouter tes playlists aux favoris Sonos. L'ancienne méthode marche toujours : tes favoris sont juste en dessous, et c'est le chemin pour Apple Music."), mw);
         y = para(c, x, y, T.t("Ajouter un service"), T.t("Ceux que tu as déjà connectés apparaissent tout seuls. Pour les autres : Réglages › Tes services de contenus › Configurer mes services."), mw);
         para(c, x, y, T.t("Ton préféré en premier"), T.t("Dans un service, choisis « Mettre par défaut » : Playlists s'ouvrira directement dessus."), mw);
+    }
+
+    /** Apple Music: a star in the Sonos app on the phone, and the playlist is on the TV. */
+    private void pageApple(Canvas c, float w) {
+        rrect(c, 120, 320, 340, 760, 34, INK, 5);                            // the Sonos app: the playlist and its star
+        rect(c, 156, 370, 304, 518, CORAL, 4, 2);
+        note(c, 224, 462, INK, 1.2f);
+        line(c, 156, 556, 290, 556, INK, 4, 1);
+        line(c, 156, 584, 250, 584, DIM, 3, 1);
+        star(c, 230, 668, 42, ACC);
+        waves(c, 380, 540, CORAL, 3);
+        rect(c, 500, 400, 820, 690, INK, 5, 3);                             // the TV: its circle and the covers
+        line(c, 600, 690, 600, 716, INK, 5, 2); line(c, 720, 690, 720, 716, INK, 5, 2);
+        circle(c, 556, 462, 28, ACC, 5);
+        note(c, 553, 468, ACC, 0.55f);
+        for (int i = 0; i < 3; i++) {
+            float x = 530 + i * 90;
+            rect(c, x, 530, x + 74, 604, i == 0 ? CORAL : DIM, 4, 2);
+            line(c, x, 628, x + 52, 628, DIM, 3, 1);
+        }
+        float x = 920, mw = w - 110 - x, y = 250;
+        y = para(c, x, y, T.t("Une limitation d'Apple"), T.t("Malheureusement, Apple ne laisse pas Pochette lire directement tes playlists, comme le font les autres services. Cette limitation vient d'eux."), mw);
+        y = para(c, x, y, T.t("Ce que tu trouves ici"), T.t("Uniquement ce que tu as ajouté d'Apple Music à tes favoris Sonos, dans l'application Sonos."), mw);
+        y = para(c, x, y, T.t("Ajouter une playlist"), T.t("Dans l'application Sonos, ouvre ta playlist, puis ⋯ › « Ajouter à Mes favoris Sonos ». Elle apparaît ensuite ici."), mw);
+        para(c, x, y, T.t("Et la Jam Party ?"), T.t("Apple Music y marche normalement : tes invités cherchent dans tout le catalogue."), mw);
+    }
+
+    private void star(Canvas c, float cx, float cy, float r, int col) {
+        for (int i = 0; i < 10; i++) {
+            double a = -Math.PI / 2 + i * Math.PI / 5, b = a + Math.PI / 5;
+            float k = i % 2 == 0 ? r : r * 0.45f, n = i % 2 == 0 ? r * 0.45f : r;
+            line(c, cx + (float) Math.cos(a) * k, cy + (float) Math.sin(a) * k, cx + (float) Math.cos(b) * n, cy + (float) Math.sin(b) * n, col, 4, 1);
+        }
     }
 
     private void pageNavigate(Canvas c, float w) {

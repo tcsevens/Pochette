@@ -291,6 +291,8 @@ public final class SonosClient {
         public android.graphics.Bitmap thumb;
         /** Sonos playlists: up to four covers of its songs, for a mosaic. */
         public List<String> arts;
+        /** It comes from Apple Music: the speaker writes the number of the service, or only tells its name. */
+        public boolean apple() { return meta.contains("SA_RINCON52231_") || uri.contains("sid=204&") || desc.contains("Apple Music"); }
         /** Songs of the owner's server, put in the queue one by one: address and description. */
         public List<String[]> songs;
         /** The ways to write it, tried in turn: address, description. */

@@ -954,6 +954,17 @@ public final class T {
         add("Musique de « ", "Music for “", "Música de «");
         add("Garder la musique en cours", "Keep the current music", "Mantener la música actual");
         add("Une playlist, tes pièces, un décor", "A playlist, your rooms, a setting", "Una lista, tus habitaciones, un decorado");
+        add("Pourquoi seulement mes favoris ?", "Why only my favourites?", "¿Por qué solo mis favoritos?");
+        add("Aucune playlist Apple Music dans tes favoris Sonos. Dans l'appli Sonos : ⋯ sur une playlist › « Ajouter à Mes favoris Sonos ».", "No Apple Music playlist in your Sonos favourites. In the Sonos app: ⋯ on a playlist › “Add to My Sonos Favorites”.", "Ninguna lista de Apple Music en tus favoritos de Sonos. En la app de Sonos: ⋯ en una lista › «Añadir a Mis favoritos de Sonos».");
+        add("Apple Music, un cas à part", "Apple Music, a special case", "Apple Music, un caso aparte");
+        add("Une limitation d'Apple", "A limit set by Apple", "Una limitación de Apple");
+        add("Malheureusement, Apple ne laisse pas Pochette lire directement tes playlists, comme le font les autres services. Cette limitation vient d'eux.", "Unfortunately, Apple doesn't let Pochette read your playlists directly, as the other services do. This limit comes from them.", "Lamentablemente, Apple no deja que Pochette lea tus listas directamente, como hacen los demás servicios. Esta limitación viene de ellos.");
+        add("Ce que tu trouves ici", "What you find here", "Qué encuentras aquí");
+        add("Uniquement ce que tu as ajouté d'Apple Music à tes favoris Sonos, dans l'application Sonos.", "Only what you added from Apple Music to your Sonos favourites, in the Sonos app.", "Solo lo que has añadido de Apple Music a tus favoritos de Sonos, en la app de Sonos.");
+        add("Ajouter une playlist", "Add a playlist", "Añadir una lista");
+        add("Dans l'application Sonos, ouvre ta playlist, puis ⋯ › « Ajouter à Mes favoris Sonos ». Elle apparaît ensuite ici.", "In the Sonos app, open your playlist, then ⋯ › “Add to My Sonos Favorites”. It then appears here.", "En la app de Sonos, abre tu lista y luego ⋯ › «Añadir a Mis favoritos de Sonos». Después aparece aquí.");
+        add("Et la Jam Party ?", "What about Jam Party?", "¿Y la Jam Party?");
+        add("Apple Music y marche normalement : tes invités cherchent dans tout le catalogue.", "Apple Music works normally there: your guests search the whole catalogue.", "Apple Music funciona con normalidad: tus invitados buscan en todo el catálogo.");
         add("Favoris Sonos", "Sonos favourites", "Favoritos de Sonos");
         add("Mettre par défaut", "Set as default", "Abrir por defecto");
         add("Playlists s'ouvrira directement ici.", "Playlists will open right here.", "Listas se abrirá directamente aquí.");

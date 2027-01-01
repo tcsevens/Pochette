@@ -725,6 +725,8 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         guideView.openPlaylists(!prefs.plOnly());
     }
 
+    @Override public void appleGuide() { if (guideView != null) guideView.openApple(); }
+
     @Override public boolean onBack(int section) {
         switch (section) {
             case MenuOverlay.SEC_AMB: return amb.back();

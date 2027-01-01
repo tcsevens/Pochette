@@ -19,7 +19,7 @@ Tested on a Google TV Chromecast; interface in English, French and Spanish.
 - **Back up and restore**: Settings › Backup and restore shows a QR code; from your phone, download a file with your ambiances and settings, or restore one. It holds no password and no music service authorisation.
 - **Reorder ambiances**: Ambiances › Rearrange, OK to pick one up, arrows to move it. Hold OK on an ambiance to edit or delete it.
 - **Guide**: a short in-app tour of the remote control and the menu (Settings › Guide).
-- **Playlists**: your music services as circles (Spotify, Deezer, Amazon Music, TIDAL, Qobuz, Navidrome, your music library, Sonos Radio), each with your own playlists and albums, and your Sonos favourites underneath as a grid of covers. OK plays one in the rooms already playing, without touching volume, rooms or wallpaper. Set a service as default and Playlists opens straight on it.
+- **Playlists**: your music services as circles (Spotify, Deezer, Amazon Music, Apple Music, TIDAL, Qobuz, Navidrome, your music library, Sonos Radio), each with your own playlists and albums, and your Sonos favourites underneath as a grid of covers. OK plays one in the rooms already playing, without touching volume, rooms or wallpaper. Set a service as default and Playlists opens straight on it.
 - **Sonos Radio**: its stations in Playlists.
 - **Jam Party**: guests scan a QR code and add songs to the Sonos queue from their phone, with Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz or your own Navidrome server (see below).
 - **Party games** with the TV as game master: music games, quiz, guess-the-word, draw-and-guess and **The Infiltrators**, a hidden-role game (see below).
@@ -66,7 +66,7 @@ Guests on the same Wi-Fi scan the QR code on the TV, search for a song and add i
 
 - **Apple Music and Deezer** work as they are: just tick them in your list of services.
 - **Spotify, Amazon Music, TIDAL and Qobuz** are authorised once, by scanning a QR code with your phone (Settings › Your content services). No developer account is needed.
-- **Your own playlists and albums** of these authorised services appear in Playlists, without adding them to the Sonos favourites first. Deezer shows them too once you connect it; Apple Music goes through the Sonos favourites.
+- **Your own playlists and albums** of these authorised services appear in Playlists, without adding them to the Sonos favourites first. Deezer shows them too once you connect it; Apple doesn't allow it: the Apple Music circle holds the ones you added to your Sonos favourites.
 - **Navidrome**, for those who have their own music server at home: Pochette finds it on your network, and you enter a user name and password once on your phone. Its albums and playlists then appear in Playlists, and your guests can search your library. An account just for Pochette, without administrator rights, is the safest; make your playlists public in Navidrome so that this account can see them. Nothing to add in the Sonos app.
 - **Music library**: if you share a folder of a computer or a NAS in the Sonos app, it appears by itself in Playlists (albums, artists, playlists), and your guests can search it.
 - Apart from Navidrome, the service must already be added to your Sonos system. Pochette finds the ones you have.

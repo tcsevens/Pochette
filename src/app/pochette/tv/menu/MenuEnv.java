@@ -26,6 +26,8 @@ public interface MenuEnv {
     void musicStarted();
     /** A setting of the remote mode changed. */
     void remoteChanged();
+    /** Tells why the circle of Apple Music only holds favourites. */
+    void appleGuide();
     /** The running poller, or null while the app is stopped. */
     Poller poller();
     /** The rooms of the last snapshot (empty before the first one). */

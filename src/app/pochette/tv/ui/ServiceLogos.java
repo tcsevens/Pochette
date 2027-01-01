@@ -31,6 +31,7 @@ final class ServiceLogos {
         else if ("tidal".equals(slug)) picture(c, R.drawable.svc_tidal, 0xFF000000, cx, cy, r, 0.56f);
         else if ("deezer".equals(slug)) picture(c, R.drawable.svc_deezer, 0xFFA238FF, cx, cy, r, 0.54f);
         else if ("amazon".equals(slug)) picture(c, R.drawable.svc_amazon, 0xFF25D1DA, cx, cy, r, 0.62f);
+        else if ("apple".equals(slug)) picture(c, R.drawable.svc_apple, 0xFFFA243C, cx, cy, r, 0.9f);
         else if ("qobuz".equals(slug)) qobuz(c, cx, cy, r);
         else if ("radio".equals(slug)) {
             disc(c, 0xFFBB4725, cx, cy, r);

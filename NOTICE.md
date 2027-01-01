@@ -72,7 +72,7 @@ The TV app embeds both fonts and serves them to the phones on the local network 
 - **Music services** of Playlists and Jam Party (optional): songs are searched with the authorisation the owner of the TV gives, or through
   the public search of Deezer and Apple (iTunes Search API). Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz and Navidrome are
   trademarks of their respective owners. This project is not affiliated with or endorsed by any of them.
-  Their logos are shown in Playlists only to identify each service; the shapes of the Spotify, TIDAL, Deezer and Amazon Music ones come from
+  Their logos are shown in Playlists only to identify each service; the shapes of the Spotify, TIDAL, Deezer, Amazon Music and Apple Music ones come from
   [Simple Icons](https://simpleicons.org) (CC0 1.0).
 - **Sonos** is a trademark of Sonos, Inc. This project is not affiliated with or endorsed by Sonos. It uses the local
   UPnP interface that Sonos speakers expose on the home network, which is not an official or supported API.

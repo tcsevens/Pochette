@@ -259,6 +259,9 @@ public final class Prefs {
     public boolean plSeen() { return p.getBoolean("pl_seen", false); }
     public void plSeen(boolean v) { p.edit().putBoolean("pl_seen", v).apply(); }
     /** Installed since the section is called Playlists: it never was « Favoris » here. */
+    /** The page that tells what the circle of Apple Music holds was shown. */
+    public boolean appleSeen() { return p.getBoolean("pl_apple_seen", false); }
+    public void appleSeen(boolean v) { p.edit().putBoolean("pl_apple_seen", v).apply(); }
     public boolean plOnly() { return p.getBoolean("pl_only", false); }
     public void plOnly(boolean v) { p.edit().putBoolean("pl_only", v).apply(); }
     /** Sonos Radio among the services of Playlists. */

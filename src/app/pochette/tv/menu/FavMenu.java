@@ -83,6 +83,7 @@ public final class FavMenu {
         MusicServices ms = env.poller().services;
         boolean off = env.poller().upnpOff();
         if (!off) for (MusicServices.Service s : ms.withLists()) l.add(new Place("own:" + s.slug, s.name, s.slug, s));
+        if (ms.hasApple() || first(APPLE) || !apples().isEmpty()) l.add(new Place(APPLE, "Apple Music", APPLE, null));
         if (ms.hasRadio()) l.add(new Place("radio", "Sonos Radio", "radio", null));
         if (!off && ms.hasLibrary()) l.add(new Place("navi", "Navidrome", "navidrome", null));
         if (!off && ms.hasShared()) l.add(new Place("share", T.t("Bibliothèque"), "library", null));
@@ -92,7 +93,50 @@ public final class FavMenu {
         return out;
     }
 
+    // ---- Apple Music: its playlists can't be read, only the ones kept in the Sonos favourites are there
+
+    private static final String APPLE = "apple";
+
+    /** Where the favourites from Apple Music are in the list. */
+    private List<Integer> apples() {
+        List<Integer> out = new ArrayList<Integer>();
+        List<SonosClient.Item> l = favorites.list();
+        if (l != null) for (int i = 0; i < l.size(); i++) if (l.get(i).kind == 1 && l.get(i).apple()) out.add(i);
+        return out;
+    }
+
+    private void openApple() {
+        Folder f = new Folder();
+        f.title = "Apple Music"; f.kind = f.from = APPLE;
+        path.add(f);
+        env.menu().refresh();
+        List<Integer> l = apples();
+        focusLater(l.isEmpty() ? "fwhy" : "f:" + l.get(0));
+    }
+
+    private boolean apple(String key) {
+        for (int i : apples()) if (Ambiance.keyOf(favorites.list().get(i)).equals(key)) return true;
+        return false;
+    }
+
+    private List<MenuOverlay.Row> appleRows(Folder f) {
+        List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
+        head(out, f);
+        out.add(MenuOverlay.Row.button("fwhy", T.t("Pourquoi seulement mes favoris ?")));
+        List<Integer> l = apples();
+        if (favorites.error() != null) out.add(MenuOverlay.Row.text(T.t("Impossible de lire les favoris : ") + favorites.error()));
+        else if (favorites.list() == null) out.add(MenuOverlay.Row.text(T.t("Chargement des favoris…")));
+        else if (l.isEmpty()) out.add(MenuOverlay.Row.text(T.t("Aucune playlist Apple Music dans tes favoris Sonos. Dans l'appli Sonos : ⋯ sur une playlist › « Ajouter à Mes favoris Sonos ».")));
+        for (int i : l) {
+            MenuOverlay.Row r = tile("f:" + i, favorites.list().get(i));
+            r.lit = picker != null && Ambiance.keyOf(favorites.list().get(i)).equals(picker.now());
+            out.add(r);
+        }
+        return out;
+    }
+
     private void enter(Place p) {
+        if (p.id.equals(APPLE)) { openApple(); return; }
         if (p.id.equals("radio")) openRadio(null, p.id);
         else if (p.id.equals("navi")) openLibrary("newest", p.name, false, p.id);
         else if (p.id.equals("share")) openLibrary(SonosLibrary.ALBUMS, T.t("Bibliothèque musicale"), true, p.id);
@@ -183,8 +227,8 @@ public final class FavMenu {
         if (f.svc != null) env.poller().playOwn(f.svc, e, shuffle, cb); else if (f.shared) env.poller().playShared(e, shuffle, cb); else env.poller().playLibrary(e, shuffle, cb);
     }
 
-    private List<MenuOverlay.Row> libraryRows(Folder f) {
-        List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
+    /** The name of the service, then the buttons every one of them has. */
+    private void head(List<MenuOverlay.Row> out, Folder f) {
         MenuOverlay.Row head = MenuOverlay.Row.head(f.title);
         head.logo = logo();
         out.add(head);
@@ -195,6 +239,11 @@ public final class FavMenu {
             out.add(b);
         }
         if (picker == null) out.add(MenuOverlay.Row.toggle("fshuffle", T.t("Lecture aléatoire"), env.prefs().gameInt("favshuffle", 0) == 1));
+    }
+
+    private List<MenuOverlay.Row> libraryRows(Folder f) {
+        List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
+        head(out, f);
         if (!f.kind.contains("/")) for (String k : f.svc != null ? new String[] { OWN_PLAYLISTS, OWN_ALBUMS } : f.shared ? SHARED : LISTS) {
             if (f.svc != null && !env.poller().services.hasOwn(f.svc, k.equals(OWN_ALBUMS)) && !k.equals(f.kind)) continue;
             MenuOverlay.Row b = MenuOverlay.Row.button("nl:" + k, listName(k));
@@ -222,6 +271,7 @@ public final class FavMenu {
     private List<MenuOverlay.Row> radioRows() {
         List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
         Folder f = path.get(path.size() - 1);
+        if (APPLE.equals(f.kind)) return appleRows(f);
         if (f.kind != null) return libraryRows(f);
         out.add(MenuOverlay.Row.head(f.title));
         if (f.error != null) out.add(MenuOverlay.Row.text(T.t("Impossible de lire Sonos Radio : ") + f.error));
@@ -265,7 +315,7 @@ public final class FavMenu {
         }
         for (Place p : places) {
             MenuOverlay.Row r = MenuOverlay.Row.round(sort ? "ssel:" + p.id : p.id, p.name, p.logo, picker == null && first(p.id));
-            r.on = picker != null && picker.now().startsWith(Ambiance.SRC + p.id + "\u0002");
+            r.on = picker != null && p.id.equals(APPLE) ? apple(picker.now()) : picker != null && picker.now().startsWith(Ambiance.SRC + p.id + "\u0002");
             r.grabbed = sort && ("@" + p.id).equals(arrangeSel);
             out.add(r);
         }
@@ -350,7 +400,12 @@ public final class FavMenu {
             env.menu().refresh();
             return;
         }
-        for (Place p : places()) if (p.id.equals(id)) { enter(p); return; }
+        if ("fwhy".equals(id)) { env.appleGuide(); return; }
+        for (Place p : places()) if (p.id.equals(id)) {
+            enter(p);
+            if (id.equals(APPLE) && !env.prefs().appleSeen()) { env.prefs().appleSeen(true); env.appleGuide(); }
+            return;
+        }
         if (id.startsWith("nl:") && !path.isEmpty() && env.poller() != null) {
             Folder f = path.get(path.size() - 1);
             String k = id.substring(3);

@@ -130,6 +130,8 @@ public final class MusicServices {
     public boolean toConnect(Service s) { return !usable(s) || s.open && s.lists() && !authorised(s); }
     /** Seen in the favourites, the queue or the music of this Sonos system. */
     public boolean seen(Service s) { return s.sn.length() > 0; }
+    /** Apple Music is in the Sonos app. */
+    public boolean hasApple() { return seen(all[2]); }
     /** It can be searched (whether the owner keeps it for the guests or not). */
     public boolean usable(Service s) { return s.shared() ? seen(s) : s.open || authorised(s); }
     /** A music library is shared in the Sonos app. */
