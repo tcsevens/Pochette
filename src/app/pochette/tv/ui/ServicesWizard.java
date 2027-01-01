@@ -70,8 +70,10 @@ final class ServicesWizard {
         for (int i = 0; i < tick.length; i++) {
             MusicServices.Service s = ms.toSetUp[i];
             if (!tick[i]) ms.set(s, false);
-            else if (ms.usable(s)) ms.set(s, true);
-            else todo.add(s);
+            else {
+                if (ms.usable(s)) ms.set(s, true);
+                if (ms.toConnect(s)) todo.add(s);
+            }
         }
         at = -1;
         step = 1;
@@ -120,11 +122,11 @@ final class ServicesWizard {
                     c.drawLine(b.left + 15 * s, b.top + 26 * s, b.left + 28 * s, b.top + 11 * s, line);
                 } else { line.setColor(DIM); line.setStrokeWidth(3 * s); c.drawRoundRect(b, 8 * s, 8 * s, line); }
                 v.txt(c, a.name, x + 86 * s, y + 44 * s, 34, WHITE, bold, Paint.Align.LEFT, s);
-                if (tick[i]) v.txt(c, ms.usable(a) ? T.t("Prêt") : T.t("À connecter"), x + 776 * s, y + 43 * s, 28, ms.usable(a) ? GREEN : DIM, regular, Paint.Align.RIGHT, s);
+                if (tick[i]) v.txt(c, ms.toConnect(a) ? T.t("À connecter") : T.t("Prêt"), x + 776 * s, y + 43 * s, 28, ms.toConnect(a) ? DIM : GREEN, regular, Paint.Align.RIGHT, s);
             }
             button(c, T.t("Continuer"), x, 835 * s, cur == ms.toSetUp.length, s, bold);
             float rx = 1010 * s, rw = w - 90 * s - rx;
-            float y = v.wrap(c, T.t("Apple Music et Deezer fonctionnent tout de suite."), rx, 330 * s, 32, WHITE, regular, rw, s) + 24 * s;
+            float y = v.wrap(c, T.t("Apple Music et Deezer fonctionnent tout de suite. Connecte Deezer pour retrouver aussi tes playlists."), rx, 330 * s, 32, WHITE, regular, rw, s) + 24 * s;
             y = v.wrap(c, T.t("Pour les autres, la télé te guide : un QR code à scanner et ton compte à connecter, une seule fois."), rx, y, 32, WHITE, regular, rw, s) + 24 * s;
             y = v.wrap(c, T.t("Navidrome est pour ceux qui ont leur propre serveur de musique à la maison."), rx, y, 32, WHITE, regular, rw, s) + 24 * s;
             if (ms.youtubeSeen()) v.wrap(c, T.t("YouTube Music n'est pas pris en charge."), rx, y, 28, DIM, regular, rw, s);

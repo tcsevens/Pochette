@@ -130,6 +130,7 @@ final class Smapi {
             s.type = text(m.group(2), "itemType");
             s.artist = text(m.group(2), "artist");
             s.art = text(m.group(2), "albumArtURI");
+            s.mime = text(m.group(2), "mimeType");
             if (s.id.length() > 0 && s.title.length() > 0) out.add(s);
         }
         return out;

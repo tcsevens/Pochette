@@ -262,6 +262,9 @@ public final class SonosClient {
                 + "</EnqueuedURIMetaData><DesiredFirstTrackNumberEnqueued>0</DesiredFirstTrackNumberEnqueued><EnqueueAsNext>0</EnqueueAsNext>");
     }
 
+    /** Takes the first song out of the queue. */
+    static void removeFirst(String ip) throws Exception { avt(ip, "RemoveTrackFromQueue", "<ObjectID>Q:0/1</ObjectID><UpdateID>0</UpdateID>"); }
+
     public static void seekTrack(String ip, int trackNr) throws Exception {
         avt(ip, "Seek", "<Unit>TRACK_NR</Unit><Target>" + trackNr + "</Target>");
     }
@@ -269,6 +272,13 @@ public final class SonosClient {
     // ------------------------------------------------------------------ browsing (favourites, queue)
 
     public static final String CD = "urn:schemas-upnp-org:service:ContentDirectory:1";
+
+    /** Puts the first song in the queue and gives them all, the first one included; null when the whole item went in after all. */
+    interface Songs {
+        List<String[]> start(String ip, boolean shuffle) throws Exception;
+        /** Sonos accepted this way: remembered. */
+        void took(String[] way);
+    }
 
     public static final class Item {
         public String title = "", artist = "", album = "", artUrl, uri = "", meta = "", desc = "";
@@ -283,8 +293,10 @@ public final class SonosClient {
         public List<String> arts;
         /** Songs of the owner's server, put in the queue one by one: address and description. */
         public List<String[]> songs;
-        /** Other ways to write {@code uri}, tried in turn. */
-        public List<String> uris;
+        /** The ways to write it, tried in turn: address, description. */
+        List<String[]> ways;
+        /** What to do when Sonos refuses them all. */
+        Songs more;
 
         /** Radio-like item: played directly; anything else goes through the queue. */
         public boolean isStream() {

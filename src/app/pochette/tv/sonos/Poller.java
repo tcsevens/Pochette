@@ -1129,7 +1129,7 @@ public final class Poller {
         a.name = a.fav = e.title;
         a.volume = -1;
         a.shuffle = a.randomStart = shuffle;
-        try { launchAmbiance(a, ServiceLists.item(s, e), cb); } catch (Exception ex) { cb.done(ex.getMessage()); }
+        try { launchAmbiance(a, services.item(s, e), cb); } catch (Exception ex) { cb.done(ex.getMessage()); }
     }
 
     /** What the library shared in the Sonos app holds: a list of {@link SonosLibrary}, or the id of an artist. */
@@ -1203,12 +1203,12 @@ public final class Poller {
             for (; n < songs.size() && filling.get() == mine && no < 3; n++) {
                 try {
                     int now = SonosClient.append(ip, songs.get(n)[0], songs.get(n)[1]);
-                    if (now > 0 && now <= length) { app.pochette.tv.core.Journal.i("Navidrome", "the queue was replaced"); break; }
+                    if (now > 0 && now <= length) { app.pochette.tv.core.Journal.i("Queue", "replaced by something else"); break; }
                     if (now > 0) length = now;
                     no = 0;
-                } catch (Exception ex) { no++; app.pochette.tv.core.Journal.w("Navidrome", "song left out: " + ex.getMessage()); }
+                } catch (Exception ex) { no++; app.pochette.tv.core.Journal.w("Queue", "song left out: " + ex.getMessage()); }
             }
-            app.pochette.tv.core.Journal.i("Navidrome", n + " of " + songs.size() + " songs in the queue");
+            app.pochette.tv.core.Journal.i("Queue", n + " of " + songs.size() + " songs in the queue");
             queueKey = "";
             poke();
         } }, "pochette-fill");
@@ -1338,22 +1338,28 @@ public final class Poller {
                         boolean queued = false;
                         String errs = "";
                         List<String[]> ways = new ArrayList<String[]>();
-                        if (fav.uris != null) for (String u : fav.uris) ways.add(new String[] { u, fav.meta });
+                        if (fav.ways != null) ways.addAll(fav.ways);
                         else ways.add(new String[] { fav.uri, fav.meta });
-                        String rebuilt = SonosClient.rebuildMeta(fav);
+                        String rebuilt = fav.ways != null ? null : SonosClient.rebuildMeta(fav);
                         if (rebuilt != null && !rebuilt.equals(fav.meta)) ways.add(new String[] { fav.uri, rebuilt });
                         for (String[] way : ways) {
                             try {
                                 SonosClient.clearQueue(ip);
                                 SonosClient.addToQueue(ip, way[0], way[1]);
                                 queued = true;
+                                if (fav.more != null) fav.more.took(way);
                                 break;
                             } catch (Exception ex) { errs += (errs.length() > 0 ? " · " : "") + ex.getMessage(); }
                             try {
                                 SonosClient.addToQueueAlt(ip, way[0], way[1]);
                                 queued = true;
+                                if (fav.more != null) fav.more.took(way);
                                 break;
                             } catch (Exception ex) { errs += " · " + ex.getMessage(); }
+                        }
+                        if (!queued && fav.more != null) {
+                            fav.songs = fav.more.start(ip, a.shuffle);
+                            queued = true;
                         }
                         if (!queued) {
                             app.pochette.tv.core.Journal.e("Sonos", T.t("Ambiance « ") + a.fav + " » : uri=" + fav.uri + " meta=" + fav.meta + " rebuilt=" + rebuilt + " erreurs=" + errs);

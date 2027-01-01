@@ -901,7 +901,8 @@ public final class T {
         add("C'est prêt !", "All set!", "¡Todo listo!");
         add("▲ ▼ : choisir  ·  OK : cocher  ·  Retour : fermer", "▲ ▼: choose  ·  OK: tick  ·  Back: close", "▲ ▼: elegir  ·  OK: marcar  ·  Atrás: cerrar");
         add("Pour les autres, la télé te guide : un QR code à scanner et ton compte à connecter, une seule fois.", "For the others, the TV guides you: scan a QR code and connect your account, just once.", "Para los demás, la tele te guía: escanea un código QR y conecta tu cuenta, una sola vez.");
-        add("Apple Music et Deezer fonctionnent tout de suite.", "Apple Music and Deezer work right away.", "Apple Music y Deezer funcionan enseguida.");
+        add("Apple Music et Deezer fonctionnent tout de suite. Connecte Deezer pour retrouver aussi tes playlists.", "Apple Music and Deezer work right away. Connect Deezer to see your playlists too.", "Apple Music y Deezer funcionan enseguida. Conecta Deezer para ver también tus listas.");
+        add("Sonos refuse cette musique. Vérifie que ce service est bien dans ton app Sonos : ", "Sonos refuses this music. Check that this service is in your Sonos app: ", "Sonos rechaza esta música. Comprueba que este servicio está en tu app Sonos: ");
         add("À connecter", "To connect", "Por conectar");
         add("Prêt", "Ready", "Listo");
         add("Coche ceux que tu utilises dans ton app Sonos", "Tick the ones you use in your Sonos app", "Marca los que usas en tu app de Sonos");
