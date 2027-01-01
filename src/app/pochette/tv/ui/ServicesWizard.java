@@ -126,8 +126,9 @@ final class ServicesWizard {
             }
             button(c, T.t("Continuer"), x, 835 * s, cur == ms.toSetUp.length, s, bold);
             float rx = 1010 * s, rw = w - 90 * s - rx;
-            float y = v.wrap(c, T.t("Apple Music et Deezer fonctionnent tout de suite. Connecte Deezer pour retrouver aussi tes playlists."), rx, 330 * s, 32, WHITE, regular, rw, s) + 24 * s;
-            y = v.wrap(c, T.t("Pour les autres, la télé te guide : un QR code à scanner et ton compte à connecter, une seule fois."), rx, y, 32, WHITE, regular, rw, s) + 24 * s;
+            float y = v.wrap(c, T.t("Connecte tes services une seule fois. La télé te guide : un QR code à scanner pour chacun."), rx, 310 * s, 32, WHITE, regular, rw, s) + 24 * s;
+            y = v.wrap(c, T.t("Tes playlists arrivent dans Playlists, et tes invités cherchent leurs chansons dans ces services pendant la Jam Party."), rx, y, 32, WHITE, regular, rw, s) + 24 * s;
+            y = v.wrap(c, T.t("Apple ne laisse pas Pochette lire tes playlists : ajoute-les à tes favoris Sonos pour les retrouver dans Playlists. La Jam Party marche normalement."), rx, y, 32, WHITE, regular, rw, s) + 24 * s;
             y = v.wrap(c, T.t("Navidrome est pour ceux qui ont leur propre serveur de musique à la maison."), rx, y, 32, WHITE, regular, rw, s) + 24 * s;
             if (ms.youtubeSeen()) v.wrap(c, T.t("YouTube Music n'est pas pris en charge."), rx, y, 28, DIM, regular, rw, s);
             hint(c, T.t("▲ ▼ : choisir  ·  OK : cocher  ·  Retour : fermer"), s, regular);

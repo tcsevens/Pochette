@@ -321,8 +321,8 @@ public final class GuideView extends View {
         }
         c.restore();
         float x = 460, mw = w - 110 - x, y = 205;
-        y = para(c, x, y, T.t("Ambiances"), T.t("Des présélections en un clic : la musique, les pièces, le volume, le fond d'écran et le style d'affichage sont mémorisés ensemble. Le mode Météo en est une : le fond d'écran s'adapte seul selon la météo et l'heure de chez toi."), mw);
-        y = para(c, x, y, T.t("Playlists"), T.t("Les playlists et les albums de tes services, et tes favoris Sonos."), mw);
+        y = para(c, x, y, T.t("Ambiances"), T.t("Des présélections en un clic : la musique de tes services ou de tes favoris, les pièces, le volume, le fond d'écran et le style d'affichage sont mémorisés ensemble. Le mode Météo en est une : le fond d'écran s'adapte seul selon la météo et l'heure de chez toi."), mw);
+        y = para(c, x, y, T.t("Playlists"), T.t("Les playlists et albums de tes services, et tes favoris Sonos. Ton préféré peut s'ouvrir en premier."), mw);
         y = para(c, x, y, T.t("Pièces"), T.t("Choisis où le son est diffusé, et tes pièces par défaut (▶)."), mw);
         y = para(c, x, y, T.t("Lecture"), T.t("La barre du bas commande la musique, comme dessiné ci-dessous."), mw);
 
@@ -501,19 +501,22 @@ public final class GuideView extends View {
         waves(c, 360, 550, CORAL, 3);                                  // to the queue on the TV
         rect(c, 480, 400, 800, 690, INK, 5, 3);
         line(c, 580, 690, 580, 716, INK, 5, 2); line(c, 700, 690, 700, 716, INK, 5, 2);
-        for (int i = 0; i < 4; i++) {
-            float y = 442 + i * 60;
-            int col = i == 1 ? CORAL : i == 0 ? ACC : DIM;
-            rect(c, 506, y - 14, 542, y + 22, col, 3, 1);
+        for (int i = 0; i < 4; i++) {                                  // the services of Playlists
+            circle(c, 536 + i * 69, 456, 25, i == 0 ? ACC : CORAL, i == 0 ? 5 : 4);
+            note(c, 533 + i * 69, 462, i == 0 ? ACC : INK, 0.5f);
+        }
+        for (int i = 0; i < 3; i++) {                                  // the queue, with the songs of the guests
+            float y = 532 + i * 54;
+            rect(c, 506, y - 14, 542, y + 22, i == 0 ? ACC : i == 1 ? CORAL : DIM, 3, 1);
             line(c, 562, y + 4, i == 1 ? 760 : 730 - i * 20, y + 4, i > 1 ? DIM : INK, 4, 1);
         }
         note(c, 860, 470, ACC, 1f);
-        para(c, 120, 800, T.t("Pour la Jam Party"), T.t("Il faut l'UPnP activé dans l'app Sonos, et une musique lancée depuis Playlists.")
+        para(c, 120, 800, T.t("Bon à savoir"), T.t("Active l'UPnP dans l'app Sonos. Pour la Jam Party, lance d'abord une musique depuis Playlists.")
                 + (host != null && host.youtube() ? " " + T.t("YouTube Music n'est pas pris en charge.") : ""), 740);
-        float x = 960, mw = w - 110 - x, y = 250;
-        y = para(c, x, y, T.t("Tes playlists"), T.t("Connecte tes services une seule fois : playlists et albums apparaissent dans Playlists, sans passer par les favoris Sonos."), mw);
-        y = para(c, x, y, T.t("La Jam Party"), T.t("Tes invités scannent le QR code du bouton « Jam Party » et ajoutent des chansons à la file Sonos, sans appli ni compte."), mw);
-        y = para(c, x, y, T.t("Lesquels ?"), T.t("Spotify, Deezer, Amazon Music, TIDAL, Qobuz et ton serveur Navidrome. Ta Bibliothèque musicale apparaît toute seule. Apple Music marche dans la Jam Party ; ses playlists passent par les favoris Sonos."), mw);
+        float x = 960, mw = w - 110 - x, y = 230;
+        y = para(c, x, y, T.t("Connecte-les une seule fois"), T.t("Tes playlists et tes albums arrivent dans Playlists. Et pendant la Jam Party, tes invités cherchent leurs chansons dans ces mêmes services : ils scannent le QR code de la télé, sans appli ni compte."), mw);
+        y = para(c, x, y, T.t("Choisis les tiens"), T.t("Spotify, Deezer, Amazon Music, TIDAL, Qobuz ou ton serveur Navidrome : la télé te guide, un QR code à la fois."), mw);
+        y = para(c, x, y, T.t("Et Apple Music ?"), T.t("Apple ne laisse pas Pochette lire tes playlists. Ajoute-les à tes favoris Sonos : tu les retrouveras dans Playlists. La Jam Party, elle, marche normalement."), mw);
         buttons(c, x, y + 20, T.t("Continuer"), T.t("Tu pourras le faire plus tard dans Réglages › Tes services de contenus."));
     }
 

@@ -64,9 +64,9 @@ Pour Apple Music et les radios, ajoute tes playlists à **Mes favoris Sonos** da
 ## Jam Party
 Les invités connectés au même Wi-Fi scannent le QR code de la télé, cherchent une chanson et l'ajoutent : elle va dans la file Sonos, juste après le titre en cours. Le QR code peut rester à l'écran toute la soirée, en haut ou en bas à droite (Affichage).
 
-- **Apple Music et Deezer** fonctionnent tels quels : il suffit de les cocher dans ta liste de services.
-- **Spotify, Amazon Music, TIDAL et Qobuz** s'autorisent une fois, en scannant un QR code avec ton téléphone (Réglages › Tes services de contenus). Aucun compte développeur n'est nécessaire.
-- **Tes propres playlists et albums** de ces services autorisés apparaissent dans Playlists, sans devoir les ajouter aux favoris Sonos. Deezer les montre aussi une fois connecté ; Apple ne le permet pas : le rond Apple Music regroupe ce que tu as ajouté à tes favoris Sonos.
+- **Connecte tes services une seule fois** (Spotify, Deezer, Amazon Music, TIDAL, Qobuz), en scannant un QR code avec ton téléphone (Réglages › Tes services de contenus) : ils servent à Playlists et à la Jam Party. Aucun compte développeur n'est nécessaire.
+- **Tes propres playlists et albums** de ces services apparaissent dans Playlists, sans devoir les ajouter aux favoris Sonos.
+- **Apple Music** marche dans la Jam Party, mais Apple ne laisse pas Pochette lire tes playlists : le rond Apple Music regroupe ce que tu as ajouté à tes favoris Sonos.
 - **Navidrome**, pour ceux qui ont leur propre serveur de musique à la maison : Pochette le trouve sur ton réseau, et tu entres une fois un nom et un mot de passe sur ton téléphone. Ses albums et playlists apparaissent alors dans Playlists, et tes invités peuvent chercher dans ta bibliothèque. Un compte réservé à Pochette, sans droits d'administrateur, est le plus sûr ; rends tes playlists publiques dans Navidrome pour que ce compte les voie. Rien à ajouter dans l'app Sonos.
 - **Bibliothèque musicale** : si tu partages un dossier d'un ordinateur ou d'un NAS dans l'app Sonos, il apparaît tout seul dans Playlists (albums, artistes, playlists), et tes invités peuvent y chercher.
 - À part Navidrome, le service doit déjà être ajouté à ton système Sonos. Pochette trouve ceux que tu as.
