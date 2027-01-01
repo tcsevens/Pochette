@@ -408,6 +408,18 @@ public class MenuOverlay extends View {
         bump();
     }
 
+    /** Opens the menu on Playlists (after a service was added from there). */
+    public void showPlaylists() {
+        railIdx = SEC_FAV;
+        visible = true;
+        previewSection = -1;
+        enterRailItem();
+        zone = Z_PANEL;
+        rowIdx = Math.max(0, firstFocusable());
+        chipCursor = -1;
+        bump();
+    }
+
     /** Shortcut from the main screen: open the left menu on its first section (Lecture). */
     public void showRail() { railIdx = SEC_PLAY; show(true); }
 

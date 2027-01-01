@@ -51,6 +51,10 @@ public final class FavMenu {
         favorites.covers = true;
     }
 
+    private boolean stay;
+    /** The next opening shows all the services, whatever the default one. */
+    public void stay() { stay = true; }
+
     /** The section was opened: reload the list, and go straight to the service the owner put first. */
     public void open() {
         arrange = false; arrangeSel = null;
@@ -59,6 +63,7 @@ public final class FavMenu {
             if (!env.poller().services.hasRadio()) env.poller().services.scanLater();
             env.poller().findLists(new Runnable() { @Override public void run() { env.menu().refresh(); } });
         }
+        if (stay) { stay = false; path.clear(); return; }
         Folder f = path.size() == 1 ? path.get(0) : null;
         boolean fresh = f != null && f.error == null && first(f.from) && SystemClock.elapsedRealtime() - f.at < 60000;
         if (fresh) for (Place p : places()) if (p.id.equals(f.from)) return;        // the menu went over its name a moment ago: already there, or on its way
@@ -312,6 +317,7 @@ public final class FavMenu {
         else {
             if (favs > 0) out.add(MenuOverlay.Row.toggle("fshuffle", T.t("Lecture aléatoire"), env.prefs().gameInt("favshuffle", 0) == 1));
             if (favs > 1 || places.size() > 1) out.add(MenuOverlay.Row.button("farrange", T.t("Réorganiser")));
+            out.add(MenuOverlay.Row.button("fadd", T.t("＋  Ajouter un service")));
         }
         for (Place p : places) {
             MenuOverlay.Row r = MenuOverlay.Row.round(sort ? "ssel:" + p.id : p.id, p.name, p.logo, picker == null && first(p.id));
@@ -400,6 +406,7 @@ public final class FavMenu {
             env.menu().refresh();
             return;
         }
+        if ("fadd".equals(id)) { env.addService(); return; }
         if ("fwhy".equals(id)) { env.appleGuide(); return; }
         for (Place p : places()) if (p.id.equals(id)) {
             enter(p);

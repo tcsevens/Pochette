@@ -982,7 +982,8 @@ public final class T {
         add("Directement dans Pochette", "Right inside Pochette", "Directamente en Pochette");
         add("Plus besoin d'ajouter tes playlists aux favoris Sonos. L'ancienne méthode marche toujours : tes favoris sont juste en dessous, et c'est le chemin pour Apple Music.", "No need to add your playlists to the Sonos favourites any more. The old way still works: your favourites are just below, and that's the way for Apple Music.", "Ya no hace falta añadir tus listas a los favoritos de Sonos. El método de siempre sigue funcionando: tus favoritos están justo debajo, y es el camino para Apple Music.");
         add("Ajouter un service", "Add a service", "Añadir un servicio");
-        add("Ceux que tu as déjà connectés apparaissent tout seuls. Pour les autres : Réglages › Tes services de contenus › Configurer mes services.", "The ones you already connected show up by themselves. For the others: Settings › Your content services › Set up my services.", "Los que ya conectaste aparecen solos. Para los demás: Ajustes › Tus servicios de contenido › Configurar mis servicios.");
+        add("Ceux que tu as déjà connectés apparaissent tout seuls. Pour les autres, choisis « Ajouter un service », en haut de Playlists.", "The ones you already connected show up by themselves. For the others, choose “Add a service”, at the top of Playlists.", "Los que ya conectaste aparecen solos. Para los demás, elige «Añadir un servicio», arriba en Listas.");
+        add("＋  Ajouter un service", "＋  Add a service", "＋  Añadir un servicio");
         add("Ton préféré en premier", "Your favourite one first", "Tu preferido primero");
         add("Dans un service, choisis « Mettre par défaut » : Playlists s'ouvrira directement dessus.", "In a service, choose “Set as default”: Playlists will open straight on it.", "En un servicio, elige «Abrir por defecto»: Listas se abrirá directamente en él.");
     }

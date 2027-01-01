@@ -725,6 +725,12 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         guideView.openPlaylists(!prefs.plOnly());
     }
 
+    @Override public void addService() {
+        settings.startServicesSetup();
+        if (shareView == null || !shareView.active()) return;
+        shareView.whenClosed(new Runnable() { @Override public void run() { fav.stay(); menu.showPlaylists(); } });
+    }
+
     @Override public void appleGuide() { if (guideView != null) guideView.openApple(); }
 
     @Override public boolean onBack(int section) {

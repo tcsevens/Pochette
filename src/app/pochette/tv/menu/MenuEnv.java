@@ -26,6 +26,8 @@ public interface MenuEnv {
     void musicStarted();
     /** A setting of the remote mode changed. */
     void remoteChanged();
+    /** Sets the services up, from Playlists; it comes back there. */
+    void addService();
     /** Tells why the circle of Apple Music only holds favourites. */
     void appleGuide();
     /** The running poller, or null while the app is stopped. */
