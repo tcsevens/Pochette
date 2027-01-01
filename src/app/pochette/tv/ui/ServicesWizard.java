@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The music services of the Jam Party, set up by hand in hand: the owner ticks the ones they use, then each one that needs it
+ * The music services, for Playlists and the Jam Party, set up by hand in hand: the owner ticks the ones they use, then each one that needs it
  * gets its own QR code, straight to its page. The phone never has to come back: the TV sees it, or the owner presses OK here.
  */
 final class ServicesWizard {
@@ -105,7 +105,7 @@ final class ServicesWizard {
         }
         float x = 90 * s;
         if (step == 0) {
-            v.txt(c, T.t("Tes services de musique"), x, 150 * s, 72, WHITE, bold, Paint.Align.LEFT, s);
+            v.txt(c, T.t("Tes services de contenus"), x, 150 * s, 72, WHITE, bold, Paint.Align.LEFT, s);
             v.txt(c, T.t("Coche ceux que tu utilises dans ton app Sonos"), x, 225 * s, 36, GOLD, regular, Paint.Align.LEFT, s);
             for (int i = 0; i < ms.toSetUp.length; i++) {
                 MusicServices.Service a = ms.toSetUp[i];
@@ -140,9 +140,9 @@ final class ServicesWizard {
             float y = 320 * s, mw = w - 180 * s;
             if (any) {
                 y = v.wrap(c, T.t("Tes invités peuvent chercher dans : ") + on, x, y, 40, GREEN, regular, mw, s) + 30 * s;
-                y = v.wrap(c, T.t("Lance une musique depuis un favori, puis ouvre « Jam Party » dans la barre du bas."), x, y, 36, WHITE, regular, mw, s) + 30 * s;
+                y = v.wrap(c, T.t("Tes playlists t'attendent dans Playlists. Lances-en une, puis ouvre « Jam Party » dans la barre du bas pour tes invités."), x, y, 36, WHITE, regular, mw, s) + 30 * s;
             }
-            y = v.wrap(c, T.t("Tu peux changer tes services dans Réglages › Services de musique."), x, y, 30, DIM, regular, mw, s) + 30 * s;
+            y = v.wrap(c, T.t("Tu peux changer tes services dans Réglages › Tes services de contenus."), x, y, 30, DIM, regular, mw, s) + 30 * s;
             button(c, T.t("Terminer"), x, y, true, s, bold);
         }
         v.postInvalidateDelayed(500);

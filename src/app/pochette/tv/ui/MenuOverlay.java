@@ -180,6 +180,8 @@ public class MenuOverlay extends View {
         void cardEdit(int index);
         /** True while the Ambiances section shows rows (editor, playlist picker) instead of the cards. */
         boolean ambRows();
+        /** The music of an ambiance is being chosen: circles and covers, as in Playlists. */
+        boolean ambCovers();
         /** Reorder mode of the Ambiances cards: on, a card picked up, pick up / put down, move a card, Back. */
         boolean ambReorder();
         boolean ambGrabbed();
@@ -316,7 +318,7 @@ public class MenuOverlay extends View {
 
     private boolean gridNow() { return (railIdx == SEC_AMB && !host.ambRows()) || (railIdx == SEC_GAMES && host.gameGrid()); }
     private final CoverGrid covers = new CoverGrid(this);
-    private boolean coversNow() { return railIdx == SEC_FAV && host.coverGrid(); }
+    private boolean coversNow() { return railIdx == SEC_FAV && host.coverGrid() || railIdx == SEC_AMB && host.ambCovers(); }
     private List<Card> gridCards() { return railIdx == SEC_GAMES ? host.gameCards() : host.cards(); }
 
     // grid layout: row, first column and width (in columns) of each card; a mini card sits apart, bottom right
@@ -349,10 +351,20 @@ public class MenuOverlay extends View {
         return last;
     }
     private int lastInGrid() { for (int i = lr.length - 1; i >= 0; i--) if (lr[i] >= 0) return i; return 0; }
+    /** Puts the ambiance down, or ends the rearranging: back on its button. */
+    private void reorderBack() {
+        host.ambReorderBack();
+        if (!host.ambReorder()) gridIdx = Math.max(0, gridCards().size() - 1);
+    }
     /** Moves the grid focus; false when the move leaves the grid to the left. */
     private boolean gridMove(boolean left, boolean right, boolean up, boolean down) {
         layout(gridCards());
         int i = gridIdx;
+        if (railIdx == SEC_AMB && lMini >= 0) {                    // its button is at the top right, as in Playlists
+            if (i == lMini) { if (left || down) gridIdx = Math.max(0, cardAt(0, 2)); return true; }
+            if (up && lr[i] == 0) { gridIdx = lMini; return true; }
+            if (down && lr[i] == lRows - 1 || right && (i + 1 >= lr.length || lr[i + 1] != lr[i])) return true;
+        }
         if (minis.contains(i)) {                                   // the small buttons of the bottom row
             int k = minis.indexOf(i);
             if (right && k + 1 < minis.size()) gridIdx = minis.get(k + 1);
@@ -517,7 +529,7 @@ public class MenuOverlay extends View {
         bump();
         if (back) {
             if (!first) return true;
-            if (zone == Z_GRID && railIdx == SEC_AMB && host.ambReorder()) { host.ambReorderBack(); gridIdx = Math.min(gridIdx, Math.max(0, gridCards().size() - 1)); invalidate(); return true; }
+            if (zone == Z_GRID && railIdx == SEC_AMB && host.ambReorder()) { reorderBack(); invalidate(); return true; }
             if (zone == Z_GRID && railIdx == SEC_GAMES && host.onBack(railIdx)) {   // out of a folder of games: back on its tile
                 List<Card> cs = gridCards();
                 gridIdx = 0; gridRow0 = 0;
@@ -625,20 +637,17 @@ public class MenuOverlay extends View {
             int n = gridCards().size();
             if (n == 0) { zone = Z_RAIL; invalidate(); return true; }
             if (gridIdx >= n) gridIdx = n - 1;
-            int col = gridIdx % 3;
             if (railIdx == SEC_AMB && host.ambReorder()) {          // reorder mode: OK picks a card up or puts it down, arrows move it
-                if (ok) { if (first) host.ambGrab(); }
+                int last = n - 2;                                   // the button « Terminer » comes after the cards
+                if (ok) { if (first && gridIdx > last) reorderBack(); else if (first) host.ambGrab(); }
                 else if (host.ambGrabbed()) {
                     int to = gridIdx;
                     if (code == KeyEvent.KEYCODE_DPAD_RIGHT) to = gridIdx + 1;
                     else if (code == KeyEvent.KEYCODE_DPAD_LEFT) to = gridIdx - 1;
-                    else if (down) to = gridIdx + 3;
+                    else if (down) to = Math.min(last, gridIdx + 3);
                     else if (up) to = gridIdx - 3;
-                    if (to >= 0 && to < n) gridIdx = host.ambMove(gridIdx, to);
-                } else if (code == KeyEvent.KEYCODE_DPAD_RIGHT) { if (col < 2 && gridIdx + 1 < n) gridIdx++; }
-                else if (code == KeyEvent.KEYCODE_DPAD_LEFT) { if (col > 0) gridIdx--; }
-                else if (down) { if (gridIdx + 3 < n) gridIdx += 3; else if (gridIdx / 3 < (n - 1) / 3) gridIdx = n - 1; }
-                else if (up) { if (gridIdx >= 3) gridIdx -= 3; }
+                    if (to >= 0 && to <= last) gridIdx = host.ambMove(gridIdx, to);
+                } else if (!gridMove(code == KeyEvent.KEYCODE_DPAD_LEFT, code == KeyEvent.KEYCODE_DPAD_RIGHT, up, down) && first) zone = Z_RAIL;
                 invalidate();
                 return true;
             }
@@ -782,6 +791,7 @@ public class MenuOverlay extends View {
     /** Key release: commits a fast-forward / rewind made on the seek bar. */
     private void openAmbRows() {
         rows = host.rows(SEC_AMB);
+        covers.reset();
         rowIdx = Math.max(0, firstFocusable());
         chipCursor = -1;
         scroll = 0;
@@ -1133,7 +1143,7 @@ public class MenuOverlay extends View {
         int rowsN = Math.max(1, lRows);
         int vis = Math.max(1, Math.min(rowsN, games ? 3 : 4));           // more rows than this scroll, so cards never get tiny
         int focusRow = gridIdx >= 0 && gridIdx < lr.length && lr[gridIdx] >= 0 ? lr[gridIdx] : rowsN - 1;
-        int row = Math.max(0, Math.min(rowsN - 1, focusRow));
+        int row = Math.max(0, Math.min(rowsN - 1, !games && gridIdx >= 0 && gridIdx == lMini ? 0 : focusRow));
         if (row < gridRow0) gridRow0 = row;
         if (row >= gridRow0 + vis) gridRow0 = row - vis + 1;
         gridRow0 = Math.max(0, Math.min(Math.max(0, rowsN - vis), gridRow0));
@@ -1144,7 +1154,7 @@ public class MenuOverlay extends View {
             fill.setColor(0x22FFFFFF); c.drawRect(px + pw - 22f * s, top, px + pw - 16f * s, top + availH, fill);
             fill.setColor(0x99FFFFFF); c.drawRect(px + pw - 22f * s, by, px + pw - 16f * s, by + bh, fill);
         }
-        if (!minis.isEmpty()) drawMinis(c, cards, px + pw - pad, H - 36f * s, s);
+        if (!minis.isEmpty()) drawMinis(c, cards, px + pw - pad, games ? H - 36f * s : 68f * s, games ? s : s * 0.72f);
         for (int i = 0; i < cards.size(); i++) {
             Card cd = cards.get(i);
             boolean f = zone == Z_GRID && i == gridIdx;

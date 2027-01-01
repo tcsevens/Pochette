@@ -74,12 +74,13 @@ public final class Ambiance {
         return a;
     }
 
-    public static final String NOW = "\u0001now", PL = "\u0001pl:";
+    public static final String NOW = "\u0001now", PL = "\u0001pl:", SRC = "\u0001src:";
 
-    /** What is shown for a stored source (favourite title, Sonos playlist or the current queue). */
+    /** What is shown for a stored source (favourite title, Sonos playlist, music of a service or the current queue). */
     public static String label(String fav) {
         if (NOW.equals(fav)) return T.t("Ce qui joue en ce moment");
         if (fav != null && fav.startsWith(PL)) return fav.substring(PL.length());
+        if (fav != null && fav.startsWith(SRC)) return fav.substring(fav.lastIndexOf('\u0002') + 1);      // music of a service, see Source
         return fav == null ? "" : fav;
     }
 

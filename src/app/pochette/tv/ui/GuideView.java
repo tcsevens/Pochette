@@ -185,7 +185,7 @@ public final class GuideView extends View {
         c.drawRect(0, 0, W, H, fill);
 
         String[] titles = mode == 1 ? new String[]{T.t("The Infiltrators : les règles"), T.t("D'où vient ce jeu")}
-                : new String[]{T.t("Bienvenue dans Pochette"), T.t("Le menu (1/2)"), T.t("Le menu (2/2)"), T.t("Le mode télécommande"), T.t("Wi-Fi des invités"), T.t("La Jam Party"), T.t("À toi de jouer !")};
+                : new String[]{T.t("Bienvenue dans Pochette"), T.t("Le menu (1/2)"), T.t("Le menu (2/2)"), T.t("Le mode télécommande"), T.t("Wi-Fi des invités"), T.t("Tes services de contenus"), T.t("À toi de jouer !")};
         if (mode == 2) titles = new String[]{renamed ? T.t("Favoris fait peau neuve et devient Playlists") : T.t("Tes playlists, directement ici")};
         txt(c, titles[mode > 0 ? page : kind()], 110, 140, 64, INK, bold, Paint.Align.LEFT);
         line(c, 110, 170, 560, 170, ACC, 5, 2);
@@ -203,7 +203,7 @@ public final class GuideView extends View {
         else pageMenu(c, w, new int[]{4, 5, 6, 7}, new String[]{"Party games", "Affichage", "Réglages", "À propos"},
                 new String[]{T.t("La section des party games : blind test, quiz et autres, à jouer avec tes invités."),
                         T.t("Tout se configure ici : style, vinyle, paroles, fond d'écran, horloge, transparence. Tu peux tout tester en direct."),
-                        T.t("Lancement automatique, langue, invités (Wi-Fi et services de musique), et ce Guide."),
+                        T.t("Lancement automatique, langue, services de contenus, Wi-Fi des invités, et ce Guide."),
                         T.t("Version, crédits et vie privée.")},
                 "", false);
 
@@ -234,7 +234,7 @@ public final class GuideView extends View {
         float x = 920, mw = w - 110 - x, y = 250;
         y = para(c, x, y, T.t("Tes services au même endroit"), T.t("Spotify, Deezer, Amazon Music, TIDAL et Qobuz, mais aussi Navidrome et ta Bibliothèque musicale Sonos. Ouvre un rond : tes playlists et tes albums sont là."), mw);
         y = para(c, x, y, T.t("Directement dans Pochette"), T.t("Plus besoin d'ajouter tes playlists aux favoris Sonos. L'ancienne méthode marche toujours : tes favoris sont juste en dessous, et c'est le chemin pour Apple Music."), mw);
-        y = para(c, x, y, T.t("Ajouter un service"), T.t("Ceux que tu as déjà connectés apparaissent tout seuls. Pour les autres : Réglages › Services de musique › Configurer mes services."), mw);
+        y = para(c, x, y, T.t("Ajouter un service"), T.t("Ceux que tu as déjà connectés apparaissent tout seuls. Pour les autres : Réglages › Tes services de contenus › Configurer mes services."), mw);
         para(c, x, y, T.t("Ton préféré en premier"), T.t("Dans un service, choisis « Mettre par défaut » : Playlists s'ouvrira directement dessus."), mw);
     }
 
@@ -471,13 +471,13 @@ public final class GuideView extends View {
             line(c, 562, y + 4, i == 1 ? 760 : 730 - i * 20, y + 4, i > 1 ? DIM : INK, 4, 1);
         }
         note(c, 860, 470, ACC, 1f);
-        para(c, 120, 800, T.t("Ce qu'il faut"), T.t("L'UPnP activé dans l'app Sonos, et une musique lancée depuis un favori.")
+        para(c, 120, 800, T.t("Pour la Jam Party"), T.t("Il faut l'UPnP activé dans l'app Sonos, et une musique lancée depuis Playlists.")
                 + (host != null && host.youtube() ? " " + T.t("YouTube Music n'est pas pris en charge.") : ""), 740);
         float x = 960, mw = w - 110 - x, y = 250;
-        y = para(c, x, y, T.t("À quoi ça sert ?"), T.t("Tes invités scannent le QR code du bouton « Jam Party » et ajoutent des chansons à la file Sonos, sans appli ni compte."), mw);
-        y = para(c, x, y, T.t("Apple Music et Deezer"), T.t("Ils fonctionnent nativement : il suffit qu'ils soient cochés dans ta liste de services."), mw);
-        y = para(c, x, y, T.t("Tu utilises un autre service ?"), T.t("Clique ci-dessous pour le configurer maintenant et profiter de la Jam Party : Spotify, Amazon Music, TIDAL, Qobuz ou ton serveur Navidrome."), mw);
-        buttons(c, x, y + 20, T.t("Continuer"), T.t("Tu pourras le faire plus tard dans Réglages › Services de musique."));
+        y = para(c, x, y, T.t("Tes playlists"), T.t("Connecte tes services une seule fois : playlists et albums apparaissent dans Playlists, sans passer par les favoris Sonos."), mw);
+        y = para(c, x, y, T.t("La Jam Party"), T.t("Tes invités scannent le QR code du bouton « Jam Party » et ajoutent des chansons à la file Sonos, sans appli ni compte."), mw);
+        y = para(c, x, y, T.t("Lesquels ?"), T.t("Spotify, Deezer, Amazon Music, TIDAL, Qobuz et ton serveur Navidrome. Ta Bibliothèque musicale apparaît toute seule. Apple Music marche dans la Jam Party ; ses playlists passent par les favoris Sonos."), mw);
+        buttons(c, x, y + 20, T.t("Continuer"), T.t("Tu pourras le faire plus tard dans Réglages › Tes services de contenus."));
     }
 
     /** « Configurer maintenant » and the way on, with where to find the setting later. */

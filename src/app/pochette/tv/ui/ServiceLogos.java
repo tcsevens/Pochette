@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.SweepGradient;
 import android.graphics.drawable.Drawable;
 
 import app.pochette.tv.R;
@@ -16,6 +17,7 @@ final class ServiceLogos {
     private final Context ctx;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rf = new RectF();
+    private SweepGradient ring, shine;
     private final Map<Integer, Drawable> drawables = new HashMap<Integer, Drawable>();
 
     ServiceLogos(Context c) {
@@ -29,12 +31,8 @@ final class ServiceLogos {
         else if ("tidal".equals(slug)) picture(c, R.drawable.svc_tidal, 0xFF000000, cx, cy, r, 0.56f);
         else if ("deezer".equals(slug)) picture(c, R.drawable.svc_deezer, 0xFFA238FF, cx, cy, r, 0.54f);
         else if ("amazon".equals(slug)) picture(c, R.drawable.svc_amazon, 0xFF25D1DA, cx, cy, r, 0.62f);
-        else if ("qobuz".equals(slug)) {
-            disc(c, 0xFF0070EF, cx, cy, r);
-            pen(r * 0.13f);
-            c.drawCircle(cx, cy, r * 0.42f, stroke);
-            c.drawLine(cx + r * 0.16f, cy + r * 0.16f, cx + r * 0.46f, cy + r * 0.46f, stroke);
-        } else if ("radio".equals(slug)) {
+        else if ("qobuz".equals(slug)) qobuz(c, cx, cy, r);
+        else if ("radio".equals(slug)) {
             disc(c, 0xFFBB4725, cx, cy, r);
             fill.setColor(0xFFFFFFFF);
             c.drawCircle(cx, cy, r * 0.1f, fill);
@@ -57,6 +55,29 @@ final class ServiceLogos {
             c.drawLine(cx - r * 0.06f, cy - r * 0.38f, cx - r * 0.06f, cy + r * 0.38f, stroke);
             c.drawLine(cx + r * 0.18f, cy - r * 0.34f, cx + r * 0.4f, cy + r * 0.36f, stroke);
         }
+    }
+
+    /** A record in a Q, the arm as its tail. Drawn in units where the outer ring has a radius of 471. */
+    private void qobuz(Canvas c, float cx, float cy, float r) {
+        disc(c, 0xFF111111, cx, cy, r);
+        if (ring == null) {
+            ring = new SweepGradient(0, 0, new int[]{0xFFFFFFFF, 0xFFFFFFFF, 0xFF111111, 0xFF111111, 0xFFFFFFFF, 0xFFFFFFFF},
+                    new float[]{0f, 0.125f, 0.126f, 0.143f, 0.25f, 1f});
+            shine = new SweepGradient(0, 0, new int[]{0xFF000000, 0xFF000000, 0xFFB4B4B4, 0xFF000000, 0xFF000000},
+                    new float[]{0f, 0.625f, 0.75f, 0.875f, 1f});
+        }
+        c.save();
+        c.translate(cx, cy);
+        c.scale(r * 0.72f / 471f, r * 0.72f / 471f);
+        disc(c, 0xFF000000, 0, 0, 400);
+        pen(90); stroke.setShader(ring); c.drawCircle(0, 0, 426, stroke);
+        pen(170); stroke.setShader(shine); c.drawCircle(0, 0, 265, stroke);
+        stroke.setShader(null);
+        disc(c, 0xFFFFFFFF, 0, 0, 147);
+        disc(c, 0xFF000000, 0, 0, 35);
+        disc(c, 0xFFFFFFFF, 179, 183, 40);
+        pen(80); stroke.setStrokeCap(Paint.Cap.BUTT); c.drawLine(179, 183, 436, 441, stroke); stroke.setStrokeCap(Paint.Cap.ROUND);
+        c.restore();
     }
 
     private void disc(Canvas c, int color, float cx, float cy, float r) { fill.setColor(color); c.drawCircle(cx, cy, r, fill); }

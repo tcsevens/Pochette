@@ -262,8 +262,6 @@ public final class Prefs {
     public boolean plOnly() { return p.getBoolean("pl_only", false); }
     public void plOnly(boolean v) { p.edit().putBoolean("pl_only", v).apply(); }
     /** Sonos Radio among the services of Playlists. */
-    public boolean favRadio() { return p.getBoolean("fav_radio", true); }
-    public void favRadio(boolean v) { p.edit().putBoolean("fav_radio", v).apply(); }
     public String favOrder() { return p.getString("fav_order", ""); }
     public void favOrder(String v) { p.edit().putString("fav_order", v).apply(); }
     public String themeOrder() { return p.getString("g_torder", ""); }

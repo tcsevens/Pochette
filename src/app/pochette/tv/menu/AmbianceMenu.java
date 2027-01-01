@@ -22,7 +22,6 @@ public final class AmbianceMenu {
     private final Prefs prefs;
     private final NowPlayingView view;
     private final MenuOverlay menu;
-    private final Favorites favorites;
     private final List<Ambiance> ambs;
     /** Index of the ambiance being edited, or -1. */
     private int ambEdit = -1;
@@ -36,7 +35,7 @@ public final class AmbianceMenu {
         prefs = env.prefs();
         view = env.view();
         menu = env.menu();
-        favorites = new Favorites(env);
+        picker = new FavMenu(env);
         weather = new WeatherMenu(env);
         ambs = prefs.ambiances();
         boolean has = false;
@@ -51,46 +50,31 @@ public final class AmbianceMenu {
 
     private final WeatherMenu weather;
 
+    /** The music of an ambiance is chosen on the screen of Playlists: every service, then the Sonos favourites. */
+    private final FavMenu picker;
+    /** That screen is shown, with its circles and covers. */
+    public boolean covers() { return ambPick && ambEdit >= 0 && picker.covers(); }
+    private void openPicker() {
+        final Ambiance a = ambs.get(ambEdit);
+        picker.pick(new FavMenu.Picker() {
+            @Override public void picked(String key, String label) {
+                a.fav = key;
+                if (!a.preset && "Nouvelle ambiance".equals(a.name)) a.name = label;
+                ambPick = false;
+                prefs.ambiances(ambs);
+                menu.ambChanged();
+            }
+            @Override public String title() { return T.t("Musique de « ") + T.t(a.name) + T.t(" »"); }
+            @Override public String now() { return a.fav; }
+            @Override public String none() { return a.isWeather() ? T.t("Garder la musique en cours") : null; }
+        });
+    }
+
     /** The live list of ambiances (shared with the home screen tiles). */
     public List<Ambiance> list() { return ambs; }
 
     /** True while the section shows an editor instead of the cards. */
-    public boolean editing() { return ambEdit >= 0 || arranging; }
-
-    /** « Réorganiser » panel: order and delete the ambiances, or add one. */
-    private boolean arranging;
-    private int arrangeSel = -1;
-
-    private List<MenuOverlay.Row> arrangeRows() {
-        List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
-        out.add(MenuOverlay.Row.button("aanew", T.t("＋  NOUVELLE AMBIANCE")));
-        out.add(MenuOverlay.Row.text(T.t("OK pour saisir une ambiance, ▲▼ pour la déplacer, OK pour la poser. ▶ mène à la corbeille.")));
-        for (int k = 0; k < ambs.size(); k++) {
-            MenuOverlay.Row r = MenuOverlay.Row.sortItem("aasel:" + k, T.t(ambs.get(k).name), k + 1, k == arrangeSel);
-            out.add(ambs.get(k).preset ? r : r.deletable());              // the weather ambiance always stays
-        }
-        out.add(MenuOverlay.Row.button("aadone", T.t("✓  Terminer")));
-        return out;
-    }
-
-    private boolean arrangeActivate(String id) {
-        if (id.startsWith("aasel:")) {
-            int k = Integer.parseInt(id.substring(6));
-            arrangeSel = k == arrangeSel ? -1 : k;
-        } else if ("aadone".equals(id)) {
-            arranging = false;
-            arrangeSel = -1;
-            menu.ambChanged();
-            return true;
-        } else if ("aanew".equals(id)) {
-            arranging = false;
-            cardEdit(ambs.size());
-            menu.ambChanged();
-            return true;
-        } else return false;
-        menu.refresh();
-        return true;
-    }
+    public boolean editing() { return ambEdit >= 0; }
 
     private String roomsLabel(Ambiance a) {
         if (a.rooms.isEmpty()) return T.t("Pièces en cours");
@@ -100,6 +84,8 @@ public final class AmbianceMenu {
         }
         return sb.length() == 0 ? a.rooms.size() + T.t(" pièce(s)") : sb.toString();
     }
+    /** The section was opened: on its cards as they are. */
+    public void open() { reorder = grabbed = false; }
     public boolean reordering() { return reorder; }
     public boolean grabbed() { return grabbed; }
     /** OK in reorder mode: picks the card up, or puts it down. */
@@ -127,19 +113,19 @@ public final class AmbianceMenu {
             }
             out.add(new MenuOverlay.Card(T.t(a.name), sub, a.theme));
         }
-        if (reorder) return out;
-        out.add(new MenuOverlay.Card(T.t("Nouvelle ambiance"), T.t("À partir d'un favori Sonos"), -1));
+        if (reorder) { out.add(new MenuOverlay.Card(T.t("✓  Terminer"), "", -1).pill()); return out; }
+        out.add(new MenuOverlay.Card(T.t("Nouvelle ambiance"), T.t("Une playlist, tes pièces, un décor"), -1));
         if (ambs.size() > 1) out.add(new MenuOverlay.Card(T.t("Réorganiser"), "", -1).pill());
         return out;
     }
     public void cardLaunch(int index) {
-        if (index == ambs.size() + 1) { arranging = true; arrangeSel = -1; menu.ambChanged(); return; }
+        if (index == ambs.size() + 1) { reorder = true; grabbed = false; return; }
         if (index >= ambs.size()) { cardEdit(index); menu.ambChanged(); return; }
         Ambiance a = ambs.get(index);
         if (a.fav.length() == 0 && !a.isWeather()) {
             ambEdit = index;
             ambPick = true;
-            favorites.load();
+            openPicker();
             menu.say("", T.t("Choisis d'abord la playlist de « ") + a.name + T.t(" »"), 3000);
             menu.ambChanged();
             return;
@@ -152,7 +138,7 @@ public final class AmbianceMenu {
             ambs.add(new Ambiance());
             ambEdit = ambs.size() - 1;
             ambPick = true;
-            favorites.load();
+            openPicker();
         } else {
             ambEdit = index;
             ambPick = false;
@@ -199,25 +185,10 @@ public final class AmbianceMenu {
         view.showToast(T.t("Ambiance ") + T.t(a.name), 2500);
     }
     public List<MenuOverlay.Row> rows() {
-        if (arranging) return arrangeRows();
         List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
         if (ambEdit < 0 || ambEdit >= ambs.size()) return out;
         Ambiance a = ambs.get(ambEdit);
-        if (ambPick) {
-            out.add(MenuOverlay.Row.text(T.t("Choisis la musique de « ") + T.t(a.name) + T.t(" » parmi tes favoris et playlists Sonos.")));
-            if (favorites.list() == null) out.add(MenuOverlay.Row.text(T.t("Chargement des favoris…")));
-            else if (favorites.error() != null) out.add(MenuOverlay.Row.text(T.t("Impossible de lire les favoris : ") + favorites.error()));
-            else if (favorites.list().isEmpty()) out.add(MenuOverlay.Row.text(T.t("Aucun favori pour l'instant. Dans l'appli Sonos, ouvre une playlist, puis ⋯ › « Ajouter à Mes favoris Sonos ». Elle apparaîtra ici.")));
-            else {
-                if (a.isWeather()) out.add(MenuOverlay.Row.check("favnone", T.t("Aucune (garder la musique en cours)"), a.fav.length() == 0));
-                for (int i = 0; i < favorites.list().size(); i++) {
-                    SonosClient.Item f = favorites.list().get(i);
-                    out.add(MenuOverlay.Row.check("fav:" + i, favorites.text(f), Ambiance.keyOf(f).equals(a.fav)));
-                }
-                out.add(MenuOverlay.Row.text(T.t("Pour en ajouter : appli Sonos, ⋯ sur une playlist › « Ajouter à Mes favoris Sonos ».")));
-            }
-            return out;
-        }
+        if (ambPick) return picker.rows();
         out.add(MenuOverlay.Row.text(T.t("Ambiance « ") + a.name + T.t(" »")));
         out.add(MenuOverlay.Row.action("alaunch", T.t("Lancer maintenant")));
         out.add(MenuOverlay.Row.action("apick", T.t("Playlist : ") + (a.fav.length() > 0 ? Ambiance.label(a.fav) : a.isWeather() ? T.t("aucune (garde la musique en cours)") : T.t("à choisir"))));
@@ -264,16 +235,16 @@ public final class AmbianceMenu {
 
     /** Handles the rows of the Ambiances section; true when the id was one of them. */
     public boolean activate(String id) {
-        if (arranging) return arrangeActivate(id);
         if (ambEdit < 0 || ambEdit >= ambs.size()) return false;
         Ambiance a = ambs.get(ambEdit);
         if (weather.owns(id)) { weather.activate(id); return true; }
+        if (ambPick && !"favnone".equals(id)) { picker.activate(id); return true; }
         if ("favnone".equals(id)) { a.fav = ""; ambPick = false; prefs.ambiances(ambs); menu.ambChanged(); return true; }
         if ("alaunch".equals(id)) {
-            if (a.fav.length() == 0 && !a.isWeather()) { ambPick = true; favorites.load(); menu.ambChanged(); }
+            if (a.fav.length() == 0 && !a.isWeather()) { ambPick = true; openPicker(); menu.ambChanged(); }
             else { ambEdit = -1; launch(a); }
         } else if ("apick".equals(id)) {
-            ambPick = true; favorites.load(); menu.ambChanged();
+            ambPick = true; openPicker(); menu.ambChanged();
         } else if ("abday".equals(id)) {
             // the first name is typed on a phone: a QR code opens a small form
             final Ambiance target = a;
@@ -305,14 +276,6 @@ public final class AmbianceMenu {
             prefs.ambiances(ambs);
             menu.ambChanged();
             return true;
-        } else if (id.startsWith("fav:") && favorites.list() != null) {
-            int i = Integer.parseInt(id.substring(4));
-            if (i < favorites.list().size()) {
-                a.fav = Ambiance.keyOf(favorites.list().get(i));
-                if (!a.preset && "Nouvelle ambiance".equals(a.name)) a.name = Ambiance.label(a.fav);
-                ambPick = false;
-                menu.ambChanged();
-            }
         } else {
             return false;
         }
@@ -346,31 +309,10 @@ public final class AmbianceMenu {
     }
 
     /** Back inside the section: picker to editor, editor to cards. False when already on the cards. */
-    /** ▲▼ on the picked-up ambiance: moves it, returns the id of its row afterwards. */
-    public String sortMove(String id, int dir) {
-        if (!id.startsWith("aasel:")) return null;
-        int k = Integer.parseInt(id.substring(6));
-        arrangeSel = move(k, k + dir);
-        return "aasel:" + arrangeSel;
-    }
-
-    /** The bin of a row (confirmed twice in the menu): deletes the ambiance. */
-    public String sortDelete(String id) {
-        if (!id.startsWith("aasel:")) return null;
-        int k = Integer.parseInt(id.substring(6));
-        if (k < 0 || k >= ambs.size() || ambs.get(k).preset) return null;
-        ambs.remove(k);
-        prefs.ambiances(ambs);
-        arrangeSel = -1;
-        view.showToast(T.t("Ambiance supprimée"), 2500);
-        return "aasel:" + Math.min(k, ambs.size() - 1);
-    }
-
     public boolean back() {
-        if (arranging && arrangeSel >= 0) { arrangeSel = -1; return true; }   // puts the ambiance down first
-        if (arranging) { arranging = false; return true; }
         if (ambEdit < 0) return false;
         Ambiance a = ambEdit < ambs.size() ? ambs.get(ambEdit) : null;
+        if (ambPick && picker.back()) return true;              // out of a service: all of them
         if (ambPick && a != null && (a.fav.length() > 0 || a.preset)) {
             ambPick = false;                        // picker -> editor
         } else {

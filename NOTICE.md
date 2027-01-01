@@ -69,7 +69,7 @@ The TV app embeds both fonts and serves them to the phones on the local network 
 - **Lyrics** are fetched at run time from [LRCLIB](https://lrclib.net) and belong to their rights holders. Nothing is
   stored or redistributed by this project; the feature can be turned off in the menu.
 - **Biographies** shown on the info page come from Wikipedia and are available under CC BY-SA 4.0.
-- **Music services** of Jam Party (optional): songs are searched with the authorisation the owner of the TV gives, or through
+- **Music services** of Playlists and Jam Party (optional): songs are searched with the authorisation the owner of the TV gives, or through
   the public search of Deezer and Apple (iTunes Search API). Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz and Navidrome are
   trademarks of their respective owners. This project is not affiliated with or endorsed by any of them.
   Their logos are shown in Playlists only to identify each service; the shapes of the Spotify, TIDAL, Deezer and Amazon Music ones come from

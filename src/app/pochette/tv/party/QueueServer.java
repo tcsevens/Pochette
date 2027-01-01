@@ -177,7 +177,7 @@ public final class QueueServer {
             for (MusicServices.Service v : on) chips.append("<i data-v=\"").append(v.slug).append("\">").append(esc(v.name)).append("</i>");
             chips.append("</div>");
         }
-        String none = on.isEmpty() ? "<p style=\"padding:0 14px\">" + esc(T.t("Aucun service de musique n'est prêt : l'hôte peut en activer dans Réglages › Services de musique.")) + "</p>" : "";
+        String none = on.isEmpty() ? "<p style=\"padding:0 14px\">" + esc(T.t("Aucun service de musique n'est prêt : l'hôte peut en activer dans Réglages › Tes services de contenus.")) + "</p>" : "";
         return "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Pochette</title><style>"
             + "body{margin:0;font-family:sans-serif;background:#16102e;color:#fff}h1{font-size:22px;margin:0;padding:18px}#b{padding:0 14px}"
             + "input{width:100%;box-sizing:border-box;padding:14px;font-size:18px;border:0}"

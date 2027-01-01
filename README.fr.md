@@ -12,15 +12,15 @@ Testée sur un Chromecast Google TV ; interface en français, anglais et espagno
 - **QR code du Wi-Fi des invités** : première étape facultative de l'écran d'invitation (le réseau se règle une fois depuis ton téléphone, dans Réglages › Avancé › Invités). Affichage › QR du Wi-Fi invité peut aussi le garder en petit bouton dans le menu, qui l'affiche en grand.
 - **Cinq styles d'affichage** : classique, illustré (disque, radio), paroles, épuré (la pochette seule) et fond d'écran seul. ▲ ▼ change de style.
 - **Paroles synchronisées** depuis [LRCLIB](https://lrclib.net) (facultatif, désactivable).
-- **Ambiances** : un OK lance un favori Sonos (playlist), les pièces, le volume et un fond d'écran (vidéo en boucle ou scène dessinée), avec une montée de volume au réveil et une minuterie de sommeil en option. Retour pendant la lecture ouvre l'accueil des ambiances.
+- **Ambiances** : un OK lance une playlist de tes services ou un favori Sonos, les pièces, le volume et un fond d'écran (vidéo en boucle ou scène dessinée), avec une montée de volume au réveil et une minuterie de sommeil en option. Retour pendant la lecture ouvre l'accueil des ambiances.
 - **Mode Météo** : un fond d'écran qui suit la météo et l'heure de chez toi (dégagé, nuageux, pluie, brouillard, orage, neige, coucher de soleil). Tu tapes ta ville une fois dans les Réglages, ou elle est trouvée à partir de ta position approximative (adresse IP). °C ou °F, carte météo facultative, et une démo qui montre tous les fonds.
 - **Minuteur de cuisine** : icône de réveil tout à droite de la barre du bas. Choisis une durée de 1 à 240 minutes ; le compte à rebours s'affiche au-dessus de la barre pendant la dernière minute, et la sonnerie joue sur tes enceintes Sonos.
 - **Volume** : les flèches règlent, un appui coupe le son, un appui long ouvre le volume pièce par pièce.
 - **Sauvegarde et restauration** : Réglages › Sauvegarde et restauration affiche un QR code ; depuis ton téléphone, tu télécharges un fichier avec tes ambiances et réglages, ou tu en restaures un. Il ne contient ni mot de passe ni autorisation de service de musique.
-- **Réorganiser les ambiances** : prends-en une avec OK, déplace-la avec les flèches.
+- **Réorganiser les ambiances** : Ambiances › Réorganiser, OK pour en saisir une, les flèches pour la déplacer. Maintiens OK sur une ambiance pour la modifier ou la supprimer.
 - **Guide** : une courte visite dans l'app de la télécommande et du menu (Réglages › Guide).
 - **Playlists** : tes services de musique en ronds (Spotify, Deezer, Amazon Music, TIDAL, Qobuz, Navidrome, ta bibliothèque musicale, Sonos Radio), chacun avec tes propres playlists et albums, et tes favoris Sonos en dessous en grille de pochettes. OK en lance un dans les pièces qui jouent déjà, sans toucher au volume, aux pièces ni au fond d'écran. Mets un service par défaut et Playlists s'ouvre directement dessus.
-- **Sonos Radio** : ses stations dans Playlists (masquable dans les réglages).
+- **Sonos Radio** : ses stations dans Playlists.
 - **Jam Party** : tes invités scannent un QR code et ajoutent des chansons à la file Sonos depuis leur téléphone, avec Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz ou ton propre serveur Navidrome (voir plus bas).
 - **Party games** avec la télé comme maître du jeu : jeux musicaux, quiz, Devine-moi, Dessine-moi et **The Infiltrators**, un jeu à rôles cachés (voir plus bas).
 - **Tes propres fonds d'écran** : envoie jusqu'à trois vidéos (MP4/MOV ou MKV, H.264 ou HEVC, 720p à 4K) depuis ton téléphone et donne-leur un nom.
@@ -59,13 +59,13 @@ La télé et la Sonos doivent être sur le même réseau. Si aucune enceinte n'e
 | Retour (pendant la lecture) | Accueil des ambiances ; Retour encore quitte |
 
 ## Astuce : utilise les favoris Sonos
-Pour Apple Music, les radios et la musique de tes ambiances, ajoute tes playlists à **Mes favoris Sonos** dans l'appli Sonos, puis lance-les depuis Playlists ou une ambiance. Sonos met alors lui-même la musique en file d'attente : « À suivre » et le saut vers un titre fonctionnent partout de la même façon.
+Pour Apple Music et les radios, ajoute tes playlists à **Mes favoris Sonos** dans l'appli Sonos, puis lance-les depuis Playlists ou une ambiance. Sonos met alors lui-même la musique en file d'attente : « À suivre » et le saut vers un titre fonctionnent partout de la même façon.
 
 ## Jam Party
 Les invités connectés au même Wi-Fi scannent le QR code de la télé, cherchent une chanson et l'ajoutent : elle va dans la file Sonos, juste après le titre en cours. Le QR code peut rester à l'écran toute la soirée, en haut ou en bas à droite (Affichage).
 
 - **Apple Music et Deezer** fonctionnent tels quels : il suffit de les cocher dans ta liste de services.
-- **Spotify, Amazon Music, TIDAL et Qobuz** s'autorisent une fois, en scannant un QR code avec ton téléphone (Réglages › Services de musique). Aucun compte développeur n'est nécessaire.
+- **Spotify, Amazon Music, TIDAL et Qobuz** s'autorisent une fois, en scannant un QR code avec ton téléphone (Réglages › Tes services de contenus). Aucun compte développeur n'est nécessaire.
 - **Tes propres playlists et albums** de ces services autorisés apparaissent dans Playlists, sans devoir les ajouter aux favoris Sonos. Deezer les montre aussi une fois connecté ; Apple Music passe par les favoris Sonos.
 - **Navidrome**, pour ceux qui ont leur propre serveur de musique à la maison : Pochette le trouve sur ton réseau, et tu entres une fois un nom et un mot de passe sur ton téléphone. Ses albums et playlists apparaissent alors dans Playlists, et tes invités peuvent chercher dans ta bibliothèque. Un compte réservé à Pochette, sans droits d'administrateur, est le plus sûr ; rends tes playlists publiques dans Navidrome pour que ce compte les voie. Rien à ajouter dans l'app Sonos.
 - **Bibliothèque musicale** : si tu partages un dossier d'un ordinateur ou d'un NAS dans l'app Sonos, il apparaît tout seul dans Playlists (albums, artistes, playlists), et tes invités peuvent y chercher.

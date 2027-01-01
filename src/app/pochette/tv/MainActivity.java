@@ -697,6 +697,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     @Override public void cardLaunch(int index) { amb.cardLaunch(index); }
     @Override public void cardEdit(int index) { amb.cardEdit(index); }
     @Override public boolean coverGrid() { return fav.covers(); }
+    @Override public boolean ambCovers() { return amb.covers(); }
     @Override public boolean gameGrid() { return games.grid(); }
     @Override public String gameTitle() { return games.title(); }
     @Override public List<MenuOverlay.Card> gameCards() { return games.cards(); }
@@ -713,6 +714,7 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
 
     @Override public void onOpen(int section) {
         if (section == MenuOverlay.SEC_FAV) fav.open();
+        else if (section == MenuOverlay.SEC_AMB) amb.open();
         else if (section == MenuOverlay.SEC_SETTINGS || section == MenuOverlay.SEC_HELP) settings.open();
         else if (section == MenuOverlay.SEC_ROOMS) roomsMenu.open();
     }
@@ -755,7 +757,6 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         if (row.id == null) return null;
         if (section == MenuOverlay.SEC_FAV) return fav.sortMove(row.id, dir);
         if (section == MenuOverlay.SEC_GAMES) return games.sortMove(row.id, dir);
-        if (section == MenuOverlay.SEC_AMB) return amb.sortMove(row.id, dir);
         return null;
     }
 
@@ -766,7 +767,6 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
     @Override public String sortDelete(int section, MenuOverlay.Row row) {
         if (row.id == null) return null;
         if (section == MenuOverlay.SEC_GAMES) return games.sortDelete(row.id);
-        if (section == MenuOverlay.SEC_AMB) return amb.sortDelete(row.id);
         return null;
     }
 

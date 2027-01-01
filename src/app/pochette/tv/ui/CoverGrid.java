@@ -117,14 +117,16 @@ final class CoverGrid {
             if (r.kind == MenuOverlay.ROW_TEXT && r.dot == -1) { title = r.label; logo = r.logo; }                 // a service, or a list opened inside it
             if (r.kind == MenuOverlay.ROW_TEXT && r.dot == -2) part = r.label;
             sorting |= "fdone".equals(r.id);
-            inside |= "fdef".equals(r.id);
+            inside |= "fdef".equals(r.id) || r.logo != null && r.kind == MenuOverlay.ROW_TEXT;
         }
 
         // ---- the title, the buttons on its right
         float wide = 0;
         for (int i : pills) wide += pillW(rows.get(i), s) + 12f * s;
         text(30f * s, bold, 0xFFFFFFFF);
-        float tx = x0 + (logo == null ? 0 : 48f * s), titleW = tp.measureText(title);
+        float tx = x0 + (logo == null ? 0 : 48f * s);
+        title = TextUtils.ellipsize(title, tp, Math.max(W * 0.25f, W - pad - tx - (logo == null ? wide : 0)), TextUtils.TruncateAt.END).toString();
+        float titleW = tp.measureText(title);
         int cut = tabs(rows, pills);
         two = cut < pills.size() && tx + titleW + 24f * s > W - pad - wide;
         float line = (two ? 38f : 50f) * s;
@@ -216,9 +218,20 @@ final class CoverGrid {
             fill.setColor(FOCUS); c.drawCircle(bx, by, 13f * s, fill);
             star(c, bx, by, 8f * s, 0xFF16102E, true, s);
         }
+        if (r.on) check(c, cx + 31f * s, cy - 31f * s, s);
         text(13.5f * s, focused ? bold : medium, focused ? 0xFFFFFFFF : 0xDDFFFFFF);
         String t = TextUtils.ellipsize(r.label, tp, (STEP - 4f) * s, TextUtils.TruncateAt.END).toString();
         c.drawText(t, cx - tp.measureText(t) / 2f, cy + (DISC / 2f + 23f) * s, tp);
+    }
+
+    /** On what is chosen now, when picking the music of an ambiance. */
+    private void check(Canvas c, float x, float y, float s) {
+        fill.setShader(null);
+        fill.setColor(0xFF160E12); c.drawCircle(x, y, 16f * s, fill);
+        fill.setColor(GREEN); c.drawCircle(x, y, 13f * s, fill);
+        stroke.setColor(0xFF10241A); stroke.setStrokeWidth(3f * s);
+        c.drawLine(x - 6f * s, y, x - 1.5f * s, y + 4.5f * s, stroke);
+        c.drawLine(x - 1.5f * s, y + 4.5f * s, x + 6f * s, y - 4f * s, stroke);
     }
 
     private final Path path = new Path();
@@ -264,6 +277,9 @@ final class CoverGrid {
             stroke.setColor(r.grabbed ? GRAB : FOCUS);
             rf.set(x - o, y - o, x + cell + o, y + cell + o);
             c.drawRoundRect(rf, rad + o, rad + o, stroke);
+        }
+        if (r.lit) {                                                        // the one chosen
+            check(c, x + cell - 21f * s, y + 21f * s, s);
         }
         StaticLayout name = lay(r.label, cell, 17.5f * s, focused ? bold : medium, 0xFFFFFFFF, 2);
         float ty = y + cell + 11f * s;

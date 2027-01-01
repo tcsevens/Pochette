@@ -33,13 +33,13 @@ Only these, and only when the related feature is used:
 These services have their own privacy policies and receive your IP address like any website would.
 The developer of Pochette does not operate them and does not receive this data.
 
-### Music services of Jam Party (optional)
-Jam Party lets your guests search for a song and add it to your Sonos queue. Apple Music and Deezer are searched through their
+### Your content services (optional)
+They are used by Playlists and by Jam Party. Jam Party lets your guests search for a song and add it to your Sonos queue. Apple Music and Deezer are searched through their
 public search pages, without any account. For Spotify, Amazon Music, TIDAL and Qobuz, you authorise Pochette once: a QR code opens
 the service's own page on your phone, and you sign in there. Pochette never sees your password. Deezer can be connected
 the same way, only to show your own playlists and albums.
 The authorisation the service returns is stored only on your TV and is left out of the backup file. It is used only to search for
-songs, and to show your own playlists and albums on your TV. Their names are not stored. You can remove it at any time in the settings ("Forget the authorisations"), and from your account page at the service.
+songs, and to show your own playlists and albums on your TV. Their names are not stored, except the ones you choose as the music of an ambiance. You can remove it at any time in the settings ("Forget the authorisations"), and from your account page at the service.
 Your guests give no name and no account: only the words they search for are sent.
 
 Up to version 1.3.9, Pochette could be linked to a Spotify developer app of your own. This link no longer exists, and the update
@@ -61,7 +61,7 @@ The music library you share in the Sonos app is read and searched through your s
 - It does not sell or share your data. There is no data to sell: the developer receives none.
 
 ## Permissions
-- **Internet and network state**: to reach your speakers, LRCLIB, Wikipedia, Deezer, iTunes Search, the weather services and the music services you use with Jam Party.
+- **Internet and network state**: to reach your speakers, LRCLIB, Wikipedia, Deezer, iTunes Search, the weather services and the music services you connect.
 - The app does not change any system setting. If the TV's system click sounds are on, it only shows a tip explaining how to turn them off.
 
 ## Children

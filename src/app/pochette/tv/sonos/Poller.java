@@ -1046,7 +1046,39 @@ public final class Poller {
     }
 
     /** Rooms, volume, playlist, shuffle and sleep timer in one go. */
-    public void launchAmbiance(final Ambiance a, final Done cb) { launchAmbiance(a, null, cb); }
+    public void launchAmbiance(final Ambiance a, final Done cb) {
+        Source src = Source.of(a.fav);
+        if (src == null) launchAmbiance(a, null, cb); else launchSource(a, src, cb);
+    }
+
+    /** An ambiance whose music comes from a service, not from the Sonos favourites. */
+    private void launchSource(Ambiance from, final Source src, final Done cb) {
+        if (upnpOff) { cb.done(T.t("active l'UPnP dans l'app Sonos")); return; }
+        final Ambiance a = new Ambiance();
+        a.name = from.name; a.fav = src.title;
+        a.rooms.addAll(from.rooms);
+        a.volume = from.volume; a.ramp = from.ramp; a.sleepMin = from.sleepMin;
+        a.shuffle = a.randomStart = from.shuffle;
+        if (src.place.equals("navi")) { playLibrary(src.entry(), a, cb); return; }
+        new Thread(new Runnable() { @Override public void run() {
+            SonosClient.Item it = null;
+            String err = null;
+            try {
+                if (src.place.equals("share")) it = SonosLibrary.item(src.entry());
+                else if (src.place.equals("radio")) {
+                    for (int i = 0; i < 20 && !services.hasRadio(); i++) { if (i == 0) services.scanLater(); SystemClock.sleep(400); }   // the app has just started
+                    if (services.hasRadio()) it = services.radio().item(src.station());
+                } else for (MusicServices.Service s : services.all) if (src.place.equals("own:" + s.slug)) it = services.item(s, src.entry());
+                if (it == null) err = T.t("le service ne répond pas");
+            } catch (Exception ex) {
+                app.pochette.tv.core.Journal.w("Sonos", ex);
+                err = ex.getMessage() == null ? T.t("erreur réseau") : ex.getMessage();
+            }
+            final SonosClient.Item fi = it;
+            final String fe = err;
+            main.post(new Runnable() { @Override public void run() { if (fe != null) cb.done(fe); else launchAmbiance(a, fi, cb); } });
+        } }, "pochette-source").start();
+    }
 
     /** What a folder of Sonos Radio holds ({@code e} null: what is shown first). */
     public void loadRadio(final SonosRadio.Entry e, final Radios cb) {
@@ -1164,6 +1196,16 @@ public final class Poller {
     /** Plays an album or a playlist of the owner's server in the rooms already playing, from the Sonos queue. */
     public void playLibrary(final Subsonic.Entry e, final boolean shuffle, final Done cb) {
         if (upnpOff) { cb.done(T.t("active l'UPnP dans l'app Sonos")); return; }
+        Ambiance a = new Ambiance();
+        a.name = a.fav = e.title;
+        a.volume = -1;
+        a.shuffle = shuffle;
+        playLibrary(e, a, cb);
+    }
+
+    private void playLibrary(final Subsonic.Entry e, final Ambiance a, final Done cb) {
+        final boolean shuffle = a.shuffle;
+        a.randomStart = false;                                              // the first song is drawn here
         new Thread(new Runnable() { @Override public void run() {
             final SonosClient.Item it = new SonosClient.Item();
             String err = null;
@@ -1182,12 +1224,7 @@ public final class Poller {
             }
             final String fe = err;
             main.post(new Runnable() { @Override public void run() {
-                if (fe != null) { cb.done(fe); return; }
-                Ambiance a = new Ambiance();
-                a.name = a.fav = e.title;
-                a.volume = -1;
-                a.shuffle = shuffle;
-                launchAmbiance(a, it, cb);
+                if (fe != null) cb.done(fe); else launchAmbiance(a, it, cb);
             } });
         } }, "pochette-library").start();
     }

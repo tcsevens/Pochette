@@ -12,15 +12,15 @@ Tested on a Google TV Chromecast; interface in English, French and Spanish.
 - **Guest Wi-Fi QR**: optional first step of the invitation screen (set the network once from your phone in Settings › Advanced › Guests). Display › Guest Wi-Fi QR can also keep it as a small button in the menu that shows it full size.
 - **Five display styles**: classic, illustrated (record, radio), lyrics, clean (the cover alone) and wallpaper only. Up/Down switches style.
 - **Synced lyrics** from [LRCLIB](https://lrclib.net) (optional, can be turned off).
-- **Ambiances**: one OK starts a Sonos favourite (playlist), the rooms, the volume and a wallpaper (looping video or drawn scene), with an optional wake-up volume ramp and sleep timer. Back during playback opens the ambiance home.
+- **Ambiances**: one OK starts a playlist of your services or a Sonos favourite, the rooms, the volume and a wallpaper (looping video or drawn scene), with an optional wake-up volume ramp and sleep timer. Back during playback opens the ambiance home.
 - **Weather mode**: a wallpaper that follows the weather and the time of day where you live (clear, clouds, rain, fog, storm, snow, sunset). Your city is typed once in Settings, or found from your approximate location (IP address). °C or °F, an optional weather card, and a demo that shows every background.
 - **Kitchen timer**: alarm-clock icon at the far right of the bottom bar. Pick any duration from 1 to 240 minutes; the countdown shows above the bar in the last minute, and the chime plays on your Sonos speakers.
 - **Volume**: arrows adjust it, one press mutes, a long press opens a per-room volume panel.
 - **Back up and restore**: Settings › Backup and restore shows a QR code; from your phone, download a file with your ambiances and settings, or restore one. It holds no password and no music service authorisation.
-- **Reorder ambiances**: pick one up with OK, move it with the arrows.
+- **Reorder ambiances**: Ambiances › Rearrange, OK to pick one up, arrows to move it. Hold OK on an ambiance to edit or delete it.
 - **Guide**: a short in-app tour of the remote control and the menu (Settings › Guide).
 - **Playlists**: your music services as circles (Spotify, Deezer, Amazon Music, TIDAL, Qobuz, Navidrome, your music library, Sonos Radio), each with your own playlists and albums, and your Sonos favourites underneath as a grid of covers. OK plays one in the rooms already playing, without touching volume, rooms or wallpaper. Set a service as default and Playlists opens straight on it.
-- **Sonos Radio**: its stations in Playlists (can be hidden in the settings).
+- **Sonos Radio**: its stations in Playlists.
 - **Jam Party**: guests scan a QR code and add songs to the Sonos queue from their phone, with Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz or your own Navidrome server (see below).
 - **Party games** with the TV as game master: music games, quiz, guess-the-word, draw-and-guess and **The Infiltrators**, a hidden-role game (see below).
 - **Your own wallpapers**: send up to three videos (MP4/MOV or MKV, H.264 or HEVC, 720p to 4K) from your phone and name them.
@@ -59,13 +59,13 @@ The TV and the Sonos must be on the same network. If no speaker is found, enter 
 | Back (during playback) | Ambiance home; Back again quits |
 
 ## Tip: use Sonos favourites
-For Apple Music, radios and the music of your ambiances, add your playlists to **My Sonos favourites** in the Sonos app, then start them from Pochette's Playlists or an ambiance. Sonos then queues the music itself, so "Up next" and skipping to a title work the same everywhere.
+For Apple Music and radios, add your playlists to **My Sonos favourites** in the Sonos app, then start them from Pochette's Playlists or an ambiance. Sonos then queues the music itself, so "Up next" and skipping to a title work the same everywhere.
 
 ## Jam Party
 Guests on the same Wi-Fi scan the QR code on the TV, search for a song and add it: it goes into the Sonos queue, right after the current track. The QR code can stay on screen all evening, at the top or bottom right (Display).
 
 - **Apple Music and Deezer** work as they are: just tick them in your list of services.
-- **Spotify, Amazon Music, TIDAL and Qobuz** are authorised once, by scanning a QR code with your phone (Settings › Music services). No developer account is needed.
+- **Spotify, Amazon Music, TIDAL and Qobuz** are authorised once, by scanning a QR code with your phone (Settings › Your content services). No developer account is needed.
 - **Your own playlists and albums** of these authorised services appear in Playlists, without adding them to the Sonos favourites first. Deezer shows them too once you connect it; Apple Music goes through the Sonos favourites.
 - **Navidrome**, for those who have their own music server at home: Pochette finds it on your network, and you enter a user name and password once on your phone. Its albums and playlists then appear in Playlists, and your guests can search your library. An account just for Pochette, without administrator rights, is the safest; make your playlists public in Navidrome so that this account can see them. Nothing to add in the Sonos app.
 - **Music library**: if you share a folder of a computer or a NAS in the Sonos app, it appears by itself in Playlists (albums, artists, playlists), and your guests can search it.

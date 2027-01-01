@@ -138,14 +138,14 @@ public final class SettingsMenu {
                 out.add(MenuOverlay.Row.head(T.t("Interface")));
                 out.add(MenuOverlay.Row.chips("lang", T.t("Langue"), new String[]{T.t("Automatique"), "Français", "English", "Español"}, prefs.lang()));
                 out.add(MenuOverlay.Row.toggle("newyear", T.t("Décompte du Nouvel An (31 décembre)"), prefs.newYear()));
-                if (env.poller() != null && env.poller().services.hasRadio()) out.add(MenuOverlay.Row.toggle("favradio", T.t("Sonos Radio dans Playlists"), prefs.favRadio()));
                 out.add(MenuOverlay.Row.action("histclear", T.t("Effacer l'historique")));
                 out.add(MenuOverlay.Row.head(T.t("Mode télécommande")));
                 out.add(MenuOverlay.Row.text(T.t("Maintiens OK 3 secondes sur l'écran de la musique pour l'activer ou le désactiver : ◀ ▶ changent de titre, ▲ ▼ règlent le volume des pièces qui diffusent la musique.")));
                 out.add(MenuOverlay.Row.toggle("remauto", T.t("L'activer 30 s après le lancement d'une musique"), prefs.remoteAuto()));
                 out.add(MenuOverlay.Row.toggle("rembadge", T.t("Afficher l'icône du mode à l'écran"), prefs.remoteBadge()));
+                out.add(MenuOverlay.Row.head(T.t("Musique")));
+                out.add(MenuOverlay.Row.action("sub3", T.t("Tes services de contenus…")));
                 out.add(MenuOverlay.Row.head(T.t("Invités")));
-                out.add(MenuOverlay.Row.action("sub3", T.t("Services de musique de la Jam Party…")));
                 out.add(MenuOverlay.Row.action("wifi", T.t("Wi-Fi des invités : ") + (prefs.wifiSsid().length() > 0 ? prefs.wifiSsid() : T.t("non configuré"))));
                 if (prefs.wifiSsid().length() > 0) {
                     out.add(MenuOverlay.Row.toggle("wifioffer", T.t("Proposer le QR Wi-Fi aux invités"), prefs.wifiOffer()));
@@ -160,7 +160,7 @@ public final class SettingsMenu {
             case MenuOverlay.SEC_HELP:
                 if (setSub == 11) {                                         // Vie privée
                     out.add(MenuOverlay.Row.head(T.t("Vie privée")));
-                    out.add(MenuOverlay.Row.text(T.t("Vie privée : Pochette parle à tes enceintes sur ton réseau local, sans compte ni cloud. Seules les paroles (lrclib.net) et les résumés (Wikipédia, CC BY-SA) sont cherchés en ligne, et les services de musique de la Jam Party. Le mode météo, si tu l'actives, interroge Open-Meteo.")));
+                    out.add(MenuOverlay.Row.text(T.t("Vie privée : Pochette parle à tes enceintes sur ton réseau local, sans compte ni cloud. Seules les paroles (lrclib.net) et les résumés (Wikipédia, CC BY-SA) sont cherchés en ligne, et tes services de contenus. Le mode météo, si tu l'actives, interroge Open-Meteo.")));
                     out.add(MenuOverlay.Row.text(T.t("Politique de confidentialité : https://github.com/tcsevens/Pochette/blob/main/PRIVACY.md")));
                     break;
                 }
@@ -243,9 +243,6 @@ public final class SettingsMenu {
             env.poller().services.forgetAll();
             env.queueQrChanged();
             menu.say("", T.t("Autorisations oubliées sur cette télé."), 3000);
-            menu.refresh();
-        } else if ("favradio".equals(id)) {
-            prefs.favRadio(!prefs.favRadio());
             menu.refresh();
         } else if ("qbtn".equals(id)) {
             prefs.queueButton(!prefs.queueButton());
@@ -380,16 +377,16 @@ public final class SettingsMenu {
 
     /** The music services of the shared queue: one switch for each that can be searched, the others to authorise. */
     private void serviceRows(List<MenuOverlay.Row> out) {
-        out.add(MenuOverlay.Row.head(T.t("Services de musique")));
+        out.add(MenuOverlay.Row.head(T.t("Tes services de contenus")));
         if (env.poller() == null) return;
         app.pochette.tv.sonos.MusicServices ms = env.poller().services;
-        out.add(MenuOverlay.Row.text(T.t("Tes invités cherchent dans les services activés ici.")));
+        out.add(MenuOverlay.Row.text(T.t("Leurs playlists t'attendent dans Playlists. Ceux qui sont activés ici servent aussi aux recherches de tes invités pendant la Jam Party.")));
         if (env.poller().upnpOff()) out.add(MenuOverlay.Row.status(T.t("L'UPnP est désactivé sur tes enceintes : la Jam Party ne marchera pas. Pour l'utiliser, active l'UPnP dans l'app Sonos : ton profil › Confidentialité et sécurité › UPnP."), 2));
         for (app.pochette.tv.sonos.MusicServices.Service v : ms.all) {
             if (ms.listed(v)) out.add(MenuOverlay.Row.toggle("svc:" + v.slug, v.name, ms.on(v)));
             else if (ms.expired(v)) out.add(MenuOverlay.Row.status(v.name + " : " + T.t("à autoriser de nouveau"), 2));
         }
-        out.add(MenuOverlay.Row.text(T.t("Tu utilises un autre service ? Clique ci-dessous pour le configurer maintenant et profiter de la Jam Party.")));
+        out.add(MenuOverlay.Row.text(T.t("Tu utilises un autre service ? Clique ci-dessous pour le configurer, retrouver tes playlists et profiter de la Jam Party.")));
         out.add(MenuOverlay.Row.action("svcauth", T.t("Configurer mes services…")));
         if (ms.hasLibrary() || ms.expired(ms.navidrome)) out.add(MenuOverlay.Row.action("svcnavi", T.t("Modifier le serveur Navidrome…")));
         if (ms.anyAuthorised()) out.add(MenuOverlay.Row.action("svcforget", T.t("Oublier les autorisations")));
