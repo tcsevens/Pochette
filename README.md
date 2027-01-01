@@ -66,6 +66,7 @@ Guests on the same Wi-Fi scan the QR code on the TV, search for a song and add i
 
 - **Apple Music and Deezer** work as they are: just tick them in your list of services.
 - **Spotify, Amazon Music, TIDAL and Qobuz** are authorised once, by scanning a QR code with your phone (Settings › Music services). No developer account is needed.
+- **Your own playlists and albums** of these authorised services appear in the Favourites too, without adding them to the Sonos favourites first.
 - **Navidrome**, for those who have their own music server at home: Pochette finds it on your network, and you enter a user name and password once on your phone. Its albums and playlists then appear in the Favourites, and your guests can search your library. An account just for Pochette, without administrator rights, is the safest; make your playlists public in Navidrome so that this account can see them. Nothing to add in the Sonos app.
 - **Music library**: if you share a folder of a computer or a NAS in the Sonos app, it appears by itself in the Favourites (albums, artists, playlists), and your guests can search it.
 - Apart from Navidrome, the service must already be added to your Sonos system. Pochette finds the ones you have.
@@ -86,7 +87,7 @@ The ambiance videos in `res/raw/` are not under the GPL license: they come from 
 ## Layout of the code
 Sources live in `src/app/pochette/tv/`:
 - `core/` preferences, translations (`T`), track state, ambiance list, helpers
-- `sonos/` `SonosClient` (local UPnP/SOAP), `SonosWs` and `WsWatch` (local websocket API), `Discovery` and `SonosMdns` (finding speakers), `Poller` (state loop) with `Covers`, `UpNext` and `WsMode` (cover art, next tracks, websocket-only mode), `MusicServices` and `Smapi` (searching and queueing songs from the music services), `Subsonic` (Navidrome server), `SonosLibrary` (music library shared in the Sonos app), `SonosRadio`
+- `sonos/` `SonosClient` (local UPnP/SOAP), `SonosWs` and `WsWatch` (local websocket API), `Discovery` and `SonosMdns` (finding speakers), `Poller` (state loop) with `Covers`, `UpNext` and `WsMode` (cover art, next tracks, websocket-only mode), `MusicServices` and `Smapi` (searching and queueing songs from the music services), `Subsonic` (Navidrome server), `SonosLibrary` (music library shared in the Sonos app), `ServiceLists` (own playlists of the authorised services), `SonosRadio`
 - `media/` lyrics (LRCLIB) and artist bio
 - `ui/` `NowPlayingView` (rendering), `MenuOverlay`, drawing helpers (`IdleScreen`, `DiscArt`, `RadioScene`, `Icons`, `Draw`), info/share views, video background
 - `theme/` wallpapers: `Themes`, `Scenes*`, `ThemePreview`

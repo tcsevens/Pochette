@@ -2,6 +2,7 @@ package app.pochette.tv.menu;
 
 import app.pochette.tv.core.Ambiance;
 import app.pochette.tv.core.T;
+import app.pochette.tv.sonos.MusicServices;
 import app.pochette.tv.sonos.Poller;
 import app.pochette.tv.sonos.SonosClient;
 import app.pochette.tv.sonos.SonosLibrary;
@@ -10,7 +11,9 @@ import app.pochette.tv.sonos.Subsonic;
 import app.pochette.tv.ui.MenuOverlay;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** The Favourites section: plays a Sonos favourite or playlist in the rooms already playing, without touching volume, rooms or ambiance. */
 public final class FavMenu {
@@ -32,11 +35,13 @@ public final class FavMenu {
         if (env.poller() != null && !env.poller().services.hasRadio()) env.poller().services.scanLater();
         libraryCovers();
         sharedCovers();
+        ownCovers();
+        if (env.poller() != null) env.poller().findLists(new Runnable() { @Override public void run() { ownCovers(); env.menu().refresh(); } });
     }
 
     // ---- Sonos Radio: its own list inside the section
 
-    private static final class Folder { String title; String from; List<SonosRadio.Entry> list; String error; List<Subsonic.Entry> own; String kind; boolean shared; }
+    private static final class Folder { String title; String from; List<SonosRadio.Entry> list; String error; List<Subsonic.Entry> own; String kind; boolean shared; MusicServices.Service svc; }
     /** The folders opened, the last one is on screen; empty: the favourites. */
     private final List<Folder> path = new ArrayList<Folder>();
 
@@ -61,13 +66,17 @@ public final class FavMenu {
     /** The lists of the library, in the order of their buttons. */
     private static final String[] LISTS = { "newest", "albums", "playlists" };
     private static final String[] SHARED = { SonosLibrary.ALBUMS, SonosLibrary.ARTISTS, SonosLibrary.PLAYLISTS };
+    private static final String OWN_PLAYLISTS = "S:playlists", OWN_ALBUMS = "S:albums";
     private static String listName(String k) {
+        if (k.startsWith("S:")) return k.equals(OWN_ALBUMS) ? T.t("Albums") : T.t("Playlists");
         if (k.startsWith("A:")) return k.equals(SonosLibrary.ALBUMS) ? T.t("Albums") : k.equals(SonosLibrary.ARTISTS) ? T.t("Artistes") : T.t("Playlists");
         return k.equals("newest") ? T.t("Albums récents") : k.equals("albums") ? T.t("Tous les albums") : T.t("Playlists");
     }
 
-    private void openLibrary(String kind, String title, boolean shared, String from) {
+    private void openLibrary(String kind, String title, boolean shared, String from) { openLibrary(kind, title, shared, null, from); }
+    private void openLibrary(String kind, String title, boolean shared, MusicServices.Service svc, String from) {
         final Folder f = new Folder();
+        f.svc = svc;
         f.title = title;
         f.shared = shared;
         f.kind = kind;
@@ -88,12 +97,12 @@ public final class FavMenu {
                 if (enter && !f.own.isEmpty()) env.menu().focusOn("n:0");
             }
         };
-        if (f.shared) env.poller().loadShared(kind, Integer.MAX_VALUE, cb); else env.poller().loadLibrary(kind, cb);
+        if (f.svc != null) env.poller().loadOwn(f.svc, kind.equals(OWN_ALBUMS), cb); else if (f.shared) env.poller().loadShared(kind, Integer.MAX_VALUE, cb); else env.poller().loadLibrary(kind, cb);
         env.menu().refresh();
         focusLater("nl:" + kind);
     }
 
-    private void playLibrary(Subsonic.Entry e, boolean shared, String title) {
+    private void playLibrary(Subsonic.Entry e, Folder f, String title) {
         final String label = title;
         boolean shuffle = env.prefs().gameInt("favshuffle", 0) == 1;
         env.view().showToast(T.t("Lecture : ") + label + "…", 4000);
@@ -104,21 +113,22 @@ public final class FavMenu {
                 if (error != null) env.view().showToast(T.t("Impossible de lancer « ") + label + T.t(" » : ") + error, 6000);
             }
         };
-        if (shared) env.poller().playShared(e, shuffle, cb); else env.poller().playLibrary(e, shuffle, cb);
+        if (f.svc != null) env.poller().playOwn(f.svc, e, shuffle, cb); else if (f.shared) env.poller().playShared(e, shuffle, cb); else env.poller().playLibrary(e, shuffle, cb);
     }
 
     private List<MenuOverlay.Row> libraryRows(Folder f) {
         List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
         out.add(MenuOverlay.Row.head(f.title));
         out.add(MenuOverlay.Row.toggle("fshuffle", T.t("Lecture aléatoire"), env.prefs().gameInt("favshuffle", 0) == 1));
-        if (!f.kind.contains("/")) for (String k : f.shared ? SHARED : LISTS) {
+        if (!f.kind.contains("/")) for (String k : f.svc != null ? new String[] { OWN_PLAYLISTS, OWN_ALBUMS } : f.shared ? SHARED : LISTS) {
+            if (f.svc != null && !env.poller().services.hasOwn(f.svc, k.equals(OWN_ALBUMS)) && !k.equals(f.kind)) continue;
             MenuOverlay.Row b = MenuOverlay.Row.button("nl:" + k, listName(k));
             b.lit = k.equals(f.kind);
             out.add(b);
         }
-        if (f.error != null) out.add(MenuOverlay.Row.text((f.shared ? T.t("Impossible de lire la bibliothèque : ") : T.t("Impossible de lire Navidrome : ")) + f.error));
+        if (f.error != null) out.add(MenuOverlay.Row.text((f.svc != null ? f.svc.name + " : " : f.shared ? T.t("Impossible de lire la bibliothèque : ") : T.t("Impossible de lire Navidrome : ")) + f.error));
         else if (f.own == null) out.add(MenuOverlay.Row.text(T.t("Chargement…")));
-        else if (f.own.isEmpty()) out.add(MenuOverlay.Row.text(f.shared ? T.t("Rien ici pour le moment.") : f.kind.equals("playlists") ? T.t("Rien ici. Une playlist doit être publique dans Navidrome pour que le compte de Pochette la voie.") : T.t("Aucun album ici.")));
+        else if (f.own.isEmpty()) out.add(MenuOverlay.Row.text(f.shared || f.svc != null ? T.t("Rien ici pour le moment.") : f.kind.equals("playlists") ? T.t("Rien ici. Une playlist doit être publique dans Navidrome pour que le compte de Pochette la voie.") : T.t("Aucun album ici.")));
         else for (int i = 0; i < f.own.size(); i++) {
             Subsonic.Entry e = f.own.get(i);
             List<String> art = null;
@@ -181,6 +191,7 @@ public final class FavMenu {
         if (favorites.error() != null) {
             out.add(MenuOverlay.Row.text(T.t("Impossible de lire les favoris : ") + favorites.error()));
             if (radio) out.add(tile("radio", null));
+            ownTiles(out);
             if (library()) out.add(own());
             if (shared()) out.add(sharedTile());
             return out;
@@ -192,9 +203,33 @@ public final class FavMenu {
             if (l.size() > 1) out.add(MenuOverlay.Row.button("farrange", T.t("Réorganiser")));
         }
         for (int i = 0; i < l.size(); i++) out.add(tile(l.get(i).kind == Favorites.RADIO ? "radio" : "f:" + i, l.get(i)));
+        ownTiles(out);
         if (library()) out.add(own());
         if (shared()) out.add(sharedTile());
         return out;
+    }
+
+    // the services the owner authorised: their playlists, without going through the Sonos favourites
+    private final Map<String, List<String>> ownMosaics = new HashMap<String, List<String>>();
+    private void ownTiles(List<MenuOverlay.Row> out) {
+        if (env.poller() == null || env.poller().upnpOff()) return;
+        for (MusicServices.Service s : env.poller().services.withLists())
+            out.add(MenuOverlay.Row.cover("own:" + s.slug, s.name, T.t("Tes playlists et tes albums"), ownMosaics.get(s.slug)));
+    }
+    private void ownCovers() {
+        if (env.poller() == null || env.poller().upnpOff()) return;
+        for (final MusicServices.Service s : env.poller().services.withLists()) {
+            if (ownMosaics.containsKey(s.slug)) continue;
+            env.poller().loadOwn(s, !env.poller().services.hasOwn(s, false), new Poller.Library() {
+                @Override public void got(List<Subsonic.Entry> l, String error) {
+                    if (l == null) return;
+                    List<String> a = new ArrayList<String>();
+                    for (Subsonic.Entry e : l) if (e.art.length() > 0 && a.size() < 4 && !a.contains(e.art)) a.add(e.art);
+                    if (!a.isEmpty()) ownMosaics.put(s.slug, a);
+                    env.menu().refresh();
+                }
+            });
+        }
     }
 
     private boolean shared() { return env.poller() != null && env.poller().services.hasShared() && !env.poller().upnpOff(); }
@@ -286,6 +321,11 @@ public final class FavMenu {
         if ("rback".equals(id)) { back(); return; }
         if ("radio".equals(id) && env.poller() != null) { openRadio(null, id); return; }
         if ("navi".equals(id) && env.poller() != null) { openLibrary("newest", "Navidrome", false, id); return; }
+        if (id.startsWith("own:") && env.poller() != null) {
+            for (MusicServices.Service s : env.poller().services.withLists()) if (id.equals("own:" + s.slug))
+                openLibrary(env.poller().services.hasOwn(s, false) ? OWN_PLAYLISTS : OWN_ALBUMS, s.name, false, s, id);
+            return;
+        }
         if ("share".equals(id) && env.poller() != null) { openLibrary(SonosLibrary.ALBUMS, T.t("Bibliothèque musicale"), true, id); return; }
         if (id.startsWith("nl:") && !path.isEmpty() && env.poller() != null) {
             Folder f = path.get(path.size() - 1);
@@ -302,7 +342,7 @@ public final class FavMenu {
             if (l == null || i >= l.size() || env.poller() == null) return;
             Subsonic.Entry e = l.get(i);
             if (e.kind.equals("artist")) openLibrary(e.id, e.title, true, id);
-            else playLibrary(e, f.shared, e.kind.equals("every") ? f.title : e.title);
+            else playLibrary(e, f, e.kind.equals("every") ? f.title : e.title);
             return;
         }
         if (id.startsWith("r:") && !path.isEmpty()) {

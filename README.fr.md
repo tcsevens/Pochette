@@ -66,6 +66,7 @@ Les invités connectés au même Wi-Fi scannent le QR code de la télé, cherche
 
 - **Apple Music et Deezer** fonctionnent tels quels : il suffit de les cocher dans ta liste de services.
 - **Spotify, Amazon Music, TIDAL et Qobuz** s'autorisent une fois, en scannant un QR code avec ton téléphone (Réglages › Services de musique). Aucun compte développeur n'est nécessaire.
+- **Tes propres playlists et albums** de ces services autorisés apparaissent aussi dans les Favoris, sans devoir les ajouter aux favoris Sonos.
 - **Navidrome**, pour ceux qui ont leur propre serveur de musique à la maison : Pochette le trouve sur ton réseau, et tu entres une fois un nom et un mot de passe sur ton téléphone. Ses albums et playlists apparaissent alors dans les Favoris, et tes invités peuvent chercher dans ta bibliothèque. Un compte réservé à Pochette, sans droits d'administrateur, est le plus sûr ; rends tes playlists publiques dans Navidrome pour que ce compte les voie. Rien à ajouter dans l'app Sonos.
 - **Bibliothèque musicale** : si tu partages un dossier d'un ordinateur ou d'un NAS dans l'app Sonos, il apparaît tout seul dans les Favoris (albums, artistes, playlists), et tes invités peuvent y chercher.
 - À part Navidrome, le service doit déjà être ajouté à ton système Sonos. Pochette trouve ceux que tu as.
@@ -86,7 +87,7 @@ Les vidéos d'ambiance de `res/raw/` ne sont pas sous licence GPL : elles vienne
 ## Organisation du code
 Les sources sont dans `src/app/pochette/tv/` :
 - `core/` préférences, traductions (`T`), état de la lecture, liste des ambiances, utilitaires
-- `sonos/` `SonosClient` (UPnP/SOAP local), `SonosWs` et `WsWatch` (API websocket locale), `Discovery` et `SonosMdns` (recherche des enceintes), `Poller` (boucle d'état) avec `Covers`, `UpNext` et `WsMode` (pochettes, titres suivants, mode websocket seul), `MusicServices` et `Smapi` (recherche et ajout des chansons des services de musique), `Subsonic` (serveur Navidrome), `SonosLibrary` (bibliothèque musicale partagée dans l'app Sonos), `SonosRadio`
+- `sonos/` `SonosClient` (UPnP/SOAP local), `SonosWs` et `WsWatch` (API websocket locale), `Discovery` et `SonosMdns` (recherche des enceintes), `Poller` (boucle d'état) avec `Covers`, `UpNext` et `WsMode` (pochettes, titres suivants, mode websocket seul), `MusicServices` et `Smapi` (recherche et ajout des chansons des services de musique), `Subsonic` (serveur Navidrome), `SonosLibrary` (bibliothèque musicale partagée dans l'app Sonos), `ServiceLists` (playlists personnelles des services autorisés), `SonosRadio`
 - `media/` paroles (LRCLIB) et biographie de l'artiste
 - `ui/` `NowPlayingView` (rendu), `MenuOverlay`, outils de dessin (`IdleScreen`, `DiscArt`, `RadioScene`, `Icons`, `Draw`), vues d'info et de partage, fond vidéo
 - `theme/` fonds d'écran : `Themes`, `Scenes*`, `ThemePreview`

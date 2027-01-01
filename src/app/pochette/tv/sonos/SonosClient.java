@@ -283,6 +283,8 @@ public final class SonosClient {
         public List<String> arts;
         /** Songs of the owner's server, put in the queue one by one: address and description. */
         public List<String[]> songs;
+        /** Other ways to write {@code uri}, tried in turn. */
+        public List<String> uris;
 
         /** Radio-like item: played directly; anything else goes through the queue. */
         public boolean isStream() {

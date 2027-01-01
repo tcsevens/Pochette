@@ -1098,6 +1098,40 @@ public final class Poller {
     }
     public interface Library { void got(List<Subsonic.Entry> l, String error); }
 
+    /** The services whose own playlists can be shown, looked for in the background; {@code found} when there is something new to show. */
+    public void findLists(final Runnable found) {
+        if (upnpOff) return;
+        Thread t = new Thread(new Runnable() { @Override public void run() { if (services.findLists()) main.post(found); } }, "pochette-lists");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /** The owner's playlists or albums in a service they authorised. */
+    public void loadOwn(final MusicServices.Service s, final boolean albums, final Library cb) {
+        new Thread(new Runnable() { @Override public void run() {
+            List<Subsonic.Entry> l = null;
+            String err = null;
+            try { l = services.own(s, albums); }
+            catch (Exception ex) {
+                app.pochette.tv.core.Journal.w("Lists", s.name + ": " + (ex instanceof Smapi.Fault ? ((Smapi.Fault) ex).code : ex.getClass().getSimpleName()));
+                err = services.expired(s) ? T.t("à autoriser de nouveau") : T.t("le service ne répond pas");
+            }
+            final List<Subsonic.Entry> fl = l;
+            final String fe = err;
+            main.post(new Runnable() { @Override public void run() { cb.got(fl, fe); } });
+        } }, "pochette-library").start();
+    }
+
+    /** Plays one of them in the rooms already playing. */
+    public void playOwn(MusicServices.Service s, Subsonic.Entry e, boolean shuffle, Done cb) {
+        if (upnpOff) { cb.done(T.t("active l'UPnP dans l'app Sonos")); return; }
+        Ambiance a = new Ambiance();
+        a.name = a.fav = e.title;
+        a.volume = -1;
+        a.shuffle = a.randomStart = shuffle;
+        try { launchAmbiance(a, ServiceLists.item(s, e), cb); } catch (Exception ex) { cb.done(ex.getMessage()); }
+    }
+
     /** What the library shared in the Sonos app holds: a list of {@link SonosLibrary}, or the id of an artist. */
     public void loadShared(final String id, final int max, final Library cb) {
         final String ip = currentIp;
@@ -1303,19 +1337,20 @@ public final class Poller {
                     } else {
                         boolean queued = false;
                         String errs = "";
-                        List<String> metas = new ArrayList<String>();
-                        metas.add(fav.meta);
+                        List<String[]> ways = new ArrayList<String[]>();
+                        if (fav.uris != null) for (String u : fav.uris) ways.add(new String[] { u, fav.meta });
+                        else ways.add(new String[] { fav.uri, fav.meta });
                         String rebuilt = SonosClient.rebuildMeta(fav);
-                        if (rebuilt != null && !rebuilt.equals(fav.meta)) metas.add(rebuilt);
-                        for (String mt : metas) {
+                        if (rebuilt != null && !rebuilt.equals(fav.meta)) ways.add(new String[] { fav.uri, rebuilt });
+                        for (String[] way : ways) {
                             try {
                                 SonosClient.clearQueue(ip);
-                                SonosClient.addToQueue(ip, fav.uri, mt);
+                                SonosClient.addToQueue(ip, way[0], way[1]);
                                 queued = true;
                                 break;
                             } catch (Exception ex) { errs += (errs.length() > 0 ? " · " : "") + ex.getMessage(); }
                             try {
-                                SonosClient.addToQueueAlt(ip, fav.uri, mt);
+                                SonosClient.addToQueueAlt(ip, way[0], way[1]);
                                 queued = true;
                                 break;
                             } catch (Exception ex) { errs += " · " + ex.getMessage(); }

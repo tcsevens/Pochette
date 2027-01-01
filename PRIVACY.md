@@ -26,7 +26,7 @@ Only these, and only when the related feature is used:
 | [Open-Meteo](https://open-meteo.com) | Weather mode and weather card | The latitude and longitude of your city (or of your approximate location), no name or account |
 | [ipwho.is](https://ipwho.is), then [ipapi.co](https://ipapi.co) if the first fails | Finding your approximate location for the weather, only when you have not typed a city | Your IP address, as any website receives it; only the approximate position it returns is kept, on your TV |
 | [Deezer](https://developers.deezer.com) and [iTunes Search](https://performance-partners.apple.com/search-api) | Jam Party: searching Deezer and Apple Music, only for the ones you switched on | The words a guest types in the search |
-| Spotify, Amazon Music, TIDAL and Qobuz | Jam Party: searching the services you authorised | The words a guest types in the search, the authorisation the service gave you, the identifier of your Sonos system and the serial number of one of your speakers; see below |
+| Spotify, Amazon Music, TIDAL and Qobuz | Jam Party: searching the services you authorised. Favourites: showing your own playlists and albums | The words a guest types in the search, the authorisation the service gave you, the identifier of your Sonos system and the serial number of one of your speakers; see below |
 | Your own Navidrome server | Its albums, playlists and covers in the Favourites, and searching it in Jam Party | The user name you entered, an access key made from your password, and the words a guest types in the search; see below |
 | Sonos Radio | Its stations in the Favourites | A request for the list of stations, with the serial number of one of your speakers and, where the service asks for it, the identifier of your Sonos system |
 
@@ -38,7 +38,7 @@ Jam Party lets your guests search for a song and add it to your Sonos queue. App
 public search pages, without any account. For Spotify, Amazon Music, TIDAL and Qobuz, you authorise Pochette once: a QR code opens
 the service's own page on your phone, and you sign in there. Pochette never sees your password.
 The authorisation the service returns is stored only on your TV and is left out of the backup file. It is used only to search for
-songs. You can remove it at any time in the settings ("Forget the authorisations"), and from your account page at the service.
+songs, and to show your own playlists and albums on your TV. Their names are not stored. You can remove it at any time in the settings ("Forget the authorisations"), and from your account page at the service.
 Your guests give no name and no account: only the words they search for are sent.
 
 Up to version 1.3.9, Pochette could be linked to a Spotify developer app of your own. This link no longer exists, and the update

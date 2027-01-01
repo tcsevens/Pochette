@@ -28,7 +28,7 @@ final class Smapi {
     /** Told when the service gave new keys, to be kept. */
     interface Keys { void changed(String token, String key); }
 
-    static final class Found { String id = "", title = "", artist = "", mime = "", type = ""; boolean folder; }
+    static final class Found { String id = "", title = "", artist = "", mime = "", type = "", art = ""; boolean folder; }
 
     private final String auth, uri, household, device, descriptor;
     private final Keys keys;
@@ -99,10 +99,12 @@ final class Smapi {
     boolean linkable() { return auth.endsWith("Link"); }
 
     /** What a folder of the service holds, folders and items, in its order; no account. */
-    List<Found> browse(String id, int max) throws Exception {
+    List<Found> browse(String id, int max) throws Exception { return browse(id, max, false); }
+    /** {@code own}: with the account of the owner. */
+    List<Found> browse(String id, int max, boolean own) throws Exception {
         List<Found> out = new ArrayList<Found>();
         while (out.size() < max) {
-            String r = call("getMetadata", arg("id", id) + arg("index", String.valueOf(out.size())) + arg("count", "100"), false);
+            String r = call("getMetadata", arg("id", id) + arg("index", String.valueOf(out.size())) + arg("count", "100"), own);
             List<Found> l = entries(r);
             out.addAll(l);
             int total = 0;
@@ -126,6 +128,8 @@ final class Smapi {
             s.id = text(m.group(2), "id");
             s.title = text(m.group(2), "title");
             s.type = text(m.group(2), "itemType");
+            s.artist = text(m.group(2), "artist");
+            s.art = text(m.group(2), "albumArtURI");
             if (s.id.length() > 0 && s.title.length() > 0) out.add(s);
         }
         return out;

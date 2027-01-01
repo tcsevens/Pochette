@@ -163,7 +163,7 @@ public final class MusicServices {
 
     public void forgetAll() {
         server = null;
-        for (Service s : all) { put(s, "key", ""); put(s, "bad", ""); s.api = null; s.waiting = false; s.refused = false; }
+        for (Service s : all) { put(s, "key", ""); put(s, "bad", ""); put(s, "lists", ""); asked.remove(s.slug); s.api = null; s.waiting = false; s.refused = false; }
         refresh();
     }
 
@@ -334,7 +334,7 @@ public final class MusicServices {
         try {
             if (api(s).poll()) {
                 s.waiting = false; s.refused = false;
-                put(s, "bad", ""); put(s, "on", "");
+                put(s, "bad", ""); put(s, "on", ""); put(s, "lists", ""); asked.remove(s.slug);
                 refresh();
                 Journal.i("Services", s.name + ": authorised");
                 return true;
@@ -370,6 +370,50 @@ public final class MusicServices {
     public boolean hasLibrary() { return server() != null; }
     /** This song is read from the owner's server. */
     boolean fromServer(String uri) { Subsonic s = server; return s != null && uri != null && uri.startsWith(s.base + "/rest/"); }
+
+    // ------------------------------------------------------------------ the owner's own playlists and albums
+
+    private ServiceLists lists(Service s) { return s.open || s.local() || !authorised(s) ? null : ServiceLists.saved(get(s, "lists")); }
+    /** The services that showed their playlists or their albums. */
+    public List<Service> withLists() {
+        List<Service> l = new ArrayList<Service>();
+        for (Service s : all) if (lists(s) != null) l.add(s);
+        return l;
+    }
+    public boolean hasOwn(Service s, boolean albums) { ServiceLists l = lists(s); return l != null && !(albums ? l.albums : l.playlists).isEmpty(); }
+
+    /** Looks for the menus of the services that were never asked; true when one more was found. */
+    boolean findLists() {
+        boolean any = false;
+        synchronized (listsLock) {
+            for (Service s : all) {
+                if (s.open || s.local() || !authorised(s) || lists(s) != null) continue;
+                Long t = asked.get(s.slug);
+                if (t != null && SystemClock.elapsedRealtime() - t < 10 * 60000L) continue;
+                asked.put(s.slug, SystemClock.elapsedRealtime());
+                try {
+                    ServiceLists l = ServiceLists.find(s.slug, api(s));
+                    Journal.i("Lists", s.name + ": " + l.playlists.size() + " menu(s) of playlists, " + l.albums.size() + " of albums");
+                    if (!l.none() && authorised(s)) { put(s, "lists", l.save()); any = true; }
+                } catch (Exception e) { refusedKey(s, e); Journal.w("Lists", s.name + ": " + (e instanceof Smapi.Fault ? ((Smapi.Fault) e).code : e.getClass().getSimpleName())); }
+            }
+        }
+        return any;
+    }
+    private final Object listsLock = new Object();
+    private final Map<String, Long> asked = new java.util.concurrent.ConcurrentHashMap<String, Long>();
+    private void refusedKey(Service s, Exception e) { if (e instanceof Smapi.Fault && ((Smapi.Fault) e).auth()) { put(s, "bad", "1"); refresh(); } }
+
+    List<Subsonic.Entry> own(Service s, boolean albums) throws Exception {
+        ServiceLists l = lists(s);
+        if (l == null) throw new Exception("no list");
+        try { return l.list(api(s), albums); }
+        catch (Exception e) {
+            refusedKey(s, e);
+            if (e instanceof Smapi.Fault && !((Smapi.Fault) e).auth()) { put(s, "lists", ""); asked.remove(s.slug); }     // its menus moved: looked for again
+            throw e;
+        }
+    }
 
     // ------------------------------------------------------------------ search
 
