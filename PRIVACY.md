@@ -73,4 +73,4 @@ If this policy changes, the new version will be published in this repository wit
 ## Contact
 Open an issue at <https://github.com/tcsevens/Pochette/issues> or write to pochette.support@gmail.com.
 
-*Sonos, Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz and Navidrome are trademarks of their respective owners. Pochette is an independent project, not affiliated with or endorsed by any of them.*
+*Sonos, Sonos Radio, Spotify, Apple Music, Deezer, Amazon Music, Fire TV, TIDAL, Qobuz, Navidrome, YouTube Music and Android TV, and their logos, are trademarks of their respective owners. Pochette is an independent project. It was not made, approved, sponsored or endorsed by Sonos, Spotify, Apple, Deezer, Amazon, TIDAL, Qobuz, Navidrome or Google, and it is not affiliated with any of them.*

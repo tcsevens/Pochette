@@ -41,7 +41,7 @@ Compatible avec les enceintes Sonos. Sans lien avec Sonos, Inc. ni avec les serv
 Pochette convierte tu tele en una pantalla de «ahora suena» para tus altavoces Sonos. Hace falta un altavoz Sonos en la misma red Wi-Fi. Portada, título, artista, progreso y letras sincronizadas a pantalla completa, con varios estilos que cambias con ▲ y ▼.
 
 - Ambientes: una pulsación inicia una lista, las habitaciones, el volumen y un fondo a juego (vídeo en bucle o escena dibujada). Añade tus propios vídeos desde el móvil.
-- Favoritos: tus favoritos y listas en una cuadrícula de portadas, y Sonos Radio.
+- Listas: tus listas y álbumes de Spotify, Deezer, Amazon Music, TIDAL, Qobuz y Navidrome, tu biblioteca musical, Sonos Radio y tus favoritos de Sonos, con sus portadas.
 - Juegos de fiesta con la tele como presentador: adivina la canción, sillas musicales, completa la letra, un quiz con categorías a marcar (cultura general, Francia, Quebec, friki, pop), adivina la palabra y dibuja y adivina. Los móviles se unen con un código QR.
 - The Infiltrators: un juego de roles ocultos para 5 a 10 jugadores. La tele es el tablero y cada móvil muestra un rol secreto y sirve para votar. Dos temas incluidos (Los Consiglieri, Duendes y Leprechauns) y un editor de temas en el móvil o el ordenador, con un modo asistido por IA opcional.
 - Wi-Fi de invitados: un código QR en el menú que los invitados escanean para unirse a tu red.

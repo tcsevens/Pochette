@@ -165,12 +165,14 @@ public final class SettingsMenu {
                     break;
                 }
                 if (setSub == 12) {                                         // Crédits et licences
+                    out.add(MenuOverlay.Row.head(T.t("Projet indépendant, sans affiliation")));
+                    out.add(MenuOverlay.Row.text(T.t("Pochette est un projet indépendant. Ni Sonos, ni Spotify, ni Apple, ni Deezer, ni Amazon, ni TIDAL, ni Qobuz, ni Navidrome, ni Google ne l'ont créée, approuvée, parrainée ou recommandée, et elle n'est affiliée à aucun d'eux.")));
+                    out.add(MenuOverlay.Row.text(T.t("Sonos, Sonos Radio, Spotify, Apple Music, Deezer, Amazon Music, Fire TV, TIDAL, Qobuz, Navidrome, YouTube Music et Android TV, ainsi que leurs logos, sont des marques de leurs propriétaires. Ils servent seulement à dire avec quoi Pochette fonctionne ou non.")));
                     out.add(MenuOverlay.Row.head(T.t("Crédits et licences")));
                     out.add(MenuOverlay.Row.text(T.t("Vidéos d'ambiance sur Pixabay, merci à leurs auteurs : Monk_Vadim, JusticeTran, LofiPlace, Joe_hackney, victorsteep, BackgroundsCHAIR, doktorkleinmusic, Girl_From_Nowhere, tramp963, Mohamed_hassan, dlabiebrzy et Pauline_17.")));
                     out.add(MenuOverlay.Row.text("Weather data by Open-Meteo.com (CC BY 4.0) : https://open-meteo.com/"));
                     out.add(MenuOverlay.Row.text(T.t("Questions du quiz « Pop & geek » : Open Trivia DB (opentdb.com), licence CC BY-SA 4.0, sélectionnées et traduites.")));
                     out.add(MenuOverlay.Row.text(T.t("Jeu The Infiltrators : mécanique de Secret Hitler (Mike Boxleiter, Tommy Maranges, Max Temkin, Mac Schubert), licence CC BY-NC-SA 4.0, règles réécrites et thèmes originaux. Polices Playfair Display (OFL), Special Elite et Mountains of Christmas (Apache 2.0).")));
-                    out.add(MenuOverlay.Row.text(T.t("Sonos, Spotify, Deezer, Apple Music, Amazon Music, TIDAL, Qobuz et Navidrome sont des marques de leurs propriétaires.")));
                     break;
                 }
                 out.add(MenuOverlay.Row.text("Pochette " + versionName() + " · " + T.t("Ton Sonos sur grand écran. Gratuite, libre, sans pub.")));

@@ -74,5 +74,7 @@ The TV app embeds both fonts and serves them to the phones on the local network 
   trademarks of their respective owners. This project is not affiliated with or endorsed by any of them.
   Their logos are shown in Playlists only to identify each service; the shapes of the Spotify, TIDAL, Deezer, Amazon Music and Apple Music ones come from
   [Simple Icons](https://simpleicons.org) (CC0 1.0).
+- **Other names**: Sonos Radio, Fire TV, YouTube Music and Android TV are trademarks of their respective owners. This project is not
+  affiliated with, sponsored by or endorsed by any of them, nor by Apple, Amazon or Google.
 - **Sonos** is a trademark of Sonos, Inc. This project is not affiliated with or endorsed by Sonos. It uses the local
   UPnP interface that Sonos speakers expose on the home network, which is not an official or supported API.
