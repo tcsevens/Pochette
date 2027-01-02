@@ -591,15 +591,15 @@ public final class Poller {
     /** For the owner, on the TV: what to do so that guests can add songs right now; empty when they can. */
     public String queueNote() {
         if (upnpOff) return T.t("Pour ajouter des chansons, active l'UPnP dans l'app Sonos.");
-        if (mediaUri == null || !mediaUri.startsWith("x-rincon-queue:")) return T.t("Pour ajouter des chansons, lance d'abord une playlist ou un album depuis un favori.");
+        if (mediaUri == null || !mediaUri.startsWith("x-rincon-queue:")) return T.t("Pour ajouter des chansons, lance d'abord une playlist ou un album depuis Playlists.");
         return "";
     }
 
     /** Why a guest's song cannot go into the queue right now. */
     String queueWhyNot() {
         if (upnpOff) return T.t("L'ajout n'est pas possible pour le moment : l'hôte doit activer l'UPnP dans l'app Sonos.");
-        if (mediaUri.startsWith("x-sonos-vli:")) return T.t("L'ajout n'est pas possible quand la musique vient de l'app Spotify. Demande à l'hôte de la lancer depuis un favori.");
-        return T.t("L'ajout n'est possible que pendant une playlist ou un album lancé depuis un favori.");
+        if (mediaUri.startsWith("x-sonos-vli:")) return T.t("L'ajout n'est pas possible quand la musique vient de l'app Spotify. Demande à l'hôte de la lancer depuis Pochette.");
+        return T.t("L'ajout n'est possible que pendant une playlist ou un album lancé depuis Pochette.");
     }
 
     /** Asks a speaker at once whether UPnP answers; {@code done} gets true (on), false (off) or null (no answer). */

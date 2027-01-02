@@ -112,6 +112,9 @@ public final class FavMenu {
         return out;
     }
 
+    /** A radio kept in the favourites, while only playlists and albums will do. */
+    private boolean radioOut(SonosClient.Item f) { return picker != null && !picker.radio() && f.isStream(); }
+
     private void openApple() {
         Folder f = new Folder();
         f.title = "Apple Music"; f.kind = f.from = APPLE;
@@ -135,6 +138,7 @@ public final class FavMenu {
         else if (favorites.list() == null) out.add(MenuOverlay.Row.text(T.t("Chargement des favoris…")));
         else if (l.isEmpty()) out.add(MenuOverlay.Row.text(T.t("Aucune playlist Apple Music dans tes favoris Sonos. Dans l'appli Sonos : ⋯ sur une playlist › « Ajouter à Mes favoris Sonos ».")));
         for (int i : l) {
+            if (radioOut(favorites.list().get(i))) continue;
             MenuOverlay.Row r = tile("f:" + i, favorites.list().get(i));
             r.lit = picker != null && Ambiance.keyOf(favorites.list().get(i)).equals(picker.now());
             out.add(r);
@@ -333,7 +337,7 @@ public final class FavMenu {
         else if (favs == 0) out.add(MenuOverlay.Row.text(T.t("Aucun favori pour l'instant. Dans l'appli Sonos : ⋯ sur une playlist › « Ajouter à Mes favoris Sonos ».")));
         for (int i = 0; i < favs; i++) {
             SonosClient.Item f = l.get(i);
-            if (sort && f.kind == 3) continue;
+            if (sort && f.kind == 3 || radioOut(f)) continue;
             MenuOverlay.Row r = tile((sort ? "fsel:" : "f:") + i, f);
             r.grabbed = sort && Ambiance.keyOf(f).equals(arrangeSel);
             r.lit = picker != null && Ambiance.keyOf(f).equals(picker.now());

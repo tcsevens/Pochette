@@ -25,7 +25,7 @@ Tested on a Google TV Chromecast; interface in English, French and Spanish.
 - **Party games** with the TV as game master: music games, quiz, guess-the-word, draw-and-guess and **The Infiltrators**, a hidden-role game (see below).
 - **Your own wallpapers**: send up to three videos (MP4/MOV or MKV, H.264 or HEVC, 720p to 4K) from your phone and name them.
 - **Report a bug**: Settings › Advanced › "Log and report a bug…" shows a QR code. On your phone you get a report with the last journal lines (home identifiers such as IP addresses and Sonos IDs are masked), with a Copy button and a "Send by e-mail" button to pochette.support@gmail.com. Nothing is sent unless you send it yourself.
-- **Works with UPnP off**: if UPnP is turned off in the Sonos app, Pochette finds the speakers by mDNS and uses the local websocket API instead (cover, controls, favourites, ambiances, rooms, games). Only the "What's playing now" menu needs UPnP.
+- **Works with UPnP off**: if UPnP is turned off in the Sonos app, Pochette finds the speakers by mDNS and uses the local websocket API instead (cover, controls, favourites, ambiances, rooms, games). Jam Party, the playlists of your services and the "What's playing now" menu need UPnP.
 - **New Year's Eve**: on 31 December, banners one hour and ten minutes before midnight, a countdown in the last minute, then "Happy New Year" with fireworks (can be turned off in Settings › Interface).
 - **Birthday ambiance**: type a name and an age from your phone; the ambiance starts with a "Happy birthday" screen with balloons, until you press Back.
 - **History**: the info page (tabs Music, Artist(s), History) lists the last sessions' songs; when Jam Party can add songs, OK puts one next in the queue; a QR code also finds it on Spotify.

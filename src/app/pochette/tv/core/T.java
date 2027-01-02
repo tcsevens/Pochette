@@ -426,12 +426,12 @@ public final class T {
         add("L'ajout n'est pas possible pour le moment : l'hôte doit activer l'UPnP dans l'app Sonos.",
             "Adding songs isn't possible right now: the host needs to switch on UPnP in the Sonos app.",
             "Ahora no se pueden añadir canciones: el anfitrión debe activar UPnP en la app de Sonos.");
-        add("L'ajout n'est pas possible quand la musique vient de l'app Spotify. Demande à l'hôte de la lancer depuis un favori.",
-            "Adding songs isn't possible when the music comes from the Spotify app. Ask the host to start it from a favourite.",
-            "No se pueden añadir canciones cuando la música viene de la app de Spotify. Pide al anfitrión que la inicie desde un favorito.");
-        add("L'ajout n'est possible que pendant une playlist ou un album lancé depuis un favori.",
-            "Songs can only be added while a playlist or album started from a favourite is playing.",
-            "Solo se pueden añadir canciones mientras suena una lista o un álbum iniciado desde un favorito.");
+        add("L'ajout n'est pas possible quand la musique vient de l'app Spotify. Demande à l'hôte de la lancer depuis Pochette.",
+            "Adding songs isn't possible when the music comes from the Spotify app. Ask the host to start it from Pochette.",
+            "No se pueden añadir canciones cuando la música viene de la app de Spotify. Pide al anfitrión que la inicie desde Pochette.");
+        add("L'ajout n'est possible que pendant une playlist ou un album lancé depuis Pochette.",
+            "Songs can only be added while a playlist or album started from Pochette is playing.",
+            "Solo se pueden añadir canciones mientras suena una lista o un álbum iniciado desde Pochette.");
         add("L'UPnP est désactivé sur tes enceintes", "UPnP is switched off on your speakers", "UPnP está desactivado en tus altavoces");
         add(app.pochette.tv.MainActivity.UPNP_WARN,
             "Pochette works, but some features are limited.\n"
@@ -718,7 +718,7 @@ public final class T {
         add(" chansons ajoutées ce soir", " songs added tonight", " canciones añadidas esta noche");
         add("Jam Party dans la barre du bas", "Jam Party in the bottom bar", "Jam Party en la barra inferior");
         add("Pour ajouter des chansons, active l'UPnP dans l'app Sonos.", "To add songs, turn on UPnP in the Sonos app.", "Para añadir canciones, activa UPnP en la app de Sonos.");
-        add("Pour ajouter des chansons, lance d'abord une playlist ou un album depuis un favori.", "To add songs, start a playlist or an album from a favourite first.", "Para añadir canciones, inicia primero una playlist o un álbum desde un favorito.");
+        add("Pour ajouter des chansons, lance d'abord une playlist ou un album depuis Playlists.", "To add songs, start a playlist or an album from Playlists first.", "Para añadir canciones, inicia primero una lista o un álbum desde Listas.");
         add("QR de la Jam Party à l'écran", "Jam Party QR on screen", "QR de la Jam Party en pantalla");
         add("En haut à droite", "Top right", "Arriba a la derecha");
         add("En bas à droite", "Bottom right", "Abajo a la derecha");
