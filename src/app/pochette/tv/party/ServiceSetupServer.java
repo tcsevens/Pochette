@@ -156,8 +156,8 @@ public final class ServiceSetupServer {
         }
         java.util.List<String> f = found;
         if (f != null) for (String a : f) others += "<option value=\"" + esc(a) + "\">";
-        html(c, "<h1>Navidrome</h1>" + (note.length() == 0 ? "" : "<p class=\"n\">" + esc(note) + "</p>")
-                + (error.length() == 0 ? "" : "<p class=\"e\">" + esc(error) + "</p>")
+        html(c, "Navidrome", (note.length() == 0 ? "" : "<p class=\"n\">" + esc(note) + "</p>")
+                + (error.length() == 0 ? "" : PhonePage.wrong(error))
                 + "<form method=\"post\"><label>" + esc(T.t("Adresse du serveur")) + "<input name=\"a\" list=\"l\" required autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" inputmode=\"url\" placeholder=\"192.168.1.20:4533\" value=\"" + esc(address)
                 + "\"></label><label>" + esc(T.t("Nom d'utilisateur")) + "<input name=\"u\" required autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" value=\"" + esc(user)
                 + "\"></label><label>" + esc(T.t("Mot de passe")) + "<input name=\"p\" type=\"password\" required autocapitalize=\"off\" autocorrect=\"off\"></label><label class=\"c\"><input type=\"checkbox\" onclick=\"this.form.p.type=this.checked?'text':'password'\">"
@@ -174,15 +174,13 @@ public final class ServiceSetupServer {
     }
 
     private static void page(Socket c, String text) throws Exception {
-        html(c, "<h1>Pochette</h1><p>" + esc(text) + "</p>");
+        html(c, text, "");
     }
 
     private static String esc(String s) { return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;"); }
 
-    private static void html(Socket c, String body) throws Exception {
-        byte[] d = ("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Pochette</title><style>"
-                + "body{font-family:sans-serif;background:#16102e;color:#fff;margin:0;padding:24px;font-size:20px;line-height:1.45}h1{font-size:24px}label{display:block;margin:18px 0}input,button{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:14px;font-size:18px;border-radius:10px;border:0}"
-                + "button{background:#f2c66b;color:#16102e;font-weight:bold}.c{display:flex;align-items:center;font-size:17px}.c input{width:24px;height:24px;margin:0 12px 0 0}.e{color:#ff7a5c}.n{font-size:15px;opacity:.75}</style></head><body>"
+    private static void html(Socket c, String title, String body) throws Exception {
+        byte[] d = (PhonePage.top(PhonePage.VIOLET, T.t("Tes services"), title, ".c{display:flex;align-items:center;font-weight:400}.c input{width:24px;height:24px;margin:0 12px 0 0;accent-color:#ffe14d}form button{margin-bottom:22px}")
                 + body + "</body></html>").getBytes("UTF-8");
         OutputStream o = c.getOutputStream();
         o.write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Length: " + d.length + "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));

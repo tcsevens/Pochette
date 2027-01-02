@@ -130,13 +130,8 @@ public final class BirthdayFormServer {
 
     private String page() {
         StringBuilder h = new StringBuilder();
-        h.append("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
-         .append("<title>Pochette · ").append(esc(T.t("Anniversaire"))).append("</title><style>body{font-family:sans-serif;background:#1a0b2e;color:#eee;margin:0;padding:18px;max-width:640px}")
-         .append("h1{font-size:22px;color:#ffd36b}input{width:100%;box-sizing:border-box;padding:12px;font-size:18px;margin:6px 0 14px}")
-         .append("button{padding:12px 18px;background:#ffc65c;color:#2a1400;border:0;font-size:16px;margin-right:8px}.g{background:#3a2a5a;color:#eee}")
-         .append(".m{background:#2a2250;padding:10px;margin:12px 0}p{line-height:1.45}</style></head><body>")
-         .append("<h1>").append(esc(T.t("Anniversaire"))).append("</h1>");
-        if (saved) h.append("<div class=\"m\">").append(esc(T.t("Enregistré. Tu peux fermer cette page."))).append("</div>");
+        h.append(PhonePage.top(PhonePage.ORANGE, T.t("Ambiances"), T.t("Anniversaire"), ""));
+        if (saved) h.append(PhonePage.done(T.t("Enregistré. Tu peux fermer cette page.")));
         h.append("<p>").append(esc(T.t("Quand cette ambiance sera lancée, la télé fêtera cette personne : son prénom en grand, des confettis et des ballons."))).append("</p>")
          .append("<form method=\"post\" action=\"/save\"><label>").append(esc(T.t("Prénom"))).append("</label>")
          .append("<input type=\"text\" name=\"name\" maxlength=\"24\" autocomplete=\"off\" value=\"").append(esc(target.name())).append("\">")

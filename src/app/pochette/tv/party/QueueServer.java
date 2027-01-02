@@ -177,22 +177,21 @@ public final class QueueServer {
             for (MusicServices.Service v : on) chips.append("<i data-v=\"").append(v.slug).append("\">").append(esc(v.name)).append("</i>");
             chips.append("</div>");
         }
-        String none = on.isEmpty() ? "<p style=\"padding:0 14px\">" + esc(T.t("Aucun service de musique n'est prêt : l'hôte peut en activer dans Réglages › Tes services.")) + "</p>" : "";
-        return "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Pochette</title><style>"
-            + "body{margin:0;font-family:sans-serif;background:#16102e;color:#fff}h1{font-size:22px;margin:0;padding:18px}#b{padding:0 14px}"
-            + "input{width:100%;box-sizing:border-box;padding:14px;font-size:18px;border:0}"
-            + "#c{margin-top:10px}#c i{display:inline-block;font-style:normal;font-size:15px;background:#2a2250;color:#b8a8f0;padding:9px 13px;margin:0 6px 6px 0}#c i.on{background:#f2c66b;color:#16102e;font-weight:bold}"
-            + ".r{display:flex;align-items:center;justify-content:space-between;background:#2a2250;margin:8px 0;padding:10px 12px}.r div{min-width:0;flex:1}"
-            + ".r b,.r span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r b{font-size:17px}.r span{font-size:14px;color:#b8a8f0}.r small{font-size:12px;color:#f2c66b}"
-            + "button{border:0;padding:12px 16px;margin-left:10px;font-size:16px;font-weight:bold;background:#ff7a5c;color:#200}#m{padding:10px 14px;color:#ffe9a8;min-height:22px}</style></head><body>"
-            + "<h1>" + esc(T.t("Ajoute une chanson")) + "</h1>" + none + "<div id=\"b\"><input id=\"s\" placeholder=\"" + esc(T.t("Titre ou artiste")) + "\" autocomplete=\"off\">" + chips + "<div id=\"m\"></div><div id=\"l\"></div></div><p style=\"padding:6px 14px;color:#b8a8f0;font-size:13px\">" + esc(T.t("Astuce : ajoute cette page à tes favoris ou à l'écran d'accueil pour revenir quand tu veux.")) + "</p>"
+        String none = on.isEmpty() ? "<p>" + esc(T.t("Aucun service de musique n'est prêt : l'hôte peut en activer dans Réglages › Tes services.")) + "</p>" : "";
+        return PhonePage.top(PhonePage.PINK, "Jam Party", T.t("Ajoute une chanson"),
+              "#c{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#c i{font-style:normal;font-weight:600;font-size:15px;background:rgba(255,255,255,.22);border-radius:99px;padding:9px 15px}#c i.on{background:#ffe14d;color:#2a0845}"
+            + "#m{margin:16px 0;font-weight:600}#m:empty{margin:0 0 16px}#m.ok{display:flex;align-items:center;gap:12px;background:#fff;color:#2a0845;border-radius:22px;padding:13px 18px}#m.ok:before{content:'\\2713';flex:none;width:28px;height:28px;line-height:28px;border-radius:50%;text-align:center;color:#fff;background:#0e9f5b}"
+            + ".r{display:flex;align-items:center;justify-content:space-between;background:rgba(20,5,40,.28);border-radius:20px;margin:0 0 10px;padding:12px 12px 12px 18px}.r div{min-width:0;flex:1}"
+            + ".r b,.r span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r span{font-size:15px;color:rgba(255,255,255,.86)}.r small{font-size:13px;font-weight:600;color:#ffe14d}"
+            + ".r button{flex:none;width:50px;height:50px;margin:0 0 0 12px;padding:0;font-size:30px;line-height:46px;font-weight:400;background:#ffe14d;box-shadow:none}")
+            + none + "<div id=\"b\"><input id=\"s\" placeholder=\"" + esc(T.t("Titre ou artiste")) + "\" autocomplete=\"off\">" + chips + "<div id=\"m\"></div><div id=\"l\"></div></div><p class=\"n\">" + esc(T.t("Astuce : ajoute cette page à tes favoris ou à l'écran d'accueil pour revenir quand tu veux.")) + "</p>"
             + "<script>var T=new URLSearchParams(location.search).get('t'),tm=null,res=[],V='',n=0;function $(i){return document.getElementById(i)}"
             + "$('s').oninput=function(){clearTimeout(tm);tm=setTimeout(go,600)};"
             + "if($('c'))$('c').onclick=function(e){var v=e.target.getAttribute('data-v');if(v===null)return;V=v;[].forEach.call($('c').children,function(x){x.className=x===e.target?'on':''});clearTimeout(tm);go()};"
-            + "function go(){var v=$('s').value.trim(),k=++n;if(v.length<2){$('l').innerHTML='';$('m').textContent='';return}$('m').textContent='" + jq(T.t("Recherche…")) + "';"
+            + "function go(){var v=$('s').value.trim(),k=++n;$('m').className='';if(v.length<2){$('l').innerHTML='';$('m').textContent='';return}$('m').textContent='" + jq(T.t("Recherche…")) + "';"
             + "fetch('/q?t='+T+'&v='+V+'&s='+encodeURIComponent(v)).then(function(r){return r.json()}).then(function(o){if(k!=n)return;var a=o.r;res=a;$('m').textContent=o.m;var h='';a.forEach(function(x,i){h+='<div class=\"r\"><div><b></b><span></span><small></small></div><button onclick=\"add('+i+')\">+</button></div>'});$('l').innerHTML=h;"
             + "var d=$('l').children;a.forEach(function(x,i){d[i].querySelector('b').textContent=x.t;d[i].querySelector('span').textContent=x.a;d[i].querySelector('small').textContent=x.v})}).catch(function(){if(k==n)$('m').textContent='" + jq(T.t("La télé ne répond pas.")) + "'})}"
-            + "function add(i){var x=res[i];$('m').textContent='…';window.scrollTo(0,0);fetch('/add?t='+T+'&u='+x.u,{method:'POST'}).then(function(r){return r.text()}).then(function(t){$('m').textContent=t=='ok'?'" + jq(T.t("Ajouté à la file d'attente !")) + " '+x.t:t}).catch(function(){$('m').textContent='" + jq(T.t("La télé ne répond pas.")) + "'})}"
+            + "function add(i){var x=res[i];$('m').className='';$('m').textContent='…';window.scrollTo(0,0);fetch('/add?t='+T+'&u='+x.u,{method:'POST'}).then(function(r){return r.text()}).then(function(t){$('m').className=t=='ok'?'ok':'';$('m').textContent=t=='ok'?'" + jq(T.t("Ajouté à la file d'attente !")) + " '+x.t:t}).catch(function(){$('m').textContent='" + jq(T.t("La télé ne répond pas.")) + "'})}"
             + "</script></body></html>";
     }
     private static String jq(String s) { return esc(s).replace("\\", "\\\\").replace("'", "\\'"); }

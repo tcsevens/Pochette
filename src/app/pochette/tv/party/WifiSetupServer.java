@@ -111,12 +111,8 @@ public final class WifiSetupServer {
 
     private String page() {
         StringBuilder h = new StringBuilder();
-        h.append("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
-         .append("<title>Pochette · Wi-Fi</title><style>body{font-family:sans-serif;background:#16102e;color:#eee;margin:0;padding:18px;max-width:640px}")
-         .append("h1{font-size:22px}input[type=text]{width:100%;box-sizing:border-box;padding:12px;font-size:16px;margin:6px 0 14px}")
-         .append("button{padding:12px 18px;background:#ff7a5c;color:#200;border:0;font-size:16px}.m{background:#2a2250;padding:10px;margin:12px 0}p{line-height:1.45}</style></head><body>")
-         .append("<h1>Pochette · ").append(esc(T.t("Wi-Fi des invités"))).append("</h1>");
-        if (saved) h.append("<div class=\"m\">").append(esc(T.t("Enregistré. Tu peux fermer cette page."))).append("</div>");
+        h.append(PhonePage.top(PhonePage.PINK, "Jam Party", T.t("Le Wi-Fi des invités"), ""));
+        if (saved) h.append(PhonePage.done(T.t("Enregistré. Tu peux fermer cette page.")));
         h.append("<p>").append(esc(T.t("Ces informations restent sur la télé. Elles servent à afficher un QR code qui connecte tes invités. Idéalement, utilise ton réseau invités."))).append("</p>")
          .append("<form method=\"post\" action=\"/save\"><label>").append(esc(T.t("Nom du réseau"))).append("</label>")
          .append("<input type=\"text\" name=\"ssid\" autocomplete=\"off\" value=\"").append(esc(prefs.wifiSsid())).append("\">")

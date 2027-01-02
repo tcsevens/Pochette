@@ -216,18 +216,14 @@ public final class BgSetupServer {
 
     private String backupPage() {
         StringBuilder h = new StringBuilder();
-        h.append("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
-         .append("<title>Pochette</title><style>body{font-family:sans-serif;background:#16102e;color:#eee;margin:0;padding:18px;max-width:640px}")
-         .append("h1{font-size:22px}h2{font-size:17px;margin-top:26px;color:#ffb199}p{line-height:1.45}.s{background:#2a2250;padding:12px;margin:12px 0}")
-         .append("button,a.b{display:inline-block;padding:12px 18px;background:#ff7a5c;color:#200;border:0;font-size:16px;text-decoration:none;margin-top:8px}</style></head><body>")
-         .append("<h1>Pochette · ").append(esc(T.t("Sauvegarde et restauration"))).append("</h1>")
-         .append("<h2>").append(esc(T.t("Sauvegarder"))).append("</h2><p>")
+        h.append(PhonePage.top(PhonePage.BLUE, T.t("Réglages"), T.t("Sauvegarde et restauration"), ""))
+         .append("<div class=\"s\"><h2>").append(esc(T.t("Sauvegarder"))).append("</h2><p>")
          .append(esc(T.t("Télécharge un fichier avec tes ambiances et tes réglages. Il ne contient ni mot de passe, ni autorisation de service de musique, ni tes vidéos de fonds d'écran."))).append("</p>")
          .append("<a class=\"b\" href=\"/backup.json\">").append(esc(T.t("Télécharger la sauvegarde"))).append("</a>")
-         .append("<h2>").append(esc(T.t("Restaurer"))).append("</h2><p>")
+         .append("</div><div class=\"s\"><h2>").append(esc(T.t("Restaurer"))).append("</h2><p>")
          .append(esc(T.t("Choisis un fichier de sauvegarde Pochette. Il remplace les réglages et ambiances de cette télé."))).append("</p>")
-         .append("<input type=\"file\" id=\"f\" accept=\".json,application/json\"><br><button onclick=\"go()\">").append(esc(T.t("Restaurer"))).append("</button>")
-         .append("<div class=\"s\" id=\"m\" style=\"display:none\"></div>")
+         .append("<input type=\"file\" id=\"f\" accept=\".json,application/json\"><button onclick=\"go()\">").append(esc(T.t("Restaurer"))).append("</button></div>")
+         .append("<div class=\"s\" id=\"m\" style=\"display:none;font-weight:600\"></div>")
          .append("<script>function go(){var f=document.getElementById('f').files[0];if(!f)return;var r=new FileReader();r.onload=function(){var x=new XMLHttpRequest();x.open('POST','/restore');")
          .append("x.onload=function(){var m=document.getElementById('m');m.style.display='block';m.textContent=x.responseText};x.send(r.result)};r.readAsText(f)}</script></body></html>");
         return h.toString();
@@ -236,13 +232,9 @@ public final class BgSetupServer {
     private String reportPage() {
         String r = app.pochette.tv.core.Support.report(contextLine(), 250);
         StringBuilder h = new StringBuilder();
-        h.append("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
-         .append("<title>Pochette</title><style>body{font-family:sans-serif;background:#16102e;color:#eee;margin:0;padding:18px;max-width:700px}")
-         .append("h1{font-size:22px}textarea{width:100%;height:340px;background:#0e0a20;color:#ddd;border:1px solid #443a78;font-size:12px;box-sizing:border-box}")
-         .append("button,a.b{display:inline-block;padding:12px 18px;background:#ff7a5c;color:#200;border:0;font-size:16px;margin:8px 8px 0 0;text-decoration:none}a.g{background:#443a78;color:#eee}p{line-height:1.45}</style></head><body>")
-         .append("<h1>Pochette · ").append(esc(T.t("Signaler un problème"))).append("</h1>")
+        h.append(PhonePage.top(PhonePage.BLUE, T.t("Réglages"), T.t("Signaler un problème"), "textarea{height:320px;background:rgba(10,6,30,.45);color:#fff;font-size:12px}#m{margin-top:12px;font-weight:600}"))
          .append("<p>").append(esc(T.t("Ce rapport est un résumé du journal : les identifiants de ta maison (Sonos, adresses) sont masqués. Rien n'est envoyé tant que tu ne l'envoies pas toi-même."))).append("</p>")
-         .append("<textarea id=\"r\" readonly>").append(esc(r)).append("</textarea><br>")
+         .append("<textarea id=\"r\" readonly>").append(esc(r)).append("</textarea>")
          .append("<button onclick=\"cp()\">").append(esc(T.t("Copier le rapport"))).append("</button>");
         if (app.pochette.tv.core.Support.EMAIL.length() > 0)
             h.append("<a class=\"b g\" href=\"#\" onclick=\"return mail()\">").append(esc(T.t("Envoyer par e-mail"))).append("</a>");
@@ -262,18 +254,14 @@ public final class BgSetupServer {
 
     private String page() {
         StringBuilder h = new StringBuilder();
-        h.append("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
-         .append("<title>Pochette</title><style>body{font-family:sans-serif;background:#16102e;color:#eee;margin:0;padding:18px;max-width:640px}")
-         .append("h1{font-size:22px}.s{background:#2a2250;padding:12px;margin:12px 0}button{padding:10px 16px;background:#ff7a5c;color:#200;border:0;font-size:16px;margin-top:8px}")
-         .append("button.g{background:#443a78;color:#eee}progress{width:100%}p{line-height:1.45}.k{color:#34d27b}</style></head><body>")
-         .append("<h1>Pochette · ").append(esc(T.t("Mes fonds d'écran"))).append("</h1>")
-         .append("<p>").append(esc(T.t("Formats : MP4, MOV ou MKV, en H.264 ou H.265 (HEVC). Résolution de 720p à 4K. Taille : 300 Mo maximum. Elle reste sur la télé et boucle en fond. Utilise seulement des vidéos dont tu as le droit de te servir."))).append("</p>");
+        h.append(PhonePage.top(PhonePage.TEAL, T.t("Affichage"), T.t("Mes fonds d'écran"), "progress{width:100%;margin-top:14px;accent-color:#ffe14d}.k{color:#ffe14d;font-weight:600}"))
+         .append("<p class=\"n\">").append(esc(T.t("Formats : MP4, MOV ou MKV, en H.264 ou H.265 (HEVC). Résolution de 720p à 4K. Taille : 300 Mo maximum. Elle reste sur la télé et boucle en fond. Utilise seulement des vidéos dont tu as le droit de te servir."))).append("</p>");
         for (int i = 0; i < CustomBg.SLOTS; i++) {
-            h.append("<div class=\"s\"><b>").append(esc(T.t("Mon fond ") + (i + 1))).append("</b> · ");
+            h.append("<div class=\"s\"><h2>").append(esc(T.t("Mon fond ") + (i + 1))).append("</h2>");
             if (CustomBg.has(i)) h.append("<span class=\"k\">").append(esc(T.t("en place"))).append(" (").append(CustomBg.file(i).length() / 1048576).append(" Mo)</span>");
             else h.append(esc(T.t("libre")));
-            h.append("<br><input type=\"text\" maxlength=\"24\" id=\"n").append(i).append("\" placeholder=\"").append(esc(T.t("Nom du fond (facultatif)"))).append("\" value=\"").append(esc(CustomBg.name(i))).append("\" style=\"width:100%;box-sizing:border-box;padding:10px;font-size:16px;margin:8px 0\">")
-             .append("<input type=\"file\" accept=\"video/mp4,video/quicktime,video/x-matroska,.mkv,.mp4,.mov\" id=\"f").append(i).append("\"><br>")
+            h.append("<input type=\"text\" maxlength=\"24\" id=\"n").append(i).append("\" placeholder=\"").append(esc(T.t("Nom du fond (facultatif)"))).append("\" value=\"").append(esc(CustomBg.name(i))).append("\">")
+             .append("<input type=\"file\" accept=\"video/mp4,video/quicktime,video/x-matroska,.mkv,.mp4,.mov\" id=\"f").append(i).append("\">")
              .append("<button onclick=\"up(").append(i).append(")\">").append(esc(T.t("Envoyer"))).append("</button> ");
             if (CustomBg.has(i)) h.append("<button class=\"g\" onclick=\"ren(").append(i).append(")\">").append(esc(T.t("Renommer"))).append("</button> <button class=\"g\" onclick=\"del(").append(i).append(")\">").append(esc(T.t("Supprimer"))).append("</button>");
             h.append("<progress id=\"p").append(i).append("\" value=\"0\" max=\"1\" style=\"display:none\"></progress><div id=\"m").append(i).append("\"></div></div>");
