@@ -198,6 +198,9 @@ public final class Prefs {
     public void showClock(boolean v) { p.edit().putBoolean("clock", v).apply(); }
 
     /** The quick guide has been shown once (it stays reachable from Settings). */
+    /** Number of the last page of news shown. */
+    public int newsSeen() { return p.getInt("news_seen", 0); }
+    public void newsSeen(int v) { p.edit().putInt("news_seen", v).apply(); }
     public boolean guideSeen() { return p.getBoolean("guide_seen", false); }
     public void guideSeen(boolean v) { p.edit().putBoolean("guide_seen", v).apply(); }
 

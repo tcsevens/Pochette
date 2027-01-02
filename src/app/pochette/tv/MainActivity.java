@@ -151,6 +151,9 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
             @Override public boolean setupWifi() { if (settings != null) settings.startWifiSetup(); return backToGuide(); }
             @Override public boolean setupServices() { if (settings != null) settings.startServicesSetup(); return backToGuide(); }
             @Override public boolean youtube() { return poller != null && poller.services.youtubeSeen(); }
+            @Override public boolean servicesReady() { return poller != null && (!poller.services.withLists().isEmpty() || poller.services.hasLibrary()); }
+            @Override public void connectServices() { addService(); }
+            @Override public void showPlaylists() { fav.stay(); menu.showPlaylists(); }
             /** The set-up screen is there: the guide goes on when it closes. */
             private boolean backToGuide() {
                 if (shareView == null || !shareView.active()) return false;
@@ -178,7 +181,12 @@ public class MainActivity extends Activity implements Poller.Listener, MenuOverl
         if (!prefs.guideSeen()) {
             prefs.guideSeen(true);
             prefs.plOnly(true);
+            prefs.newsSeen(GuideView.NEWS_NUMBER);                  // the guide tells everything
             guideView.open();
+        } else if (prefs.newsSeen() < GuideView.NEWS_NUMBER) {
+            prefs.newsSeen(GuideView.NEWS_NUMBER);
+            prefs.plSeen(true);                                     // the same news as the page of Playlists
+            guideView.openNews();
         } else if (!prefs.hintShown()) {
             view.showToast(T.t("Appuie sur OK ou sur une flèche pour afficher le menu"), 8000);
             prefs.hintShown(true);

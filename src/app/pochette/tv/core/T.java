@@ -964,6 +964,18 @@ public final class T {
         add("Connecte tes services une seule fois. La télé te guide : un QR code à scanner pour chacun.", "Connect your services just once. The TV guides you: one QR code to scan for each.", "Conecta tus servicios una sola vez. La tele te guía: un código QR que escanear para cada uno.");
         add("Tes playlists arrivent dans Playlists, et tes invités cherchent leurs chansons dans ces services pendant la Jam Party.", "Your playlists show up in Playlists, and your guests search for their songs in these services during a Jam Party.", "Tus listas aparecen en Listas, y tus invitados buscan sus canciones en estos servicios durante la Jam Party.");
         add("Apple ne laisse pas Pochette lire tes playlists : ajoute-les à tes favoris Sonos pour les retrouver dans Playlists. La Jam Party marche normalement.", "Apple doesn't let Pochette read your playlists: add them to your Sonos favourites to find them in Playlists. Jam Party works normally.", "Apple no deja que Pochette lea tus listas: añádelas a tus favoritos de Sonos para encontrarlas en Listas. La Jam Party funciona con normalidad.");
+        add("NOUVEAU", "NEW", "NUEVO");
+        add("Tes playlists|sur ta télé", "Your playlists|on your TV", "Tus listas|en tu tele");
+        add("AVANT", "BEFORE", "ANTES");
+        add("MAINTENANT", "NOW", "AHORA");
+        add("Tu ajoutais chaque playlist à tes favoris Sonos,\nune par une.", "You added each playlist to your Sonos favourites,\none by one.", "Añadías cada lista a tus favoritos de Sonos,\nuna por una.");
+        add("Tu connectes ton service une seule fois : tes playlists et tes albums sont là.", "Connect your service just once: your playlists and albums are there.", "Conectas tu servicio una sola vez: tus listas y álbumes ya están ahí.");
+        add("Dans Playlists, les ambiances et les party games.", "In Playlists, ambiances and party games.", "En Listas, los ambientes y los party games.");
+        add("Connecte maintenant tes services pour les retrouver dans Playlists, les ambiances et les party games.", "Connect your services now to find them in Playlists, ambiances and party games.", "Conecta ahora tus servicios para encontrarlos en Listas, los ambientes y los party games.");
+        add("Apple Music passe toujours par tes favoris Sonos.", "Apple Music still goes through your Sonos favourites.", "Apple Music sigue pasando por tus favoritos de Sonos.");
+        add("Voir mes playlists", "See my playlists", "Ver mis listas");
+        add("Connecter mes services", "Connect my services", "Conectar mis servicios");
+        add("Fermer", "Close", "Cerrar");
         add("Favoris Sonos", "Sonos favourites", "Favoritos de Sonos");
         add("Mettre par défaut", "Set as default", "Abrir por defecto");
         add("Playlists s'ouvrira directement ici.", "Playlists will open right here.", "Listas se abrirá directamente aquí.");

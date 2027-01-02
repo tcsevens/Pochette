@@ -25,18 +25,24 @@ public final class GuideView extends View {
         boolean setupWifi();
         boolean setupServices();
         boolean youtube();
+        /** News: a service whose playlists are shown is connected already. */
+        boolean servicesReady();
+        /** News: to the set-up of the services, then to Playlists. */
+        void connectServices();
+        void showPlaylists();
     }
 
     private static final int BG = 0xFF160E12, INK = 0xFFF4ECE0, DIM = 0xFFB0A6A0, ACC = 0xFFF2C66B, CORAL = 0xFFFF7A5C;
-    private int mode;                     // 0 the app's guide, 1 The Infiltrators (how to play, where the game comes from), 2 what Playlists is, 3 Apple Music in it
+    private int mode;                     // 0 the app's guide, 1 The Infiltrators (how to play, where the game comes from), 2 what Playlists is, 3 Apple Music in it, 4 what is new
     /** The pages in their order: first how to use Pochette, then what to set up (guest Wi-Fi while none is saved, services), then go. */
-    private static final int NAVIGATE = 0, MENU1 = 1, MENU2 = 2, REMOTE = 3, WIFI = 4, QUEUE = 5, START = 6;
+    private static final int NAVIGATE = 0, MENU1 = 1, MENU2 = 2, REMOTE = 3, WIFI = 4, QUEUE = 5, START = 6, NEWS = 7;
     private static final int[] ALL = {NAVIGATE, MENU1, MENU2, REMOTE, WIFI, QUEUE, START}, NO_WIFI = {NAVIGATE, MENU1, MENU2, REMOTE, QUEUE, START};
+    public static final int NEWS_NUMBER = NewsPage.NUMBER;
     private int[] order = ALL;
     private int sel;                      // on a page with buttons: 0 set it up now, 1 go on
     private int pages() { return mode == 1 ? 2 : mode >= 2 ? 1 : order.length; }
-    private int kind() { return mode > 0 ? -1 : order[page]; }
-    private boolean choice() { return kind() == WIFI || kind() == QUEUE; }
+    private int kind() { return mode == 4 ? NEWS : mode > 0 ? -1 : order[page]; }
+    private boolean choice() { return kind() == WIFI || kind() == QUEUE || kind() == NEWS; }
     private void turn(int p) { page = p; sel = 0; invalidate(); }
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -53,6 +59,7 @@ public final class GuideView extends View {
 
     public GuideView(Context c) {
         super(c);
+        news = new NewsPage(c);
         setFocusable(false);
         setSoundEffectsEnabled(false);
         setVisibility(GONE);
@@ -64,9 +71,13 @@ public final class GuideView extends View {
     public void setHost(Host h) { host = h; }
     public boolean active() { return getVisibility() == VISIBLE; }
 
-    public void open() {
+    public void open() { open(false); }
+
+    /** {@code news}: with what is new as its last page (not at the first launch, where everything is). */
+    public void open(boolean news) {
         mode = 0; page = 0; sel = 0;
         order = host != null && host.wifiMissing() ? ALL : NO_WIFI;
+        if (news) { order = java.util.Arrays.copyOf(order, order.length + 1); order[order.length - 1] = NEWS; }
         setVisibility(VISIBLE); invalidate();
     }
 
@@ -79,8 +90,13 @@ public final class GuideView extends View {
     /** Why the circle of Apple Music only holds favourites: shown at its first opening, then from its button. */
     public void openApple() { mode = 3; page = 0; setVisibility(VISIBLE); invalidate(); }
 
+    private final NewsPage news;
+    /** What is new, once after the update to a big version. */
+    public void openNews() { mode = 4; page = 0; sel = 0; setVisibility(VISIBLE); invalidate(); }
+
     public void close() {
         if (!active()) return;
+        news.free();
         setVisibility(GONE);
         if (host != null) host.guideClosed();
     }
@@ -90,7 +106,11 @@ public final class GuideView extends View {
         if (code == KeyEvent.KEYCODE_BACK) close();
         else if (choice() && code == KeyEvent.KEYCODE_DPAD_RIGHT && sel == 0) { sel = 1; invalidate(); }
         else if (choice() && code == KeyEvent.KEYCODE_DPAD_LEFT && sel == 1) { sel = 0; invalidate(); }
-        else if (choice() && ok && sel == 0) {
+        else if (kind() == NEWS && ok && sel == 0) {
+            boolean ready = host != null && host.servicesReady();
+            close();
+            if (host != null) { if (ready) host.showPlaylists(); else host.connectServices(); }
+        } else if (choice() && ok && sel == 0) {
             int k = kind();
             turn(page + 1);                                  // the guide comes back there once the set-up screen is closed
             if (host != null && (k == WIFI ? host.setupWifi() : host.setupServices())) setVisibility(GONE);
@@ -180,6 +200,11 @@ public final class GuideView extends View {
 
     @Override protected void onDraw(Canvas c) {
         int W = getWidth(), H = getHeight();
+        if (kind() == NEWS) {
+            news.draw(c, W, H, sel, host != null && host.servicesReady(), pages() > 1 ? (page + 1) + " / " + pages() : null);
+            postInvalidateDelayed(33);
+            return;
+        }
         s = H / 1080f;
         float w = W / s;                       // width in design units
         rnd.setSeed(1234L + page * 77L);       // same strokes at every redraw
