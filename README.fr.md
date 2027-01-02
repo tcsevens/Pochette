@@ -9,7 +9,7 @@ Elle parle directement à tes enceintes sur le réseau local. Pas de compte, pas
 Testée sur un Chromecast Google TV ; interface en français, anglais et espagnol.
 
 ## Fonctionnalités
-- **QR code du Wi-Fi des invités** : première étape facultative de l'écran d'invitation (le réseau se règle une fois depuis ton téléphone, dans Réglages › Avancé › Invités). Affichage › QR du Wi-Fi invité peut aussi le garder en petit bouton dans le menu, qui l'affiche en grand.
+- **QR code du Wi-Fi des invités** : première étape facultative de l'écran d'invitation (le réseau se règle une fois depuis ton téléphone, dans Réglages › Invités). Affichage › QR du Wi-Fi des invités peut aussi le garder en petit bouton dans le menu, qui l'affiche en grand.
 - **Cinq styles d'affichage** : classique, illustré (disque, radio), paroles, épuré (la pochette seule) et fond d'écran seul. ▲ ▼ change de style.
 - **Paroles synchronisées** depuis [LRCLIB](https://lrclib.net) (facultatif, désactivable).
 - **Ambiances** : un OK lance une playlist de tes services ou un favori Sonos, les pièces, le volume et un fond d'écran (vidéo en boucle ou scène dessinée), avec une montée de volume au réveil et une minuterie de sommeil en option. Retour pendant la lecture ouvre l'accueil des ambiances.
@@ -64,7 +64,7 @@ Pour Apple Music et les radios, ajoute tes playlists à **Mes favoris Sonos** da
 ## Jam Party
 Les invités connectés au même Wi-Fi scannent le QR code de la télé, cherchent une chanson et l'ajoutent : elle va dans la file Sonos, juste après le titre en cours. Le QR code peut rester à l'écran toute la soirée, en haut ou en bas à droite (Affichage).
 
-- **Connecte tes services une seule fois** (Spotify, Deezer, Amazon Music, TIDAL, Qobuz), en scannant un QR code avec ton téléphone (Réglages › Tes services de contenus) : ils servent à Playlists et à la Jam Party. Aucun compte développeur n'est nécessaire.
+- **Connecte tes services une seule fois** (Spotify, Deezer, Amazon Music, TIDAL, Qobuz), en scannant un QR code avec ton téléphone (Réglages › Tes services) : ils servent à Playlists et à la Jam Party. Aucun compte développeur n'est nécessaire.
 - **Tes propres playlists et albums** de ces services apparaissent dans Playlists, sans devoir les ajouter aux favoris Sonos.
 - **Apple Music** marche dans la Jam Party, mais Apple ne laisse pas Pochette lire tes playlists : le rond Apple Music regroupe ce que tu as ajouté à tes favoris Sonos.
 - **Navidrome**, pour ceux qui ont leur propre serveur de musique à la maison : Pochette le trouve sur ton réseau, et tu entres une fois un nom et un mot de passe sur ton téléphone. Ses albums et playlists apparaissent alors dans Playlists, et tes invités peuvent chercher dans ta bibliothèque. Un compte réservé à Pochette, sans droits d'administrateur, est le plus sûr ; rends tes playlists publiques dans Navidrome pour que ce compte les voie. Rien à ajouter dans l'app Sonos.

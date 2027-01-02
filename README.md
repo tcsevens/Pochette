@@ -9,7 +9,7 @@ It talks straight to your speakers on the local network. No account, no cloud. P
 Tested on a Google TV Chromecast; interface in English, French and Spanish.
 
 ## Features
-- **Guest Wi-Fi QR**: optional first step of the invitation screen (set the network once from your phone in Settings › Advanced › Guests). Display › Guest Wi-Fi QR can also keep it as a small button in the menu that shows it full size.
+- **Guest Wi-Fi QR**: optional first step of the invitation screen (set the network once from your phone in Settings › Guests). Display › Guest Wi-Fi QR can also keep it as a small button in the menu that shows it full size.
 - **Five display styles**: classic, illustrated (record, radio), lyrics, clean (the cover alone) and wallpaper only. Up/Down switches style.
 - **Synced lyrics** from [LRCLIB](https://lrclib.net) (optional, can be turned off).
 - **Ambiances**: one OK starts a playlist of your services or a Sonos favourite, the rooms, the volume and a wallpaper (looping video or drawn scene), with an optional wake-up volume ramp and sleep timer. Back during playback opens the ambiance home.
@@ -64,7 +64,7 @@ For Apple Music and radios, add your playlists to **My Sonos favourites** in the
 ## Jam Party
 Guests on the same Wi-Fi scan the QR code on the TV, search for a song and add it: it goes into the Sonos queue, right after the current track. The QR code can stay on screen all evening, at the top or bottom right (Display).
 
-- **Connect your services once** (Spotify, Deezer, Amazon Music, TIDAL, Qobuz), by scanning a QR code with your phone (Settings › Your content services): they serve both Playlists and Jam Party. No developer account is needed.
+- **Connect your services once** (Spotify, Deezer, Amazon Music, TIDAL, Qobuz), by scanning a QR code with your phone (Settings › Your services): they serve both Playlists and Jam Party. No developer account is needed.
 - **Your own playlists and albums** of these services appear in Playlists, without adding them to the Sonos favourites first.
 - **Apple Music** works in Jam Party, but Apple doesn't let Pochette read your playlists: the Apple Music circle holds the ones you added to your Sonos favourites.
 - **Navidrome**, for those who have their own music server at home: Pochette finds it on your network, and you enter a user name and password once on your phone. Its albums and playlists then appear in Playlists, and your guests can search your library. An account just for Pochette, without administrator rights, is the safest; make your playlists public in Navidrome so that this account can see them. Nothing to add in the Sonos app.

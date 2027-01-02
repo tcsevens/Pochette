@@ -28,7 +28,7 @@ Pochette transforme ta télé en écran « en cours de lecture » pour tes encei
 - Playlists : tes playlists et albums Spotify, Deezer, Amazon Music, TIDAL, Qobuz et Navidrome, ta bibliothèque musicale, Sonos Radio et tes favoris Sonos, en pochettes.
 - Jeux de soirée où la télé est maître du jeu : blind test, chaise musicale, n'oubliez pas les paroles, quiz avec catégories à cocher (culture générale, France, Québec, geek, pop), Devine-moi et Dessine-moi. Les téléphones se connectent par QR code.
 - The Infiltrators : un jeu à rôles cachés de 5 à 10 joueurs. La télé est le plateau, chaque téléphone montre un rôle secret et sert à voter. Deux thèmes fournis (Les Consiglieri, Lutins & Leprechauns) et un éditeur de thèmes sur téléphone ou ordinateur, avec un mode assisté par IA facultatif.
-- Wi-Fi invité : un QR code dans le menu, que les invités scannent pour rejoindre ton réseau.
+- Wi-Fi des invités : un QR code dans le menu, que les invités scannent pour rejoindre ton réseau.
 - Jam Party : tes invités scannent un QR code et ajoutent des chansons depuis leur téléphone, avec le service de musique de ta Sonos : Spotify, Apple Music, Deezer, Amazon Music, TIDAL ou Qobuz. Ton propre serveur Navidrome et la bibliothèque musicale de ta Sonos marchent aussi.
 - Fonctionne sur ton réseau local, sans compte ni cloud. Français, anglais et espagnol.
 
