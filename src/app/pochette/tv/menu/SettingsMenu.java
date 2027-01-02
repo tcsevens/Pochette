@@ -91,8 +91,8 @@ public final class SettingsMenu {
                 out.add(MenuOverlay.Row.toggle("clock", T.t("Horloge dans le coin"), prefs.showClock()));
                 out.add(MenuOverlay.Row.toggle("wxcard", T.t("Afficher la météo"), prefs.weatherCard()));
                 if (prefs.wifiSsid().length() > 0)
-                    out.add(MenuOverlay.Row.chips("wifishow", T.t("QR du Wi-Fi invité"), new String[]{T.t("Masqué"), T.t("Dans le menu")}, prefs.wifiShow()));
-                else out.add(MenuOverlay.Row.text(T.t("QR du Wi-Fi invité : configure d'abord le Wi-Fi des invités (Réglages)."))); 
+                    out.add(MenuOverlay.Row.chips("wifishow", T.t("QR du Wi-Fi des invités"), new String[]{T.t("Masqué"), T.t("Dans le menu")}, prefs.wifiShow()));
+                else out.add(MenuOverlay.Row.text(T.t("QR du Wi-Fi des invités : enregistre d'abord ton réseau dans Réglages."))); 
                 if (env.queueReady()) {                                     // the shared queue needs a music service
                     out.add(MenuOverlay.Row.toggle("qbtn", T.t("Jam Party dans la barre du bas"), prefs.queueButton()));
                     out.add(MenuOverlay.Row.chips("qpos", T.t("QR de la Jam Party à l'écran"), new String[]{T.t("Masqué"), T.t("En haut à droite"), T.t("En bas à droite")}, prefs.queuePos()));
@@ -144,7 +144,7 @@ public final class SettingsMenu {
                 out.add(MenuOverlay.Row.toggle("remauto", T.t("L'activer 30 s après le lancement d'une musique"), prefs.remoteAuto()));
                 out.add(MenuOverlay.Row.toggle("rembadge", T.t("Afficher l'icône du mode à l'écran"), prefs.remoteBadge()));
                 out.add(MenuOverlay.Row.head(T.t("Musique")));
-                out.add(MenuOverlay.Row.action("sub3", T.t("Tes services de contenus…")));
+                out.add(MenuOverlay.Row.action("sub3", T.t("Tes services…")));
                 out.add(MenuOverlay.Row.head(T.t("Invités")));
                 out.add(MenuOverlay.Row.action("wifi", T.t("Wi-Fi des invités : ") + (prefs.wifiSsid().length() > 0 ? prefs.wifiSsid() : T.t("non configuré"))));
                 if (prefs.wifiSsid().length() > 0) {
@@ -379,7 +379,7 @@ public final class SettingsMenu {
 
     /** The music services of the shared queue: one switch for each that can be searched, the others to authorise. */
     private void serviceRows(List<MenuOverlay.Row> out) {
-        out.add(MenuOverlay.Row.head(T.t("Tes services de contenus")));
+        out.add(MenuOverlay.Row.head(T.t("Tes services")));
         if (env.poller() == null) return;
         app.pochette.tv.sonos.MusicServices ms = env.poller().services;
         out.add(MenuOverlay.Row.text(T.t("Leurs playlists t'attendent dans Playlists. Ceux qui sont activés ici servent aussi aux recherches de tes invités pendant la Jam Party.")));
@@ -389,7 +389,7 @@ public final class SettingsMenu {
             else if (ms.expired(v)) out.add(MenuOverlay.Row.status(v.name + " : " + T.t("à autoriser de nouveau"), 2));
         }
         out.add(MenuOverlay.Row.text(T.t("Tu utilises un autre service ? Clique ci-dessous pour le configurer, retrouver tes playlists et profiter de la Jam Party.")));
-        out.add(MenuOverlay.Row.action("svcauth", T.t("Configurer mes services…")));
+        out.add(MenuOverlay.Row.action("svcauth", T.t("Connecter mes services…")));
         if (ms.hasLibrary() || ms.expired(ms.navidrome)) out.add(MenuOverlay.Row.action("svcnavi", T.t("Modifier le serveur Navidrome…")));
         if (ms.anyAuthorised()) out.add(MenuOverlay.Row.action("svcforget", T.t("Oublier les autorisations")));
         if (ms.youtubeSeen()) out.add(MenuOverlay.Row.text(T.t("YouTube Music n'est pas pris en charge : Google n'ouvre pas sa recherche aux autres applis.")));

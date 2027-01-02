@@ -76,7 +76,6 @@ public final class T {
         add("Reçu : « ", "Received: “", "Recibido: «");
         add(" » est dans le dossier The Infiltrators.", "” is in The Infiltrators folder.", " » está en la carpeta The Infiltrators.");
         add("Sur un ordinateur, tape cette adresse :", "On a computer, type this address:", "En un ordenador, escribe esta dirección:");
-        add("Wi-Fi invité", "Guest Wi-Fi", "Wi-Fi de invitados");
         add("◀ ▶ choisir un thème", "◀ ▶ choose a theme", "◀ ▶ elige un tema");
         add("▲▼ ◀ ▶ se déplacer   OK ouvrir   Retour", "▲▼ ◀ ▶ move   OK open   Back", "▲▼ ◀ ▶ moverse   OK abrir   Atrás");
         add("QUI MENT À CETTE TABLE ?", "WHO IS LYING AT THIS TABLE?", "¿QUIÉN MIENTE EN ESTA MESA?");
@@ -111,10 +110,10 @@ public final class T {
         add("Spotify", "Spotify", "Spotify");
         add("Thème supprimé", "Theme deleted", "Tema borrado");
         add("Impossible de reprendre la partie", "Unable to resume the game", "No se puede reanudar la partida");
-        add("QR du Wi-Fi invité", "Guest Wi-Fi QR code", "QR de la Wi-Fi de invitados");
+        add("QR du Wi-Fi des invités", "Guest Wi-Fi QR code", "QR de la Wi-Fi de invitados");
         add("Masqué", "Hidden", "Oculto");
         add("Dans le menu", "In the menu", "En el menú");
-        add("QR du Wi-Fi invité : configure d'abord le Wi-Fi des invités (Réglages).", "Guest Wi-Fi QR code: set up the guest Wi-Fi first (Settings).", "QR de la Wi-Fi de invitados: configura primero la Wi-Fi de invitados (Ajustes).");
+        add("QR du Wi-Fi des invités : enregistre d'abord ton réseau dans Réglages.", "Guest Wi-Fi QR code: save your network in Settings first.", "QR del Wi-Fi de invitados: guarda primero tu red en Ajustes.");
         add("Jeu The Infiltrators : mécanique de Secret Hitler (Mike Boxleiter, Tommy Maranges, Max Temkin, Mac Schubert), licence CC BY-NC-SA 4.0, règles réécrites et thèmes originaux. Polices Playfair Display (OFL), Special Elite et Mountains of Christmas (Apache 2.0).", "The Infiltrators: Secret Hitler mechanics (Mike Boxleiter, Tommy Maranges, Max Temkin, Mac Schubert), CC BY-NC-SA 4.0 licence, rewritten rules and original themes. Fonts Playfair Display (OFL), Special Elite and Mountains of Christmas (Apache 2.0).", "The Infiltrators: mecánica de Secret Hitler (Mike Boxleiter, Tommy Maranges, Max Temkin, Mac Schubert), licencia CC BY-NC-SA 4.0, reglas reescritas y temas originales. Fuentes Playfair Display (OFL), Special Elite y Mountains of Christmas (Apache 2.0).");
         add("RETOUR pour quitter", "BACK to quit", "ATRÁS para salir");
         add("À table", "At the table", "En la mesa");
@@ -600,7 +599,7 @@ public final class T {
         add("Envoyer", "Upload", "Enviar");
         add("Supprimer", "Delete", "Eliminar");
         add("Choisis une vidéo MP4 sur la page qui s'ouvre.", "Pick an MP4 video on the page that opens.", "Elige un vídeo MP4 en la página que se abre.");
-        add("Elle reste sur cette télé.", "It stays on this TV.", "Se queda en esta tele.");
+        add("La vidéo reste sur cette télé.", "The video stays on this TV.", "El vídeo se queda en esta tele.");
         add("Reçu : le fond est dans la liste des écrans.", "Received: the background is in the screens list.", "Recibido: el fondo está en la lista de pantallas.");
         add("Dépannage", "Troubleshooting", "Solución de problemas");
         add("Effacer le journal", "Clear the log", "Borrar el registro");
@@ -808,7 +807,7 @@ public final class T {
         add("Sélectionne le texte et copie-le.", "Select the text and copy it.", "Selecciona el texto y cópialo.");
         add("ENSUITE", "NEXT", "SIGUIENTE");
         // Shared queue: the music services
-        add("Configurer mes services…", "Set up my services…", "Configurar mis servicios…");
+        add("Connecter mes services…", "Connect my services…", "Conectar mis servicios…");
         add("Tu utilises un autre service ? Clique ci-dessous pour le configurer, retrouver tes playlists et profiter de la Jam Party.", "Do you use another service? Click below to set it up, find your playlists and enjoy Jam Party.", "¿Usas otro servicio? Pulsa abajo para configurarlo, encontrar tus listas y disfrutar de la Jam Party.");
         add("OK : passer  ·  Retour : ma liste", "OK: skip  ·  Back: my list", "OK: omitir  ·  Atrás: mi lista");
         add("◀ ▶ : choisir  ·  OK : valider  ·  Retour : ma liste", "◀ ▶: choose  ·  OK: confirm  ·  Back: my list", "◀ ▶: elegir  ·  OK: confirmar  ·  Atrás: mi lista");
@@ -825,7 +824,7 @@ public final class T {
         add("Tu peux ranger ton téléphone.", "You can put your phone away.", "Ya puedes guardar el teléfono.");
         add("On passe au suivant : ", "On to the next one: ", "Pasamos al siguiente: ");
         add("C'est connecté", "Connected", "Conectado");
-        add("Tu peux changer tes services dans Réglages › Tes services de contenus.", "You can change your services in Settings › Your content services.", "Puedes cambiar tus servicios en Ajustes › Tus servicios de contenido.");
+        add("Tu peux changer tes services dans Réglages › Tes services.", "You can change your services in Settings › Your services.", "Puedes cambiar tus servicios en Ajustes › Tus servicios.");
         add("Tes invités peuvent chercher dans : ", "Your guests can search in: ", "Tus invitados pueden buscar en: ");
         add("Aucun service pour le moment", "No service for now", "Ningún servicio por ahora");
         add("C'est prêt !", "All set!", "¡Todo listo!");
@@ -834,7 +833,7 @@ public final class T {
         add("À connecter", "To connect", "Por conectar");
         add("Prêt", "Ready", "Listo");
         add("Coche ceux que tu utilises dans ton app Sonos", "Tick the ones you use in your Sonos app", "Marca los que usas en tu app de Sonos");
-        add("Tes services de contenus", "Your content services", "Tus servicios de contenido");
+        add("Tes services", "Your services", "Tus servicios");
         add("à autoriser de nouveau", "to authorise again", "hay que autorizarlo de nuevo");
         add("Le nom ou le mot de passe n'est pas le bon.", "The name or the password is not right.", "El nombre o la contraseña no es correcto.");
         add("La télé ne trouve pas ton serveur à cette adresse. Vérifie qu'il est allumé et sur le même réseau.", "The TV can't find your server at this address. Check that it is on and on the same network.", "La tele no encuentra tu servidor en esta dirección. Comprueba que está encendido y en la misma red.");
@@ -885,10 +884,10 @@ public final class T {
         add("Recherche ce morceau de nouveau.", "Search for this song again.", "Vuelve a buscar esta canción.");
         add("Tous", "All", "Todos");
         add("La télé ne répond pas.", "The TV doesn't answer.", "La tele no responde.");
-        add("Aucun service de musique n'est prêt : l'hôte peut en activer dans Réglages › Tes services de contenus.", "No music service is ready: the host can switch some on in Settings › Your content services.", "Ningún servicio de música está listo: el anfitrión puede activarlos en Ajustes › Tus servicios de contenido.");
+        add("Aucun service de musique n'est prêt : l'hôte peut en activer dans Réglages › Tes services.", "No music service is ready: the host can switch some on in Settings › Your services.", "Ningún servicio de música está listo: el anfitrión puede activarlos en Ajustes › Tus servicios.");
         add("Continuer", "Continue", "Continuar");
         add("YouTube Music n'est pas pris en charge.", "YouTube Music isn't supported.", "YouTube Music no es compatible.");
-        add("Tes services de contenus…", "Your content services…", "Tus servicios de contenido…");
+        add("Tes services…", "Your services…", "Tus servicios…");
         add("Leurs playlists t'attendent dans Playlists. Ceux qui sont activés ici servent aussi aux recherches de tes invités pendant la Jam Party.", "Their playlists are waiting in Playlists. The ones switched on here are also where your guests search during the Jam Party.", "Sus listas te esperan en Listas. Los que están activados aquí también sirven para las búsquedas de tus invitados durante la Jam Party.");
         add("Tes playlists t'attendent dans Playlists. Lances-en une, puis ouvre « Jam Party » dans la barre du bas pour tes invités.", "Your playlists are waiting in Playlists. Start one, then open “Jam Party” in the bottom bar for your guests.", "Tus listas te esperan en Listas. Pon una y abre «Jam Party» en la barra inferior para tus invitados.");
         add("À quoi ça sert ?", "What is this for?", "¿Para qué sirve?");
@@ -973,6 +972,11 @@ public final class T {
         add("La Jam Party marche normalement : tes invités cherchent dans tout le catalogue.", "Jam Party works normally: your guests search the whole catalogue.", "La Jam Party funciona con normalidad: tus invitados buscan en todo el catálogo.");
         add("Enregistrer mon Wi-Fi", "Save my Wi-Fi", "Guardar mi Wi-Fi");
         add("Suivant", "Next", "Siguiente");
+        add("Coche ceux que tu utilises", "Tick the ones you use", "Marca los que usas");
+        add("Tes invités scannent ensuite un QR code sur la télé, et ils sont connectés.", "Your guests then scan a QR code on the TV, and they're connected.", "Después tus invitados escanean un código QR en la tele y ya están conectados.");
+        add("Enregistré. Le QR code Wi-Fi sera proposé à tes invités.", "Saved. The Wi-Fi QR code will be offered to your guests.", "Guardado. El código QR del Wi-Fi se ofrecerá a tus invitados.");
+        add("Leur téléphone doit être sur le même Wi-Fi que la télé pour jouer ou ajouter une chanson.", "Their phone must be on the same Wi-Fi as the TV to play or add a song.", "Su móvil debe estar en el mismo Wi-Fi que la tele para jugar o añadir una canción.");
+        add("Le nom et le mot de passe restent sur cette télé.", "The name and password stay on this TV.", "El nombre y la contraseña se quedan en esta tele.");
         add("Compris", "Got it", "Entendido");
         add("Commencer", "Start", "Empezar");
         add("Tu ajoutais chaque playlist à tes favoris Sonos, une par une, et tu pouvais les retrouver dans « Favoris » sur Pochette.", "You added each playlist to your Sonos favourites, one by one, and found them in “Favourites” on Pochette.", "Añadías cada lista a tus favoritos de Sonos, una por una, y las encontrabas en «Favoritos» en Pochette.");

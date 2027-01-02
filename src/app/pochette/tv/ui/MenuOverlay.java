@@ -304,11 +304,11 @@ public class MenuOverlay extends View {
         invalidate();
     }
 
-    /** Transparency from 0 (almost opaque) to 10 (very transparent). */
+    /** Transparency from 0 (opaque) to 10 (the music shows through a little). */
     public void setTransparency(int t) {
         int v = Math.max(0, Math.min(10, t));
-        railAlpha = 0xFA - v * (0xFA - 0x59) / 10;
-        panelAlpha = 0xF8 - v * (0xF8 - 0x50) / 10;
+        railAlpha = 0xFF - v * (0xFF - 0xD0) / 10;
+        panelAlpha = 0xFF - v * (0xFF - 0xD0) / 10;            // the same in every section: names and covers sit straight on it
         invalidate();
     }
 
@@ -1079,7 +1079,7 @@ public class MenuOverlay extends View {
                 if (f) { fill.setStyle(Paint.Style.STROKE); fill.setStrokeWidth(1.5f * s); fill.setColor(0xFF170D12); c.drawRoundRect(new RectF(rf.left + 12f * s, by + 8f * s, rf.left + 12f * s + qs, by + 8f * s + qs), 6f * s, 6f * s, fill); fill.setStyle(Paint.Style.FILL); }
                 resetTp();
                 tp.setTypeface(f ? bold : regular); tp.setTextSize(16f * s); tp.setColor(f ? 0xFF170D12 : 0xBFFFFFFF);
-                c.drawText(T.t("Wi-Fi invité"), rf.left + 64f * s, by + 8f * s + qs / 2f + 6f * s, tp);
+                c.drawText(T.t("Wi-Fi des invités"), rf.left + 64f * s, by + 8f * s + qs / 2f + 6f * s, tp);
             }
             roomsMark(c, rx + 32f * s, roomsY, s, false, 255);
         }
@@ -1088,7 +1088,7 @@ public class MenuOverlay extends View {
         if (panel && gridNow()) drawGrid(c, W, H, s, rx, rw);
         else if (panel && coversNow()) {
             fill.setShader(null);
-            fill.setColor((Math.max(panelAlpha, 0xF4) << 24) | 0x160E12);           // names straight on it: nothing may show through
+            fill.setColor((panelAlpha << 24) | 0x160E12);
             c.drawRect(rx + rw, 0, W, H, fill);
             covers.draw(c, rows, zone == Z_PANEL ? rowIdx : -1, rx + rw, W, H, s);
         }

@@ -18,7 +18,7 @@ public final class WifiCard {
 
     /** Draws the card with its top-left at (x, y), the QR {@code size} wide; returns the card width. */
     static float draw(Canvas c, float x, float y, float size, String payload, String ssid, Typeface bold, Typeface regular, float s, int alpha) {
-        return drawLabeled(c, x, y, size, payload, T.t("Wi-Fi invité"), ssid, bold, regular, s, alpha);
+        return drawLabeled(c, x, y, size, payload, T.t("Wi-Fi des invités"), ssid, bold, regular, s, alpha);
     }
 
     /** Same card with any two lines under the code (the shared queue uses it). */
