@@ -18,7 +18,7 @@ Testée sur un Chromecast Google TV ; interface en français, anglais et espagno
 - **Volume** : les flèches règlent, un appui coupe le son, un appui long ouvre le volume pièce par pièce.
 - **Sauvegarde et restauration** : Réglages › Sauvegarde et restauration affiche un QR code ; depuis ton téléphone, tu télécharges un fichier avec tes ambiances et réglages, ou tu en restaures un. Il ne contient ni mot de passe ni autorisation de service de musique.
 - **Réorganiser les ambiances** : Ambiances › Réorganiser, OK pour en saisir une, les flèches pour la déplacer. Maintiens OK sur une ambiance pour la modifier ou la supprimer.
-- **Guide** : une courte visite dans l'app de la télécommande et du menu (Réglages › Guide).
+- **Guide** : une courte visite de la télécommande, du menu, de tes services et de la Jam Party, avec les nouveautés en dernière page (Réglages › Guide).
 - **Playlists** : tes services de musique en ronds (Spotify, Deezer, Amazon Music, Apple Music, TIDAL, Qobuz, Navidrome, ta bibliothèque musicale, Sonos Radio), chacun avec tes propres playlists et albums, et tes favoris Sonos en dessous en grille de pochettes. OK en lance un dans les pièces qui jouent déjà, sans toucher au volume, aux pièces ni au fond d'écran. Mets un service par défaut et Playlists s'ouvre directement dessus.
 - **Sonos Radio** : ses stations dans Playlists.
 - **Jam Party** : tes invités scannent un QR code et ajoutent des chansons à la file Sonos depuis leur téléphone, avec Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz ou ton propre serveur Navidrome (voir plus bas).
@@ -29,7 +29,7 @@ Testée sur un Chromecast Google TV ; interface en français, anglais et espagno
 - **Nouvel An** : le 31 décembre, des bandeaux une heure et dix minutes avant minuit, un décompte dans la dernière minute, puis « Bonne année » avec un feu d'artifice (désactivable dans Réglages › Interface).
 - **Ambiance Anniversaire** : tape un prénom et un âge depuis ton téléphone ; l'ambiance démarre avec un écran « Joyeux anniversaire » et des ballons, jusqu'à ce que tu appuies sur Retour.
 - **Historique** : la page d'infos (onglets Musique, Artiste(s), Historique) liste les titres des dernières sessions ; quand la Jam Party peut ajouter des chansons, OK met un titre à suivre ; un QR code le retrouve aussi sur Spotify.
-- **Mode télécommande** : maintiens OK 3 secondes sur l'écran de la musique ; ◀ ▶ changent de titre et ▲ ▼ règlent le volume. Il peut s'activer seul 30 s après le lancement d'une musique (Réglages › Interface).
+- **Mode télécommande** : maintiens OK 3 secondes sur l'écran de la musique ; ◀ ▶ changent de titre et ▲ ▼ règlent le volume. Il peut s'activer seul 30 s après le lancement d'une musique (Réglages › Mode télécommande).
 - **Réorganiser les services et les favoris** : Playlists › Réorganiser, OK pour saisir, les flèches pour déplacer.
 - **Assombrir l'écran** : Affichage › un curseur pour baisser l'image le soir.
 - **À suivre**, choix des pièces, mode économiseur d'écran, horloge quand rien ne joue, et un menu dessiné par l'app (elle te prévient si les sons système de la télé sont actifs, et comment les couper).

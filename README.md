@@ -18,7 +18,7 @@ Tested on a Google TV Chromecast; interface in English, French and Spanish.
 - **Volume**: arrows adjust it, one press mutes, a long press opens a per-room volume panel.
 - **Back up and restore**: Settings › Backup and restore shows a QR code; from your phone, download a file with your ambiances and settings, or restore one. It holds no password and no music service authorisation.
 - **Reorder ambiances**: Ambiances › Rearrange, OK to pick one up, arrows to move it. Hold OK on an ambiance to edit or delete it.
-- **Guide**: a short in-app tour of the remote control and the menu (Settings › Guide).
+- **Guide**: a short in-app tour of the remote control, the menu, your services and Jam Party, with what is new on its last page (Settings › Guide).
 - **Playlists**: your music services as circles (Spotify, Deezer, Amazon Music, Apple Music, TIDAL, Qobuz, Navidrome, your music library, Sonos Radio), each with your own playlists and albums, and your Sonos favourites underneath as a grid of covers. OK plays one in the rooms already playing, without touching volume, rooms or wallpaper. Set a service as default and Playlists opens straight on it.
 - **Sonos Radio**: its stations in Playlists.
 - **Jam Party**: guests scan a QR code and add songs to the Sonos queue from their phone, with Spotify, Apple Music, Deezer, Amazon Music, TIDAL, Qobuz or your own Navidrome server (see below).
@@ -29,7 +29,7 @@ Tested on a Google TV Chromecast; interface in English, French and Spanish.
 - **New Year's Eve**: on 31 December, banners one hour and ten minutes before midnight, a countdown in the last minute, then "Happy New Year" with fireworks (can be turned off in Settings › Interface).
 - **Birthday ambiance**: type a name and an age from your phone; the ambiance starts with a "Happy birthday" screen with balloons, until you press Back.
 - **History**: the info page (tabs Music, Artist(s), History) lists the last sessions' songs; when Jam Party can add songs, OK puts one next in the queue; a QR code also finds it on Spotify.
-- **Remote mode**: hold OK for 3 seconds on the music screen; then ◀ ▶ change track and ▲ ▼ set the volume. Can turn itself on 30 s after music starts (Settings › Interface).
+- **Remote mode**: hold OK for 3 seconds on the music screen; then ◀ ▶ change track and ▲ ▼ set the volume. Can turn itself on 30 s after music starts (Settings › Remote mode).
 - **Rearrange services and favourites**: Playlists › Rearrange, OK to pick one up, arrows to move it.
 - **Dim the screen**: Display › a slider to darken the picture at night.
 - **Up next**, rooms picker, screensaver mode, clock when idle, and a menu drawn by the app (it warns you if the TV's system click sounds are on, and how to turn them off).
