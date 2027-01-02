@@ -33,7 +33,7 @@ import java.util.List;
 public class MenuOverlay extends View {
     public static final int SEC_PLAY = 0, SEC_AMB = 1, SEC_FAV = 2, SEC_ROOMS = 3, SEC_GAMES = 4, SEC_DISPLAY = 5, SEC_SETTINGS = 6, SEC_HELP = 7;
     public static final String[] SEC_NAMES = {"Lecture", "Ambiances", "Playlists", "Pièces", "Party games", "Affichage", "Réglages", "À propos"};
-    private static final int[] SEC_ICONS = {0, 5, 13, 1, 6, 2, 3, 4};
+    static final int[] SEC_ICONS = {0, 5, 13, 1, 6, 2, 3, 4};
 
     /** One ambiance card of the grid. theme = Ambiance.T_*, or -1 for the "new" card. */
     public static final class Card {
@@ -126,8 +126,6 @@ public class MenuOverlay extends View {
 
     public interface Host {
         void onOpen(int section);
-        /** The cursor goes into the section (onOpen also comes when it only passes over its name). */
-        void onEnter(int section);
         List<Row> rows(int section);
         void onChoice(int section, Row row, int index);
         void onActivate(int section, Row row);
@@ -706,7 +704,6 @@ public class MenuOverlay extends View {
                     chipCursor = -1;
                     zone = Z_PANEL;
                     if (rowIdx < 0) rowIdx = 0;
-                    host.onEnter(railIdx);
                 }
             }
             invalidate();

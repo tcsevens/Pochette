@@ -220,7 +220,7 @@ public final class SettingsMenu {
             prefs.resumeOnOpen(!prefs.resumeOnOpen());
         } else if ("guide".equals(id)) {
             if (env.poller() != null) env.poller().services.scanLater();        // the guide shows the services of this Sonos system
-            guideView.open(true);
+            guideView.openFull();
         } else if ("sounds".equals(id)) {
             toggleSystemSounds();
         } else if ("about11".equals(id) || "about12".equals(id)) {

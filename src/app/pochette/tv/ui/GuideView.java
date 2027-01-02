@@ -4,62 +4,63 @@ import app.pochette.tv.core.T;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
 import android.view.KeyEvent;
 import android.view.View;
 
-import java.util.Random;
-
 /**
- * The quick guide: three full-screen pages drawn like hand sketches (how to move around, then what each menu does).
- * Shown once at the first launch, and again from Settings › Guide.
+ * The quick guide: full-screen pages, one idea and one colour each. Shown once at the first launch; from Settings › Guide
+ * with a few more pages. The same look serves The Infiltrators, Apple Music and what is new (see NewsPage).
  */
 public final class GuideView extends View {
     public interface Host {
         void guideClosed();
-        /** No guest Wi-Fi saved yet: the guide ends with a page that offers to set it up. */
         boolean wifiMissing();
-        /** Opens the set-up screen; false when it cannot. */
+        /** Open the set-up screen; true when it is open (the guide waits for it to close). */
         boolean setupWifi();
         boolean setupServices();
         boolean youtube();
-        /** News: a service whose playlists are shown is connected already. */
+        /** A service whose playlists are shown is connected already. */
         boolean servicesReady();
         /** News: to the set-up of the services, then to Playlists. */
         void connectServices();
         void showPlaylists();
     }
 
-    private static final int BG = 0xFF160E12, INK = 0xFFF4ECE0, DIM = 0xFFB0A6A0, ACC = 0xFFF2C66B, CORAL = 0xFFFF7A5C;
-    private int mode;                     // 0 the app's guide, 1 The Infiltrators (how to play, where the game comes from), 2 what Playlists is, 3 Apple Music in it, 4 what is new
-    /** The pages in their order: first how to use Pochette, then what to set up (guest Wi-Fi while none is saved, services), then go. */
-    private static final int NAVIGATE = 0, MENU1 = 1, MENU2 = 2, REMOTE = 3, WIFI = 4, QUEUE = 5, START = 6, NEWS = 7;
-    private static final int[] ALL = {NAVIGATE, MENU1, MENU2, REMOTE, WIFI, QUEUE, START}, NO_WIFI = {NAVIGATE, MENU1, MENU2, REMOTE, QUEUE, START};
-    public static final int NEWS_NUMBER = NewsPage.NUMBER;
-    private int[] order = ALL;
-    private int sel;                      // on a page with buttons: 0 set it up now, 1 go on
-    private int pages() { return mode == 1 ? 2 : mode >= 2 ? 1 : order.length; }
-    private int kind() { return mode == 4 ? NEWS : mode > 0 ? -1 : order[page]; }
-    private boolean choice() { return kind() == WIFI || kind() == QUEUE || kind() == NEWS; }
-    private void turn(int p) { page = p; sel = 0; invalidate(); }
+    private static final int WELCOME = 0, MENU = 1, SERVICES = 2, GUESTS = 3, REMOTE = 4, BAR = 5, START = 6, NEWS = 7, RULES = 8, CREDITS = 9, APPLE = 10;
+    private static final int[] FIRST = {WELCOME, MENU, SERVICES, GUESTS, START}, FULL = {WELCOME, MENU, SERVICES, GUESTS, REMOTE, BAR, START, NEWS};
+    private static final int[][] COLOURS = {{0xFF0B1F6B, 0xFF3A0CA3, 0xFFA01FC4}, {0xFF05445E, 0xFF0A7D8C, 0xFF14B8A6}, {0xFF3A0CA3, 0xFF7B1FE0, 0xFFE0287D}, {0xFF7A0F3C, 0xFFE0287D, 0xFFFF8A3D},
+            {0xFF16213E, 0xFF33418F, 0xFF5B7CFF}, {0xFF16213E, 0xFF33418F, 0xFF5B7CFF}, {0xFF8A2A06, 0xFFF0641E, 0xFFFFB02E}, null,
+            {0xFF2B0A12, 0xFF7A1C22, 0xFFC0392B}, {0xFF2B0A12, 0xFF7A1C22, 0xFFC0392B}, {0xFF4A0618, 0xFFC2183B, 0xFFFA5A6E}};
+    private static final int WHITE = 0xFFFFFFFF, SOFT = 0xDDFFFFFF, YELLOW = 0xFFFFE14D, DARK = 0xFF2A0845, NIGHT = 0xFF120A1F;
 
-    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+    public static final int NEWS_NUMBER = NewsPage.NUMBER;
+    private int[] order = FIRST;
+    private int page, sel;                                          // sel: on a page with two buttons, the one chosen
+
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), stroke = new Paint(Paint.ANTI_ALIAS_FLAG), picture = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF rf = new RectF();
     private final Path path = new Path();
-    private final Random rnd = new Random();
-    private final Typeface bold = Typeface.create("sans-serif", Typeface.BOLD);
-    private final Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-    private final Typeface regular = Typeface.create("sans-serif", Typeface.NORMAL);
+    private final Typeface bold = Typeface.create("sans-serif", Typeface.BOLD), medium = Typeface.create("sans-serif-medium", Typeface.NORMAL),
+            regular = Typeface.create("sans-serif", Typeface.NORMAL);
+    private final Icons icons = new Icons();
+    private final ServiceLogos logos;
+    private final NewsPage news;
     private Host host;
-    private int page;
-    private float s = 1f;
 
     public GuideView(Context c) {
         super(c);
         news = new NewsPage(c);
+        logos = new ServiceLogos(c);
         setFocusable(false);
         setSoundEffectsEnabled(false);
         setVisibility(GONE);
@@ -71,28 +72,24 @@ public final class GuideView extends View {
     public void setHost(Host h) { host = h; }
     public boolean active() { return getVisibility() == VISIBLE; }
 
-    public void open() { open(false); }
-
-    /** {@code news}: with what is new as its last page (not at the first launch, where everything is). */
-    public void open(boolean news) {
-        mode = 0; page = 0; sel = 0;
-        order = host != null && host.wifiMissing() ? ALL : NO_WIFI;
-        if (news) { order = java.util.Arrays.copyOf(order, order.length + 1); order[order.length - 1] = NEWS; }
-        setVisibility(VISIBLE); invalidate();
-    }
-
+    private void show(int... pages) { order = pages; setVisibility(VISIBLE); turn(0); }
+    /** The guide of the first launch. */
+    public void open() { show(FIRST); }
+    /** The same from the settings, with what is good to know later and what is new. */
+    public void openFull() { show(FULL); }
     /** The Infiltrators: its rules, then where the game comes from (credits). */
-    public void openInfiltrators() { mode = 1; page = 0; setVisibility(VISIBLE); invalidate(); }
-
-    /** The section Playlists, shown once, the first time it is opened; renamed: it was « Favoris » here before. */
-    public void openPlaylists(boolean renamed) { mode = 2; page = 0; this.renamed = renamed; setVisibility(VISIBLE); invalidate(); }
-    private boolean renamed;
+    public void openInfiltrators() { show(RULES, CREDITS); }
     /** Why the circle of Apple Music only holds favourites: shown at its first opening, then from its button. */
-    public void openApple() { mode = 3; page = 0; setVisibility(VISIBLE); invalidate(); }
-
-    private final NewsPage news;
+    public void openApple() { show(APPLE); }
     /** What is new, once after the update to a big version. */
-    public void openNews() { mode = 4; page = 0; sel = 0; setVisibility(VISIBLE); invalidate(); }
+    public void openNews() { show(NEWS); }
+
+    private int kind() { return order[page]; }
+    private boolean last() { return page == order.length - 1; }
+    private boolean wifi() { return host != null && host.wifiMissing(); }
+    private boolean ready() { return host != null && host.servicesReady(); }
+    private boolean choice() { return kind() == SERVICES || kind() == NEWS || kind() == GUESTS && wifi(); }
+    private void turn(int p) { page = p; sel = kind() == SERVICES && ready() ? 1 : 0; invalidate(); }
 
     public void close() {
         if (!active()) return;
@@ -107,15 +104,15 @@ public final class GuideView extends View {
         else if (choice() && code == KeyEvent.KEYCODE_DPAD_RIGHT && sel == 0) { sel = 1; invalidate(); }
         else if (choice() && code == KeyEvent.KEYCODE_DPAD_LEFT && sel == 1) { sel = 0; invalidate(); }
         else if (kind() == NEWS && ok && sel == 0) {
-            boolean ready = host != null && host.servicesReady();
+            boolean ready = ready();
             close();
             if (host != null) { if (ready) host.showPlaylists(); else host.connectServices(); }
         } else if (choice() && ok && sel == 0) {
             int k = kind();
             turn(page + 1);                                  // the guide comes back there once the set-up screen is closed
-            if (host != null && (k == WIFI ? host.setupWifi() : host.setupServices())) setVisibility(GONE);
+            if (host != null && (k == GUESTS ? host.setupWifi() : host.setupServices())) setVisibility(GONE);
         } else if (code == KeyEvent.KEYCODE_DPAD_RIGHT || code == KeyEvent.KEYCODE_DPAD_DOWN || ok) {
-            if (page < pages() - 1) turn(page + 1); else if (ok) close();
+            if (!last()) turn(page + 1); else if (ok) close();
         } else if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_UP) {
             if (page > 0) turn(page - 1);
         }
@@ -124,541 +121,336 @@ public final class GuideView extends View {
     /** Back from a set-up screen opened by one of its pages. */
     public void resume() { setVisibility(VISIBLE); invalidate(); }
 
-    // ---------------------------------------------------------------- sketch helpers (1080-high design units)
-
-    private void line(Canvas c, float x1, float y1, float x2, float y2, int col, float w, float j) {
-        for (int pass = 0; pass < 2; pass++) {
-            int n = Math.max(2, (int) (Math.hypot(x2 - x1, y2 - y1) / 40f));
-            path.reset();
-            for (int i = 0; i <= n; i++) {
-                float t = i / (float) n;
-                float x = x1 + (x2 - x1) * t + (rnd.nextFloat() * 2 - 1) * j;
-                float y = y1 + (y2 - y1) * t + (rnd.nextFloat() * 2 - 1) * j;
-                if (i == 0) path.moveTo(x * s, y * s); else path.lineTo(x * s, y * s);
-            }
-            stroke.setColor(col); stroke.setStrokeWidth(w * s);
-            c.drawPath(path, stroke);
-        }
-    }
-
-    private void rect(Canvas c, float x0, float y0, float x1, float y1, int col, float w, float j) {
-        line(c, x0, y0, x1, y0, col, w, j); line(c, x1, y0, x1, y1, col, w, j);
-        line(c, x1, y1, x0, y1, col, w, j); line(c, x0, y1, x0, y0, col, w, j);
-    }
-
-    private void circle(Canvas c, float cx, float cy, float r, int col, float w) {
-        for (int pass = 0; pass < 2; pass++) {
-            path.reset();
-            for (int i = 0; i <= 40; i++) {
-                double a = i / 40.0 * 2 * Math.PI + (rnd.nextFloat() - 0.5f) * 0.1;
-                float rr = r + (rnd.nextFloat() * 2 - 1) * 2.5f;
-                float x = (float) (cx + rr * Math.cos(a)), y = (float) (cy + rr * Math.sin(a));
-                if (i == 0) path.moveTo(x * s, y * s); else path.lineTo(x * s, y * s);
-            }
-            stroke.setColor(col); stroke.setStrokeWidth(w * s);
-            c.drawPath(path, stroke);
-        }
-    }
-
-    /** Open arrow head: u, d, l or r. */
-    private void tri(Canvas c, float cx, float cy, char dir, int col, float size) {
-        float a = size, b = size * 0.7f, d = size * 0.8f;
-        switch (dir) {
-            case 'u': line(c, cx - a, cy + b, cx, cy - d, col, 4, 1.5f); line(c, cx, cy - d, cx + a, cy + b, col, 4, 1.5f); break;
-            case 'd': line(c, cx - a, cy - b, cx, cy + d, col, 4, 1.5f); line(c, cx, cy + d, cx + a, cy - b, col, 4, 1.5f); break;
-            case 'l': line(c, cx + b, cy - a, cx - d, cy, col, 4, 1.5f); line(c, cx - d, cy, cx + b, cy + a, col, 4, 1.5f); break;
-            default: line(c, cx - b, cy - a, cx + d, cy, col, 4, 1.5f); line(c, cx + d, cy, cx - b, cy + a, col, 4, 1.5f);
-        }
-    }
-
-    private void txt(Canvas c, String t, float x, float y, float size, int col, Typeface tf, Paint.Align al) {
-        tp.setTypeface(tf); tp.setTextSize(size * s); tp.setColor(col); tp.setTextAlign(al);
-        c.drawText(t, x * s, y * s, tp);
-    }
-
-    /** Wrapped paragraph; returns the y where the next block can start. */
-    private float para(Canvas c, float x, float y, String head, String body, float maxW) {
-        txt(c, head, x, y + 34, 40, ACC, bold, Paint.Align.LEFT);
-        float yy = y + 56 + 14;
-        tp.setTypeface(regular); tp.setTextSize(29 * s);
-        String rest = body;
-        while (rest.length() > 0) {
-            int n = tp.breakText(rest, true, maxW * s, null);
-            if (n < rest.length()) {
-                int sp = rest.lastIndexOf(' ', n);
-                if (sp > 0) n = sp;
-            }
-            String ln = rest.substring(0, n).trim();
-            txt(c, ln, x, yy, 29, INK, regular, Paint.Align.LEFT);
-            rest = rest.substring(n).trim();
-            yy += 38;
-        }
-        return yy + 16;
-    }
-
-    // ---------------------------------------------------------------- pages
+    // ---------------------------------------------------------------- drawing, in 1080-high design units
 
     @Override protected void onDraw(Canvas c) {
         int W = getWidth(), H = getHeight();
         if (kind() == NEWS) {
-            news.draw(c, W, H, sel, host != null && host.servicesReady(), pages() > 1 ? (page + 1) + " / " + pages() : null);
+            news.draw(c, W, H, sel, ready(), order.length > 1 ? (page + 1) + " / " + order.length : null);
             postInvalidateDelayed(33);
             return;
         }
-        s = H / 1080f;
-        float w = W / s;                       // width in design units
-        rnd.setSeed(1234L + page * 77L);       // same strokes at every redraw
-        fill.setColor(BG);
-        c.drawRect(0, 0, W, H, fill);
-
-        String[] titles = mode == 1 ? new String[]{T.t("The Infiltrators : les règles"), T.t("D'où vient ce jeu")}
-                : new String[]{T.t("Bienvenue dans Pochette"), T.t("Le menu (1/2)"), T.t("Le menu (2/2)"), T.t("Le mode télécommande"), T.t("Wi-Fi des invités"), T.t("Tes services de contenus"), T.t("À toi de jouer !")};
-        if (mode == 2) titles = new String[]{renamed ? T.t("Favoris fait peau neuve et devient Playlists") : T.t("Tes playlists, directement ici")};
-        if (mode == 3) titles = new String[]{T.t("Apple Music, un cas à part")};
-        txt(c, titles[mode > 0 ? page : kind()], 110, 140, 64, INK, bold, Paint.Align.LEFT);
-        line(c, 110, 170, 560, 170, ACC, 5, 2);
-        if (pages() > 1) txt(c, (page + 1) + " / " + pages(), w - 110, 118, 30, DIM, medium, Paint.Align.RIGHT);
-
-        if (mode == 1 && page == 0) pageRules(c, w);
-        else if (mode == 1) pageCredits(c, w);
-        else if (mode == 2) pagePlaylists(c, w);
-        else if (mode == 3) pageApple(c, w);
-        else if (kind() == NAVIGATE) pageNavigate(c, w);
-        else if (kind() == MENU1) pageMenuReading(c, w);
-        else if (kind() == REMOTE) pageRemote(c, w);
-        else if (kind() == WIFI) pageWifi(c, w);
-        else if (kind() == QUEUE) pageQueue(c, w);
-        else if (kind() == START) pageStart(c, w);
-        else pageMenu(c, w, new int[]{4, 5, 6, 7}, new String[]{"Party games", "Affichage", "Réglages", "À propos"},
-                new String[]{T.t("La section des party games : blind test, quiz et autres, à jouer avec tes invités."),
-                        T.t("Tout se configure ici : style, vinyle, paroles, fond d'écran, horloge, transparence. Tu peux tout tester en direct."),
-                        T.t("Lancement automatique, langue, services de contenus, Wi-Fi des invités, et ce Guide."),
-                        T.t("Version, crédits et vie privée.")},
-                "", false);
-
-        String nav = choice() ? T.t("◀ ▶ : choisir   ·   OK : valider   ·   Retour : fermer")
-                : page < pages() - 1 ? T.t("▶ ou OK : suivant   ·   Retour : fermer")
-                : pages() == 1 ? T.t("OK ou Retour : fermer")
-                : T.t("◀ : précédent   ·   OK ou Retour : fermer");
-        txt(c, nav, w - 110, 1030, 26, DIM, regular, Paint.Align.RIGHT);
-    }
-
-    /** Playlists: the services as circles over the covers of the favourites, and what changes. */
-    private void pagePlaylists(Canvas c, float w) {
-        rect(c, 120, 290, 820, 740, INK, 5, 3);                             // television
-        rect(c, 146, 316, 794, 714, DIM, 3, 2);
-        line(c, 420, 780, 520, 780, INK, 5, 2);
-        line(c, 470, 740, 470, 780, INK, 5, 2);
-        for (int i = 0; i < 5; i++) {
-            float cx = 226 + i * 122;
-            circle(c, cx, 402, 42, i == 1 ? ACC : CORAL, i == 1 ? 6 : 4);
-            note(c, cx - 4, 410, i == 1 ? ACC : INK, 0.8f);
-        }
-        line(c, 186, 486, 330, 486, INK, 4, 1);
-        for (int i = 0; i < 4; i++) {
-            float x = 186 + i * 148;
-            rect(c, x, 520, x + 122, 642, i % 2 == 0 ? ACC : CORAL, 4, 2);
-            line(c, x, 668, x + 90, 668, DIM, 4, 1);
-        }
-        float x = 920, mw = w - 110 - x, y = 250;
-        y = para(c, x, y, T.t("Tes services au même endroit"), T.t("Spotify, Deezer, Amazon Music, TIDAL et Qobuz, mais aussi Navidrome et ta Bibliothèque musicale Sonos. Ouvre un rond : tes playlists et tes albums sont là."), mw);
-        y = para(c, x, y, T.t("Directement dans Pochette"), T.t("Plus besoin d'ajouter tes playlists aux favoris Sonos. L'ancienne méthode marche toujours : tes favoris sont juste en dessous, et c'est le chemin pour Apple Music."), mw);
-        y = para(c, x, y, T.t("Ajouter un service"), T.t("Ceux que tu as déjà connectés apparaissent tout seuls. Pour les autres, choisis « Ajouter un service », en haut de Playlists."), mw);
-        para(c, x, y, T.t("Ton préféré en premier"), T.t("Dans un service, choisis « Mettre par défaut » : Playlists s'ouvrira directement dessus."), mw);
-    }
-
-    /** Apple Music: a star in the Sonos app on the phone, and the playlist is on the TV. */
-    private void pageApple(Canvas c, float w) {
-        rrect(c, 120, 320, 340, 760, 34, INK, 5);                            // the Sonos app: the playlist and its star
-        rect(c, 156, 370, 304, 518, CORAL, 4, 2);
-        note(c, 224, 462, INK, 1.2f);
-        line(c, 156, 556, 290, 556, INK, 4, 1);
-        line(c, 156, 584, 250, 584, DIM, 3, 1);
-        star(c, 230, 668, 42, ACC);
-        waves(c, 380, 540, CORAL, 3);
-        rect(c, 500, 400, 820, 690, INK, 5, 3);                             // the TV: its circle and the covers
-        line(c, 600, 690, 600, 716, INK, 5, 2); line(c, 720, 690, 720, 716, INK, 5, 2);
-        circle(c, 556, 462, 28, ACC, 5);
-        note(c, 553, 468, ACC, 0.55f);
-        for (int i = 0; i < 3; i++) {
-            float x = 530 + i * 90;
-            rect(c, x, 530, x + 74, 604, i == 0 ? CORAL : DIM, 4, 2);
-            line(c, x, 628, x + 52, 628, DIM, 3, 1);
-        }
-        float x = 920, mw = w - 110 - x, y = 250;
-        y = para(c, x, y, T.t("Une limitation d'Apple"), T.t("Malheureusement, Apple ne laisse pas Pochette lire directement tes playlists, comme le font les autres services. Cette limitation vient d'eux."), mw);
-        y = para(c, x, y, T.t("Ce que tu trouves ici"), T.t("Uniquement ce que tu as ajouté d'Apple Music à tes favoris Sonos, dans l'application Sonos."), mw);
-        y = para(c, x, y, T.t("Ajouter une playlist"), T.t("Dans l'application Sonos, ouvre ta playlist, puis ⋯ › « Ajouter à Mes favoris Sonos ». Elle apparaît ensuite ici."), mw);
-        para(c, x, y, T.t("Et la Jam Party ?"), T.t("Apple Music y marche normalement : tes invités cherchent dans tout le catalogue."), mw);
-    }
-
-    private void star(Canvas c, float cx, float cy, float r, int col) {
-        for (int i = 0; i < 10; i++) {
-            double a = -Math.PI / 2 + i * Math.PI / 5, b = a + Math.PI / 5;
-            float k = i % 2 == 0 ? r : r * 0.45f, n = i % 2 == 0 ? r * 0.45f : r;
-            line(c, cx + (float) Math.cos(a) * k, cy + (float) Math.sin(a) * k, cx + (float) Math.cos(b) * n, cy + (float) Math.sin(b) * n, col, 4, 1);
-        }
-    }
-
-    private void pageNavigate(Canvas c, float w) {
-        // television
-        rect(c, 120, 300, 820, 720, INK, 5, 3);
-        rect(c, 150, 330, 790, 690, DIM, 3, 2);
-        rect(c, 200, 400, 420, 620, CORAL, 4, 2);
-        circle(c, 310, 510, 60, ACC, 3);
-        line(c, 480, 440, 710, 440, INK, 5, 1.5f);
-        line(c, 480, 500, 650, 500, INK, 5, 1.5f);
-        line(c, 480, 555, 680, 555, INK, 5, 1.5f);
-        line(c, 420, 760, 520, 760, INK, 5, 2);
-        line(c, 470, 720, 470, 760, INK, 5, 2);
-        // remote
-        float cx = 1030, cy = 560;
-        rect(c, cx - 140, cy - 210, cx + 140, cy + 230, INK, 5, 3);
-        circle(c, cx, cy - 40, 64, ACC, 4);
-        txt(c, "OK", cx, cy - 40 + 11, 32, ACC, bold, Paint.Align.CENTER);
-        tri(c, cx, cy - 130, 'u', INK, 20); tri(c, cx, cy + 50, 'd', INK, 20);
-        tri(c, cx - 102, cy - 40, 'l', INK, 16); tri(c, cx + 102, cy - 40, 'r', INK, 16);
-        rect(c, cx - 50, cy + 110, cx + 50, cy + 160, DIM, 3, 2);
-        txt(c, T.t("Retour"), cx, cy + 142, 22, DIM, medium, Paint.Align.CENTER);
-        // legend
-        float x = 1260, mw = w - 110 - x, y = 270;
-        y = para(c, x, y, T.t("OK ou ▶"), T.t("Ouvre les commandes de lecture."), mw);
-        y = para(c, x, y, T.t("◀"), T.t("Ouvre le menu de gauche."), mw);
-        y = para(c, x, y, T.t("▲ ▼ (menu fermé)"), T.t("Change le style d'affichage."), mw);
-        y = para(c, x, y, T.t("◀ ▶ maintenu"), T.t("Recule ou avance dans la chanson."), mw);
-        para(c, x, y, T.t("Retour"), T.t("Ferme le menu ou revient en arrière."), mw);
-        txt(c, T.t("Tu retrouveras ce guide à tout moment dans Réglages › Guide."), 110, 985, 28, DIM, regular, Paint.Align.LEFT);
-    }
-
-    /** Page 2/4: reduced menu rail, Lecture last, and a sketch of the bottom control bar. */
-    private void pageMenuReading(Canvas c, float w) {
+        float s = H / 1080f, w = W / s;
         c.save();
-        c.translate(48 * s, 79 * s);
-        c.scale(0.62f, 0.62f);
-        float x0 = 130, y0 = 260;
-        rect(c, x0 - 30, y0 - 40, x0 + 400, y0 + 8 * 88 - 20, DIM, 3, 2);
-        for (int i = 0; i < MenuOverlay.SEC_NAMES.length; i++) {
-            float y = y0 + i * 88;
-            boolean on = i < 4;
-            if (on) rect(c, x0 - 10, y - 8, x0 + 380, y + 62, CORAL, 5, 2);
-            circle(c, x0 + 32, y + 27, 16, on ? CORAL : DIM, 3);
-            txt(c, T.t(MenuOverlay.SEC_NAMES[i]), x0 + 75, y + 27 + 12, 34, on ? INK : DIM, on ? bold : regular, Paint.Align.LEFT);
+        c.scale(s, s);
+        fill.setColor(WHITE);
+        fill.setShader(new LinearGradient(0, 0, w, 620, COLOURS[kind()], new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, w, 1080, fill);
+        fill.setShader(null);
+        switch (kind()) {
+            case WELCOME: welcome(c, w); break;
+            case MENU: menu(c, w); break;
+            case SERVICES: services(c, w); break;
+            case GUESTS: guests(c, w); break;
+            case REMOTE: remoteMode(c, w); break;
+            case BAR: bar(c, w); break;
+            case START: start(c, w); break;
+            case RULES: rules(c, w); break;
+            case CREDITS: credits(c, w); break;
+            default: apple(c, w);
+        }
+        float x = kind() == MENU ? 470 : 110;
+        if (order.length > 1) for (int i = 0; i < order.length; i++) {
+            float dw = i == page ? 46 : 14;
+            box(c, x, 992, dw, 14, 7, i == page ? YELLOW : 0x66FFFFFF);
+            x += dw + 14;
+        }
+        if (order.length > 1) x += 20;
+        text(c, T.t("Retour : fermer"), x, 1008, 26, regular, 0xB3FFFFFF);
+        buttons(c, w);
+        c.restore();
+    }
+
+    private void buttons(Canvas c, float w) {
+        String a, b = null;
+        if (kind() == SERVICES) { a = ready() ? T.t("Ajouter un service") : T.t("Connecter mes services"); b = ready() ? T.t("Suivant") : T.t("Plus tard"); }
+        else if (kind() == GUESTS && wifi()) { a = T.t("Enregistrer mon Wi-Fi"); b = T.t("Plus tard"); }
+        else a = kind() == APPLE ? T.t("Compris") : !last() ? T.t("Suivant") : kind() == START ? T.t("Commencer") : T.t("Fermer");
+        float right = w - 100;
+        if (b != null) right = button(c, right, b, sel == 1) - 26;
+        button(c, right, a, b == null || sel == 0);
+    }
+
+    /** Ends at {@code right}; returns where it starts. */
+    private float button(Canvas c, float right, String t, boolean on) {
+        float bw = width(t, 32, bold) + 88, x = right - bw, y = 944;
+        if (on) box(c, x - 7, y - 7, bw + 14, 94, 47, YELLOW);
+        box(c, x, y, bw, 80, 40, on ? WHITE : 0x33FFFFFF);
+        text(c, t, x + 44, y + 51, 32, bold, on ? DARK : WHITE);
+        return x;
+    }
+
+    private void box(Canvas c, float x, float y, float bw, float bh, float r, int col) {
+        fill.setColor(col);
+        rf.set(x, y, x + bw, y + bh);
+        c.drawRoundRect(rf, r, r, fill);
+    }
+    private void frame(Canvas c, float x, float y, float bw, float bh, float r, int col, float pen) {
+        stroke.setColor(col); stroke.setStrokeWidth(pen);
+        rf.set(x, y, x + bw, y + bh);
+        c.drawRoundRect(rf, r, r, stroke);
+    }
+    private void disc(Canvas c, float x, float y, float r, int col) { fill.setColor(col); c.drawCircle(x, y, r, fill); }
+    private void line(Canvas c, int col, float pen, float... xy) {
+        path.reset();
+        path.moveTo(xy[0], xy[1]);
+        for (int i = 2; i < xy.length; i += 2) path.lineTo(xy[i], xy[i + 1]);
+        stroke.setColor(col); stroke.setStrokeWidth(pen);
+        c.drawPath(path, stroke);
+    }
+    private void shape(Canvas c, int col, float... xy) {
+        path.reset();
+        path.moveTo(xy[0], xy[1]);
+        for (int i = 2; i < xy.length; i += 2) path.lineTo(xy[i], xy[i + 1]);
+        path.close();
+        fill.setColor(col);
+        c.drawPath(path, fill);
+    }
+    private void cover(Canvas c, int i, float x, float y, float side) {
+        rf.set(x, y, x + side, y + side);
+        c.drawBitmap(news.covers()[i % news.covers().length], null, rf, picture);
+    }
+
+    private void pen(float size, Typeface tf, int col) { tp.setTextSize(size); tp.setTypeface(tf); tp.setColor(col); }
+    private float width(String t, float size, Typeface tf) { pen(size, tf, 0); return tp.measureText(t); }
+    private void text(Canvas c, String t, float x, float y, float size, Typeface tf, int col) { pen(size, tf, col); c.drawText(t, x, y, tp); }
+    private void end(Canvas c, String t, float right, float y, float size, Typeface tf, int col) { text(c, t, right - width(t, size, tf), y, size, tf, col); }
+    private float block(Canvas c, String t, float x, float y, float bw, float size, Typeface tf, int col) { return block(c, t, x, y, bw, size, tf, col, Layout.Alignment.ALIGN_NORMAL); }
+    /** Wrapped text from its top; returns where it ends. */
+    private float block(Canvas c, String t, float x, float y, float bw, float size, Typeface tf, int col, Layout.Alignment al) {
+        pen(size, tf, col);
+        StaticLayout l = new StaticLayout(t, tp, Math.round(bw), al, tf == bold ? 1f : 1.12f, 0f, false);
+        c.save();
+        c.translate(x, y);
+        l.draw(c);
+        c.restore();
+        return y + l.getHeight();
+    }
+    /** Small yellow line, then the title; returns where the text goes. */
+    private float head(Canvas c, String tag, String title, float x, float y, float bw, float size) {
+        tp.setLetterSpacing(0.1f);
+        text(c, tag, x, y + 28, 27, bold, kind() == START ? WHITE : YELLOW);
+        tp.setLetterSpacing(0f);
+        return block(c, title, x - 3, y + 44, bw, size, bold, WHITE) + 18;
+    }
+    private float note(Canvas c, String t, float x, float y, float bw) { return block(c, t, x, y, bw, 27, regular, 0xD0FFFFFF) + 20; }
+    /** A yellow number, a name and what it means. */
+    private float row(Canvas c, String n, String name, String t, float x, float y, float bw) {
+        disc(c, x + 28, y + 30, 28, YELLOW);
+        text(c, n, x + 28 - width(n, 30, bold) / 2, y + 41, 30, bold, DARK);
+        text(c, name, x + 80, y + 34, 34, bold, WHITE);
+        return block(c, t, x + 80, y + 46, bw - 80, 28, regular, SOFT) + 24;
+    }
+
+    // ---------------------------------------------------------------- pages
+
+    private void welcome(Canvas c, float w) {
+        float y = head(c, T.t("TA TÉLÉCOMMANDE"), T.t("Bienvenue sur Pochette"), 110, 290, 660, 84);
+        block(c, T.t("Quatre gestes, et c'est tout : voici ce que fait ta télécommande."), 110, y, 620, 34, regular, SOFT);
+        remote(c, w - 700, T.t("Le menu"), T.t("La barre de lecture"), T.t("OK ou ▶"), T.t("Le style d'affichage"), T.t("Revenir"));
+    }
+
+    /** The remote in the middle of {@code cx}, and what its keys do; back: null when it has nothing special. */
+    private void remote(Canvas c, float cx, String left, String right, String rightKey, String up, String back) {
+        float top = 110, cy = top + 250;
+        fill.setColor(WHITE);
+        fill.setShader(new LinearGradient(0, top, 0, top + 760, 0xFF3B3350, 0xFF15101F, Shader.TileMode.CLAMP));
+        rf.set(cx - 170, top, cx + 170, top + 760);
+        c.drawRoundRect(rf, 90, 90, fill);
+        fill.setShader(null);
+        frame(c, cx - 170, top, 340, 760, 90, 0x33FFFFFF, 3);
+        int lead = 0x88FFFFFF;
+        line(c, lead, 3, cx, cy - 124, cx, cy - 190, cx + 208, cy - 190);
+        line(c, lead, 3, cx + 132, cy, cx + 208, cy);
+        line(c, lead, 3, cx - 132, cy, cx - 208, cy);
+        disc(c, cx, cy, 132, 0xFF0C0814);
+        disc(c, cx, cy, 56, YELLOW);
+        text(c, "OK", cx - width("OK", 38, bold) / 2, cy + 13, 38, bold, DARK);
+        shape(c, WHITE, cx, cy - 112, cx + 16, cy - 88, cx - 16, cy - 88);
+        shape(c, WHITE, cx, cy + 112, cx + 16, cy + 88, cx - 16, cy + 88);
+        shape(c, WHITE, cx - 112, cy, cx - 88, cy - 16, cx - 88, cy + 16);
+        shape(c, WHITE, cx + 112, cy, cx + 88, cy - 16, cx + 88, cy + 16);
+        if (back != null) line(c, lead, 3, cx - 108, cy + 240, cx - 208, cy + 240);
+        disc(c, cx - 70, cy + 240, 38, 0xFF0C0814);
+        disc(c, cx + 70, cy + 240, 38, 0xFF0C0814);
+        line(c, WHITE, 6, cx - 60, cy + 227, cx - 78, cy + 240, cx - 60, cy + 253);
+        end(c, left, cx - 226, cy - 4, 33, bold, WHITE); end(c, "◀", cx - 226, cy + 36, 27, regular, SOFT);
+        text(c, right, cx + 226, cy - 4, 33, bold, WHITE); text(c, rightKey, cx + 226, cy + 36, 27, regular, SOFT);
+        text(c, up, cx + 226, cy - 186, 33, bold, WHITE); text(c, "▲ ▼", cx + 226, cy - 146, 27, regular, SOFT);
+        if (back != null) { end(c, back, cx - 226, cy + 236, 33, bold, WHITE); end(c, T.t("Retour"), cx - 226, cy + 276, 27, regular, SOFT); }
+    }
+
+    /** The menu as it is on screen, and next to each line what it holds. */
+    private void menu(Canvas c, float w) {
+        fill.setColor(0xE6080507);
+        c.drawRect(0, 0, 375, 1080, fill);
+        String[] names = MenuOverlay.SEC_NAMES, what = {T.t("Pause, volume, titres à suivre et minuteur"), T.t("Musique, pièces, volume et fond d'écran en un clic"),
+                T.t("Tes playlists et tes albums, service par service"), T.t("Là où le son est diffusé"), T.t("Blind test, quiz et autres jeux avec tes invités"),
+                T.t("Style, paroles, fond d'écran et horloge"), T.t("Services, langue, Wi-Fi des invités et ce guide"), T.t("Version, crédits et vie privée")};
+        float x = 470, y = head(c, T.t("LE MENU"), T.t("◀ l'ouvre à tout moment"), x, 46, w - 110 - x, 64), step = 91, top = y + 12;
+        tp.setLetterSpacing(0.15f);
+        text(c, "POCHETTE", 48, top - 20, 20, medium, 0x80FFFFFF);
+        tp.setLetterSpacing(0f);
+        for (int i = 0; i < names.length; i++) {
+            float cy = top + i * step + 40;
+            boolean on = i == 0;
+            if (on) box(c, 27, cy - 40, 321, 80, 21, WHITE);
+            int fg = on ? 0xFF170D12 : 0xE6FFFFFF;
+            icons.icon(c, MenuOverlay.SEC_ICONS[i], 67, cy, 33, fg);
+            text(c, T.t(names[i]), 108, cy + 10, 27, on ? bold : regular, fg);
+            line(c, 0x77FFFFFF, 3, 372, cy, 440, cy);
+            disc(c, 440, cy, 8, YELLOW);
+            text(c, what[i], x, cy + 11, 32, medium, WHITE);
+        }
+    }
+
+    private void services(Canvas c, float w) {
+        float bw = 880, y = head(c, T.t("TES SERVICES"), T.t("Toute ta musique au même endroit"), 110, 120, bw, 84);
+        y = block(c, T.t("Connecte tes services une seule fois : tes playlists et tes albums arrivent dans Playlists, les ambiances, les party games et la Jam Party."), 110, y, bw, 34, regular, SOFT) + 28;
+        y = note(c, T.t("Apple Music : ajoute tes playlists à tes favoris Sonos, elles apparaissent ici. Apple ne laisse pas Pochette les lire directement."), 110, y, bw);
+        y = note(c, T.t("Bon à savoir : l'UPnP doit être activé dans l'app Sonos."), 110, y, bw);
+        if (host != null && host.youtube()) note(c, T.t("YouTube Music n'est pas pris en charge."), 110, y, bw);
+        String[] all = {"spotify", "tidal", "qobuz", "deezer", "amazon", "navidrome", "library", "apple"};
+        int[][] at = {{1235, 245, 105}, {1475, 200, 85}, {1710, 330, 100}, {1150, 500, 90}, {1410, 480, 120}, {1670, 570, 90}, {1265, 740, 85}, {1505, 755, 95}};
+        for (int i = 0; i < all.length; i++) logos.draw(c, all[i], w - 1920 + at[i][0], at[i][1], at[i][2]);
+    }
+
+    private void guests(Canvas c, float w) {
+        float bw = 800, y = head(c, "JAM PARTY", T.t("Tes invités choisissent aussi"), 110, 120, bw, 84);
+        y = block(c, T.t("Ils scannent le QR code de la télé et ajoutent leurs chansons, sans appli ni compte."), 110, y, bw - 60, 34, regular, SOFT) + 30;
+        y = block(c, T.t("Le Wi-Fi des invités"), 110, y, bw, 32, bold, WHITE) + 6;
+        note(c, T.t("Leur téléphone doit être sur le même Wi-Fi que la télé. Enregistre ton réseau une fois, et Pochette affiche un QR code pour s'y connecter, sans donner le mot de passe."), 110, y, bw - 60);
+        c.save();
+        c.rotate(-5, w - 800, 470);
+        box(c, w - 965, 305, 330, 330, 30, WHITE);
+        QrDraw.draw(c, "Pochette, Jam Party", w - 945, 325, 290, DARK, 0xFFE0287D);
+        c.restore();
+        c.save();
+        c.rotate(5, w - 385, 480);
+        phone(c, w - 560, 130, 360, 700);
+        box(c, w - 528, 178, 296, 56, 28, 0x33FFFFFF);
+        text(c, T.t("Chercher une chanson"), w - 504, 215, 23, regular, SOFT);
+        for (int i = 0; i < 6; i++) {
+            float y0 = 262 + i * 88;
+            cover(c, i * 5 + 2, w - 528, y0, 64);
+            box(c, w - 446, y0 + 14, 140 - i % 3 * 24, 12, 6, WHITE);
+            box(c, w - 446, y0 + 38, 92 - i % 2 * 20, 10, 5, 0x77FFFFFF);
+            disc(c, w - 256, y0 + 32, 22, YELLOW);
+            line(c, DARK, 4, w - 265, y0 + 32, w - 247, y0 + 32); line(c, DARK, 4, w - 256, y0 + 23, w - 256, y0 + 41);
         }
         c.restore();
-        float x = 460, mw = w - 110 - x, y = 205;
-        y = para(c, x, y, T.t("Ambiances"), T.t("Des présélections en un clic : la musique de tes services ou de tes favoris, les pièces, le volume, le fond d'écran et le style d'affichage sont mémorisés ensemble. Le mode Météo en est une : le fond d'écran s'adapte seul selon la météo et l'heure de chez toi."), mw);
-        y = para(c, x, y, T.t("Playlists"), T.t("Les playlists et albums de tes services, et tes favoris Sonos. Ton préféré peut s'ouvrir en premier."), mw);
-        y = para(c, x, y, T.t("Pièces"), T.t("Choisis où le son est diffusé, et tes pièces par défaut (▶)."), mw);
-        y = para(c, x, y, T.t("Lecture"), T.t("La barre du bas commande la musique, comme dessiné ci-dessous."), mw);
-
-        // bottom bar sketch, as the real bar: rooms over the "i" (left), controls, volume, up next,
-        // a divider, then the timer and the shared queue (right)
-        float by = y - 4;
-        rrect(c, x, by, w - 110, by + 84, 14, DIM, 3);
-        float cy = by + 42;
-        txt(c, "■ SALON", x + 26, by + 24, 15, DIM, medium, Paint.Align.LEFT);
-        float iy = cy + 13;                                   // the "i": a small square bubble, low on the left
-        rect(c, x + 34, iy - 14, x + 62, iy + 14, INK, 3, 1);
-        line(c, x + 37, iy + 14, x + 31, iy + 22, INK, 3, 0.5f);
-        txt(c, "i", x + 48, iy + 9, 22, INK, bold, Paint.Align.CENTER);
-        tri(c, x + 130, cy, 'l', INK, 14); tri(c, x + 152, cy, 'l', INK, 14);
-        circle(c, x + 230, cy, 26, ACC, 4);
-        tri(c, x + 234, cy, 'r', ACC, 14);
-        tri(c, x + 310, cy, 'r', INK, 14); tri(c, x + 332, cy, 'r', INK, 14);
-        for (int i = 0; i < 5; i++) rect(c, x + 410 + i * 30, cy - 14, x + 432 + i * 30, cy + 14, i < 3 ? ACC : DIM, 4, 1.5f);
-        txt(c, T.t("À SUIVRE"), x + 630, cy - 8, 22, DIM, medium, Paint.Align.LEFT);
-        txt(c, T.t("Titre suivant — Artiste"), x + 630, cy + 24, 26, INK, regular, Paint.Align.LEFT);
-        line(c, x + 1150, cy - 26, x + 1150, cy + 26, DIM, 3, 0.5f);      // divider
-        float ax = x + 1215, fx = x + 1295;
-        circle(c, ax, cy + 3, 16, INK, 4);                                 // timer (alarm clock)
-        line(c, ax, cy - 6, ax, cy + 3, INK, 4, 1); line(c, ax, cy + 3, ax + 7, cy + 7, INK, 4, 1);
-        line(c, ax - 15, cy - 19, ax - 7, cy - 12, INK, 4, 1); line(c, ax + 15, cy - 19, ax + 7, cy - 12, INK, 4, 1);
-        line(c, ax - 22, cy + 34, ax + 22, cy + 34, ACC, 4, 1);
-        circle(c, fx - 12, cy + 10, 5, INK, 4); circle(c, fx + 4, cy + 7, 5, INK, 4);   // shared queue: two notes and a plus
-        line(c, fx - 7, cy + 10, fx - 7, cy - 10, INK, 3, 0.5f); line(c, fx + 9, cy + 7, fx + 9, cy - 13, INK, 3, 0.5f);
-        line(c, fx - 7, cy - 10, fx + 9, cy - 13, INK, 4, 0.5f);
-        line(c, fx + 14, cy - 12, fx + 26, cy - 12, INK, 3, 0.5f); line(c, fx + 20, cy - 18, fx + 20, cy - 6, INK, 3, 0.5f);
-
-        float[] tx = {x + 230, x + 480, x + 820, ax};
-        for (float t : tx) line(c, t, by + 90, t, by + 118, CORAL, 4, 1);
-        line(c, fx + 4, by + 90, fx + 4, by + 152, CORAL, 4, 1);          // longer: its label sits one row lower
-        float ly = by + 150;
-        txt(c, T.t("Pause, suivant"), tx[0], ly, 26, INK, regular, Paint.Align.CENTER);
-        txt(c, T.t("Flèches ▲ ▼ : volume"), tx[1], ly, 26, INK, regular, Paint.Align.CENTER);
-        txt(c, T.t("Un appui : muet"), tx[1], ly + 34, 26, INK, regular, Paint.Align.CENTER);
-        txt(c, T.t("Appui long : volume de toutes les pièces"), tx[1], ly + 68, 26, INK, regular, Paint.Align.CENTER);
-        txt(c, T.t("Titres à suivre"), tx[2], ly, 26, INK, regular, Paint.Align.CENTER);
-        tp.setTypeface(regular); tp.setTextSize(26 * s);
-        float half = tp.measureText(T.t("Minuteur")) / s / 2f;              // a long word stays clear of the next line
-        txt(c, T.t("Minuteur"), Math.min(tx[3], fx - 8 - half), ly, 26, INK, regular, Paint.Align.CENTER);
-        txt(c, T.t("Jam Party"), fx + 4, ly + 34, 26, INK, regular, Paint.Align.CENTER);
     }
 
-    private void pageMenu(Canvas c, float w, int[] hl, String[] heads, String[] bodies, String footer, boolean closing) {
-        float x0 = 130, y0 = 260;
-        rect(c, x0 - 30, y0 - 40, x0 + 400, y0 + 8 * 88 - 20, DIM, 3, 2);
-        for (int i = 0; i < MenuOverlay.SEC_NAMES.length; i++) {
-            float y = y0 + i * 88;
-            boolean on = false;
-            for (int h : hl) if (h == i) on = true;
-            if (on) rect(c, x0 - 10, y - 8, x0 + 380, y + 62, CORAL, 5, 2);
-            circle(c, x0 + 32, y + 27, 16, on ? CORAL : DIM, 3);
-            txt(c, T.t(MenuOverlay.SEC_NAMES[i]), x0 + 75, y + 27 + 12, 34, on ? INK : DIM, on ? bold : regular, Paint.Align.LEFT);
-        }
-        float x = 720, mw = w - 110 - x, y = 240;
-        for (int i = 0; i < heads.length; i++) y = para(c, x, y, T.t(heads[i]), bodies[i], mw);
-        if (footer.length() > 0) txt(c, footer, 110, 985, 28, DIM, regular, Paint.Align.LEFT);
+    private void phone(Canvas c, float x, float y, float pw, float ph) { box(c, x, y, pw, ph, 50, NIGHT); frame(c, x, y, pw, ph, 50, 0x55FFFFFF, 8); }
+
+    private void start(Canvas c, float w) {
+        float y = head(c, T.t("C'EST PARTI"), T.t("À toi de jouer !"), 110, 290, 740, 92);
+        y = block(c, T.t("Lance une playlist depuis le menu Playlists, ou depuis l'app Sonos de ton téléphone. Pochette s'occupe du reste."), 110, y, 720, 34, regular, WHITE) + 28;
+        note(c, T.t("Retrouve ce guide à tout moment dans Réglages › Guide."), 110, y, 720);
+        float x = w - 970;
+        box(c, x - 10, 180, 880, 520, 26, 0xFF0A0610);
+        fill.setColor(WHITE);
+        fill.setShader(new LinearGradient(x, 190, x + 860, 690, 0xFF2B1055, 0xFFC0392B, Shader.TileMode.CLAMP));
+        rf.set(x, 190, x + 860, 690);
+        c.drawRoundRect(rf, 16, 16, fill);
+        fill.setShader(null);
+        cover(c, 0, x + 60, 290, 300);
+        tp.setLetterSpacing(0.15f);
+        text(c, T.t("SALON"), x + 410, 372, 22, medium, 0xB3FFFFFF);
+        tp.setLetterSpacing(0f);
+        text(c, T.t("Ta chanson"), x + 410, 438, 54, bold, WHITE);
+        text(c, T.t("Ton artiste"), x + 410, 486, 32, regular, SOFT);
+        box(c, x + 410, 540, 380, 8, 4, 0x55FFFFFF); box(c, x + 410, 540, 170, 8, 4, YELLOW);
+        box(c, x + 130, 740, 600, 78, 39, NIGHT);
+        frame(c, x + 130, 740, 600, 78, 39, 0x33FFFFFF, 3);
     }
 
-    /** Rounded sketchy rectangle. */
-    private void rrect(Canvas c, float x0, float y0, float x1, float y1, float r, int col, float w) {
-        for (int pass = 0; pass < 2; pass++) {
-            path.reset();
-            boolean first = true;
-            float[][] arcs = {{x1 - r, y0 + r, -90, 0}, {x1 - r, y1 - r, 0, 90}, {x0 + r, y1 - r, 90, 180}, {x0 + r, y0 + r, 180, 270}};
-            for (float[] a : arcs) {
-                for (int i = 0; i <= 8; i++) {
-                    double ang = Math.toRadians(a[2] + (a[3] - a[2]) * i / 8.0);
-                    float x = (float) (a[0] + r * Math.cos(ang)) + (rnd.nextFloat() * 2 - 1) * 2;
-                    float y = (float) (a[1] + r * Math.sin(ang)) + (rnd.nextFloat() * 2 - 1) * 2;
-                    if (first) { path.moveTo(x * s, y * s); first = false; } else path.lineTo(x * s, y * s);
-                }
-            }
-            path.close();
-            stroke.setColor(col); stroke.setStrokeWidth(w * s);
-            c.drawPath(path, stroke);
-        }
+    private void remoteMode(Canvas c, float w) {
+        float bw = 600, y = head(c, T.t("MODE TÉLÉCOMMANDE"), T.t("La musique au bout des doigts"), 110, 150, bw, 70);
+        y = block(c, T.t("Garde OK appuyé 3 secondes sur l'écran de la musique : les flèches changent de titre et règlent le volume."), 110, y, bw, 33, regular, SOFT) + 28;
+        y = note(c, T.t("OK ouvre toujours le menu. Refais le même geste pour arrêter le mode."), 110, y, bw);
+        note(c, T.t("Réglages › Mode télécommande peut l'activer tout seul, 30 secondes après le début de la musique."), 110, y, bw);
+        remote(c, w - 620, T.t("Titre précédent"), T.t("Titre suivant"), "▶", T.t("Le volume"), null);
     }
 
-    private void waves(Canvas c, float cx, float cy, int col, int n) {
-        for (int i = 0; i < n; i++) {
-            float r = 26 + i * 26;
-            path.reset();
-            for (int a = -40; a <= 40; a += 8) {
-                double ang = Math.toRadians(a);
-                float x = (float) (cx + r * Math.cos(ang)) + (rnd.nextFloat() - 0.5f) * 3;
-                float y = (float) (cy + r * Math.sin(ang)) + (rnd.nextFloat() - 0.5f) * 3;
-                if (a == -40) path.moveTo(x * s, y * s); else path.lineTo(x * s, y * s);
-            }
-            stroke.setColor(col); stroke.setStrokeWidth(4 * s);
-            c.drawPath(path, stroke);
+    private void bar(Canvas c, float w) {
+        float y = head(c, T.t("LA BARRE DE LECTURE"), T.t("Tout pour piloter la musique"), 110, 80, w - 220, 84);
+        block(c, T.t("OK ou ▶ sur l'écran de la musique l'affiche en bas."), 110, y, w - 220, 34, regular, SOFT);
+        float x = 110, bw = w - 220, top = 400, cy = top + 65;
+        box(c, x, top, bw, 130, 30, 0xCC0D0A1A);
+        float[] at = {x + bw * 0.13f, x + bw * 0.37f, x + bw * 0.59f, x + bw * 0.775f, x + bw * 0.925f};
+        line(c, WHITE, 5, at[0] - 106, cy - 14, at[0] - 122, cy, at[0] - 106, cy + 14); line(c, WHITE, 5, at[0] - 86, cy - 14, at[0] - 102, cy, at[0] - 86, cy + 14);
+        disc(c, at[0], cy, 42, YELLOW);
+        box(c, at[0] - 13, cy - 16, 9, 32, 3, DARK); box(c, at[0] + 4, cy - 16, 9, 32, 3, DARK);
+        line(c, WHITE, 5, at[0] + 86, cy - 14, at[0] + 102, cy, at[0] + 86, cy + 14); line(c, WHITE, 5, at[0] + 106, cy - 14, at[0] + 122, cy, at[0] + 106, cy + 14);
+        for (int i = 0; i < 5; i++) box(c, at[1] - 91 + i * 38, cy - 17, 30, 34, 7, i < 3 ? YELLOW : 0x55FFFFFF);
+        text(c, T.t("À SUIVRE"), at[2] - 90, cy - 14, 20, medium, 0xB3FFFFFF);
+        text(c, T.t("Titre suivant"), at[2] - 90, cy + 24, 30, regular, WHITE);
+        stroke.setColor(WHITE); stroke.setStrokeWidth(5);
+        c.drawCircle(at[3], cy + 4, 20, stroke);
+        line(c, WHITE, 5, at[3], cy - 8, at[3], cy + 4, at[3] + 9, cy + 9); line(c, WHITE, 5, at[3] - 21, cy - 18, at[3] - 11, cy - 25); line(c, WHITE, 5, at[3] + 21, cy - 18, at[3] + 11, cy - 25);
+        disc(c, at[4] - 16, cy + 14, 7, WHITE); disc(c, at[4] + 5, cy + 10, 7, WHITE);
+        line(c, WHITE, 4, at[4] - 11, cy + 14, at[4] - 11, cy - 15, at[4] + 10, cy - 19, at[4] + 10, cy + 10);
+        line(c, WHITE, 4, at[4] + 22, cy - 10, at[4] + 38, cy - 10); line(c, WHITE, 4, at[4] + 30, cy - 18, at[4] + 30, cy - 2);
+        String[] n = {T.t("Lecture"), T.t("Volume"), T.t("À suivre"), T.t("Minuteur"), "Jam Party"},
+                d = {T.t("Pause, précédent, suivant"), T.t("▲ ▼ pour régler, OK pour couper, OK maintenu pour toutes les pièces"), T.t("Les prochains titres"), T.t("Coupe la musique"), T.t("Le QR code des invités")};
+        float[] wide = {360, 400, 300, 240, 230};
+        for (int i = 0; i < n.length; i++) {
+            line(c, YELLOW, 4, at[i], top + 146, at[i], top + 172);
+            text(c, n[i], at[i] - width(n[i], 32, bold) / 2, top + 218, 32, bold, WHITE);
+            block(c, d[i], at[i] - wide[i] / 2, top + 232, wide[i], 27, regular, SOFT, Layout.Alignment.ALIGN_CENTER);
         }
+        block(c, T.t("◀ ▶ maintenu sur l'écran de la musique : recule ou avance dans la chanson."), 110, 826, w - 220, 29, regular, SOFT);
     }
 
-    private void note(Canvas c, float x, float y, int col, float k) {
-        float r = 11 * k;
-        circle(c, x, y, r * 0.8f, col, 6 * k);
-        line(c, x + r - 2, y, x + r - 2, y - 46 * k, col, 5, 1);
-        line(c, x + r - 2, y - 46 * k, x + r + 20 * k, y - 28 * k, col, 5, 1);
+    private void rules(Canvas c, float w) {
+        float bw = 860, y = head(c, "THE INFILTRATORS", T.t("Démasque les traîtres"), 110, 50, bw, 74) + 6;
+        y = row(c, "1", T.t("Deux camps"), T.t("Les loyaux sont les plus nombreux. Les traîtres se connaissent et cachent un chef. Ton téléphone te donne ton rôle en secret."), 110, y, bw);
+        y = row(c, "2", T.t("À chaque tour"), T.t("Le meneur propose un second et la table vote. Si c'est oui, le duo choisit en secret la carte posée."), 110, y, bw);
+        y = row(c, "3", T.t("Pour gagner"), T.t("Loyaux : 5 cartes loyales, ou éliminer le chef. Traîtres : 6 cartes traîtresses, ou faire élire leur chef second après 3 cartes traîtresses."), 110, y, bw);
+        note(c, T.t("De 5 à 10 joueurs. Un thème change les noms et les images, jamais les règles."), 110, y, bw);
+        cards(c, w - 850, 260, T.t("Loyaux"), 5, 2, 0xFFFFD27A);
+        cards(c, w - 850, 530, T.t("Traîtres"), 6, 3, 0xFFFF6B57);
+    }
+    private void cards(Canvas c, float x, float y, String name, int n, int done, int col) {
+        text(c, name, x, y, 30, bold, WHITE);
+        for (int i = 0; i < n; i++) { box(c, x + i * 126, y + 22, 110, 154, 14, i < done ? col : 0x33000000); frame(c, x + i * 126, y + 22, 110, 154, 14, col, 3); }
     }
 
-    private void satellite(Canvas c, float cx, float y0) {
-        rrect(c, cx - 34, y0, cx + 34, y0 + 170, 16, INK, 5);
-        circle(c, cx, y0 + 46, 14, DIM, 3); circle(c, cx, y0 + 112, 22, DIM, 3);
-        line(c, cx - 24, y0 + 170, cx + 24, y0 + 170, INK, 5, 1.5f); line(c, cx, y0 + 170, cx, y0 + 195, INK, 5, 1.5f);
+    private void credits(Canvas c, float w) {
+        float bw = w - 220, y = head(c, "THE INFILTRATORS", T.t("D'où vient ce jeu"), 110, 80, bw, 84) + 10;
+        y = row(c, "1", "Secret Hitler", T.t("The Infiltrators reprend la mécanique de Secret Hitler, créé par Mike Boxleiter, Tommy Maranges, Max Temkin et Mac Schubert (Goat, Wolf & Cabbage), et distribué par ses auteurs sous licence Creative Commons BY-NC-SA 4.0. Il s'inscrit aussi dans la famille des jeux à rôles cachés comme Mafia (Dimitri Davidoff, 1986) et Les Loups-garous."), 110, y, bw);
+        y = row(c, "2", T.t("Réécrit et original"), T.t("Les règles ont été réécrites, et les thèmes, textes et illustrations sont originaux. Ce jeu n'est ni affilié ni approuvé par les auteurs de Secret Hitler. Merci à eux d'avoir rendu leur jeu libre."), 110, y, bw);
+        y = row(c, "3", T.t("Ressources libres"), T.t("Ressources libres utilisées : polices Playfair Display et UnifrakturMaguntia (licence OFL), Special Elite et Mountains of Christmas (licence Apache 2.0) ; noms des rennes : poème A Visit from St. Nicholas (1823), domaine public."), 110, y, bw);
+        note(c, T.t("Retrouve ces pages avec le « i » du dossier The Infiltrators."), 110, y + 6, bw);
     }
 
-    /** The Infiltrators, page 1/2: the rules of the hidden-role game of the Games menu. */
-    private void pageRules(Canvas c, float w) {
-        // the two boards: 5 spaces for the loyal side, 6 for the traitors, a few cards already played
-        txt(c, T.t("Loyaux"), 130, 300, 30, ACC, bold, Paint.Align.LEFT);
-        for (int i = 0; i < 5; i++) {
-            rect(c, 130 + i * 100, 320, 210 + i * 100, 430, ACC, 4, 2);
-            if (i < 2) rect(c, 146 + i * 100, 338, 194 + i * 100, 412, ACC, 3, 1);
-        }
-        txt(c, T.t("Traîtres"), 130, 500, 30, CORAL, bold, Paint.Align.LEFT);
-        for (int i = 0; i < 6; i++) {
-            rect(c, 130 + i * 100, 520, 210 + i * 100, 630, CORAL, 4, 2);
-            if (i < 3) rect(c, 146 + i * 100, 538, 194 + i * 100, 612, CORAL, 3, 1);
-        }
-        // two phones voting yes / no
-        for (int k = 0; k < 2; k++) {
-            float px = 200 + k * 230, py = 690;
-            rrect(c, px, py, px + 130, py + 230, 22, INK, 4);
-            circle(c, px + 65, py + 115, 34, k == 0 ? ACC : CORAL, 4);
-            if (k == 0) { line(c, px + 48, py + 117, px + 62, py + 132, ACC, 5, 1); line(c, px + 62, py + 132, px + 86, py + 100, ACC, 5, 1); }
-            else { line(c, px + 50, py + 100, px + 80, py + 130, CORAL, 5, 1); line(c, px + 80, py + 100, px + 50, py + 130, CORAL, 5, 1); }
-        }
-        float x = 760, mw = w - 110 - x, y = 230;
-        y = para(c, x, y, T.t("Deux camps"), T.t("Les loyaux sont les plus nombreux. Les traîtres se connaissent et cachent un chef. Chacun découvre son rôle en secret sur son téléphone."), mw);
-        y = para(c, x, y, T.t("Chaque tour"), T.t("Le meneur propose un second et toute la table vote. Si c'est oui, le duo choisit en secret la carte posée : loyale ou traîtresse."), mw);
-        y = para(c, x, y, T.t("Pour gagner"), T.t("Loyaux : 5 cartes loyales, ou éliminer le chef. Traîtres : 6 cartes traîtresses, ou faire élire leur chef second après 3 cartes traîtresses."), mw);
-        txt(c, T.t("De 5 à 10 joueurs. Un thème change les noms et les images, jamais les règles."), 110, 985, 28, DIM, regular, Paint.Align.LEFT);
+    private void apple(Canvas c, float w) {
+        float bw = 760, y = head(c, "APPLE MUSIC", T.t("Un petit détour par tes favoris"), 110, 90, bw, 80);
+        y = block(c, T.t("Apple ne laisse pas Pochette lire tes playlists. Cette limite vient d'eux, mais il y a une solution :"), 110, y, bw, 33, regular, SOFT) + 28;
+        y = row(c, "1", T.t("Dans l'app Sonos"), T.t("Ouvre ta playlist, puis ⋯ › « Ajouter à Mes favoris Sonos »."), 110, y, bw);
+        y = row(c, "2", T.t("Dans Pochette"), T.t("Elle apparaît dans le rond Apple Music."), 110, y, bw);
+        note(c, T.t("La Jam Party marche normalement : tes invités cherchent dans tout le catalogue."), 110, y, bw);
+        float x = w - 960;
+        phone(c, x, 170, 330, 620);
+        cover(c, 4, x + 65, 226, 200);
+        box(c, x + 50, 456, 230, 14, 7, WHITE); box(c, x + 95, 484, 140, 10, 5, 0x77FFFFFF);
+        box(c, x + 32, 560, 266, 58, 29, YELLOW);
+        float tw = width(T.t("Favoris Sonos"), 23, bold);
+        text(c, T.t("Favoris Sonos"), x + 165 - tw / 2 + 14, 597, 23, bold, DARK);
+        star(c, x + 165 - tw / 2 - 8, 588, 13);
+        line(c, YELLOW, 9, x + 352, 480, x + 404, 480); line(c, YELLOW, 9, x + 384, 460, x + 404, 480, x + 384, 500);
+        box(c, x + 430, 270, 450, 420, 26, 0xFF0A0610); box(c, x + 440, 280, 430, 400, 16, NIGHT);
+        logos.draw(c, "apple", x + 510, 350, 40);
+        for (int i = 0; i < 6; i++) cover(c, new int[]{4, 9, 1, 6, 3, 10}[i], x + 470 + i % 3 * 128, 416 + i / 3 * 126, 112);
     }
-
-    /** The Infiltrators, page 2/2: where the game comes from, and the free resources it uses. */
-    private void pageCredits(Canvas c, float w) {
-        // an open rule book, and a heart: thanks to the authors who made their game free
-        float bx = 140, by = 330;
-        rrect(c, bx, by, bx + 250, by + 330, 14, INK, 5);
-        rrect(c, bx + 250, by, bx + 500, by + 330, 14, INK, 5);
-        line(c, bx + 250, by + 10, bx + 250, by + 320, DIM, 4, 1);
-        for (int i = 0; i < 6; i++) {
-            line(c, bx + 34, by + 60 + i * 40, bx + 216 - (i % 3) * 30, by + 60 + i * 40, DIM, 4, 1.5f);
-            line(c, bx + 284, by + 60 + i * 40, bx + 466 - ((i + 1) % 3) * 30, by + 60 + i * 40, DIM, 4, 1.5f);
+    private void star(Canvas c, float cx, float cy, float r) {
+        float[] xy = new float[20];
+        for (int i = 0; i < 10; i++) {
+            double a = -Math.PI / 2 + i * Math.PI / 5;
+            float k = i % 2 == 0 ? r : r * 0.45f;
+            xy[i * 2] = cx + (float) Math.cos(a) * k; xy[i * 2 + 1] = cy + (float) Math.sin(a) * k;
         }
-        path.reset();
-        float hx = 390, hy = 760, r = 34;
-        path.moveTo(hx * s, (hy + r * 1.6f) * s);
-        path.cubicTo((hx - r * 2.2f) * s, (hy + r * 0.2f) * s, (hx - r * 1.2f) * s, (hy - r * 1.4f) * s, hx * s, (hy - r * 0.4f) * s);
-        path.cubicTo((hx + r * 1.2f) * s, (hy - r * 1.4f) * s, (hx + r * 2.2f) * s, (hy + r * 0.2f) * s, hx * s, (hy + r * 1.6f) * s);
-        stroke.setColor(CORAL); stroke.setStrokeWidth(5 * s);
-        c.drawPath(path, stroke);
-        float x = 760, mw = w - 110 - x, y = 230;
-        y = para(c, x, y, "Secret Hitler", T.t("The Infiltrators reprend la mécanique de Secret Hitler, créé par Mike Boxleiter, Tommy Maranges, Max Temkin et Mac Schubert (Goat, Wolf & Cabbage), et distribué par ses auteurs sous licence Creative Commons BY-NC-SA 4.0. Il s'inscrit aussi dans la famille des jeux à rôles cachés comme Mafia (Dimitri Davidoff, 1986) et Les Loups-garous."), mw);
-        y = para(c, x, y, T.t("Réécrit et original"), T.t("Les règles ont été réécrites, et les thèmes, textes et illustrations sont originaux. Ce jeu n'est ni affilié ni approuvé par les auteurs de Secret Hitler. Merci à eux d'avoir rendu leur jeu libre."), mw);
-        y = para(c, x, y, T.t("Ressources libres"), T.t("Ressources libres utilisées : polices Playfair Display et UnifrakturMaguntia (licence OFL), Special Elite et Mountains of Christmas (licence Apache 2.0) ; noms des rennes : poème A Visit from St. Nicholas (1823), domaine public."), mw);
-        txt(c, T.t("Retrouve ces pages avec le « i » du dossier The Infiltrators."), 110, 985, 28, DIM, regular, Paint.Align.LEFT);
-    }
-
-    /** The shared queue: a guest's phone sends a song into the queue on the TV; which services, how to start, what it needs. */
-    private void pageQueue(Canvas c, float w) {
-        float px = 120, py = 330;                                      // phone: a search box and songs with a « + »
-        rrect(c, px, py, px + 220, py + 440, 34, INK, 5);
-        rrect(c, px + 24, py + 44, px + 196, py + 84, 10, ACC, 4);
-        circle(c, px + 46, py + 62, 8, ACC, 3); line(c, px + 52, py + 68, px + 60, py + 76, ACC, 3, 0.5f);
-        for (int i = 0; i < 4; i++) {
-            float y = py + 128 + i * 68;
-            line(c, px + 28, y, px + 126 - (i % 2) * 24, y, INK, 4, 1); line(c, px + 28, y + 20, px + 96, y + 20, DIM, 3, 1);
-            rect(c, px + 152, y - 14, px + 192, y + 26, CORAL, 3, 1);
-            line(c, px + 162, y + 6, px + 182, y + 6, CORAL, 4, 0.5f); line(c, px + 172, y - 4, px + 172, y + 16, CORAL, 4, 0.5f);
-        }
-        waves(c, 360, 550, CORAL, 3);                                  // to the queue on the TV
-        rect(c, 480, 400, 800, 690, INK, 5, 3);
-        line(c, 580, 690, 580, 716, INK, 5, 2); line(c, 700, 690, 700, 716, INK, 5, 2);
-        for (int i = 0; i < 4; i++) {                                  // the services of Playlists
-            circle(c, 536 + i * 69, 456, 25, i == 0 ? ACC : CORAL, i == 0 ? 5 : 4);
-            note(c, 533 + i * 69, 462, i == 0 ? ACC : INK, 0.5f);
-        }
-        for (int i = 0; i < 3; i++) {                                  // the queue, with the songs of the guests
-            float y = 532 + i * 54;
-            rect(c, 506, y - 14, 542, y + 22, i == 0 ? ACC : i == 1 ? CORAL : DIM, 3, 1);
-            line(c, 562, y + 4, i == 1 ? 760 : 730 - i * 20, y + 4, i > 1 ? DIM : INK, 4, 1);
-        }
-        note(c, 860, 470, ACC, 1f);
-        para(c, 120, 800, T.t("Bon à savoir"), T.t("Active l'UPnP dans l'app Sonos. Pour la Jam Party, lance d'abord une musique depuis Playlists.")
-                + (host != null && host.youtube() ? " " + T.t("YouTube Music n'est pas pris en charge.") : ""), 740);
-        float x = 960, mw = w - 110 - x, y = 230;
-        y = para(c, x, y, T.t("Connecte-les une seule fois"), T.t("Tes playlists et tes albums arrivent dans Playlists. Et pendant la Jam Party, tes invités cherchent leurs chansons dans ces mêmes services : ils scannent le QR code de la télé, sans appli ni compte."), mw);
-        y = para(c, x, y, T.t("Choisis les tiens"), T.t("Spotify, Deezer, Amazon Music, TIDAL, Qobuz ou ton serveur Navidrome : la télé te guide, un QR code à la fois."), mw);
-        y = para(c, x, y, T.t("Et Apple Music ?"), T.t("Apple ne laisse pas Pochette lire tes playlists. Ajoute-les à tes favoris Sonos : tu les retrouveras dans Playlists. La Jam Party, elle, marche normalement."), mw);
-        buttons(c, x, y + 20, T.t("Continuer"), T.t("Tu pourras le faire plus tard dans Réglages › Tes services de contenus."));
-    }
-
-    /** « Configurer maintenant » and the way on, with where to find the setting later. */
-    private void buttons(Canvas c, float x, float by, String on1, String later) {
-        String[] b = {T.t("Configurer maintenant"), on1};
-        float bx = x;
-        for (int i = 0; i < 2; i++) {
-            tp.setTypeface(bold); tp.setTextSize(32 * s);
-            float bw = tp.measureText(b[i]) / s + 80;
-            boolean on = sel == i;
-            fill.setColor(on ? ACC : 0x22FFFFFF);
-            c.drawRoundRect(new android.graphics.RectF(bx * s, by * s, (bx + bw) * s, (by + 76) * s), 38 * s, 38 * s, fill);
-            txt(c, b[i], bx + bw / 2f, by + 50, 32, on ? BG : INK, bold, Paint.Align.CENTER);
-            bx += bw + 30;
-        }
-        txt(c, later, x, by + 126, 26, DIM, regular, Paint.Align.LEFT);
-    }
-
-    /** The remote mode: OK held 3 s on the music screen, then the arrows control the music of the whole house. */
-    private void pageRemote(Canvas c, float w) {
-        float cx = 560, cy = 590;
-        rect(c, cx - 150, cy - 230, cx + 150, cy + 250, INK, 5, 3);
-        circle(c, cx, cy - 40, 70, ACC, 4);
-        txt(c, "OK", cx, cy - 40 + 12, 34, ACC, bold, Paint.Align.CENTER);
-        tri(c, cx, cy - 165, 'u', INK, 20); tri(c, cx, cy + 85, 'd', INK, 20);
-        tri(c, cx - 125, cy - 40, 'l', INK, 16); tri(c, cx + 125, cy - 40, 'r', INK, 16);
-        float x = 900, mw = w - 110 - x, y = 250;
-        y = para(c, x, y, T.t("OK maintenu 3 secondes"), T.t("Sur l'écran de la musique : active ou désactive le mode. Une petite icône de télécommande s'affiche en bas à gauche tant qu'il est actif."), mw);
-        y = para(c, x, y, T.t("◀ ▶"), T.t("Titre précédent, titre suivant."), mw);
-        y = para(c, x, y, T.t("▲ ▼"), T.t("Volume des pièces qui diffusent la musique, toutes ensemble."), mw);
-        para(c, x, y, T.t("Bon à savoir"), T.t("OK ouvre toujours le menu. Le mode ne touche ni aux jeux ni aux menus, et s'arrête quand tu quittes Pochette. Réglages › Mode télécommande peut l'activer seul 30 s après le lancement d'une musique."), mw);
-    }
-
-    /** Last page while no guest Wi-Fi is saved: set it up now, or later (Réglages › Wi-Fi des invités). */
-    private void pageWifi(Canvas c, float w) {
-        // the TV shows a QR code; Wi-Fi waves go from it to a phone, which connects
-        rect(c, 110, 360, 540, 650, INK, 5, 3);                       // television
-        line(c, 250, 650, 250, 678, INK, 5, 2); line(c, 400, 650, 400, 678, INK, 5, 2);
-        float qx = 235, qy = 395, cell = 20;                         // QR code: 9 × 9 cells, three corner eyes
-        fill.setStyle(Paint.Style.FILL);
-        fill.setColor(INK);
-        c.drawRect(qx * s - 8 * s, qy * s - 8 * s, (qx + 9 * cell + 8) * s, (qy + 9 * cell + 8) * s, fill);
-        fill.setColor(BG);
-        int[][] eyes = {{0, 0}, {0, 6}, {6, 0}};
-        long bits = 0x5A3C96E1B4D27L;
-        for (int r = 0; r < 9; r++) for (int k = 0; k < 9; k++) {
-            boolean eye = (r < 3 && k < 3) || (r < 3 && k > 5) || (r > 5 && k < 3);
-            if (eye) continue;
-            if (((bits >> ((r * 9 + k) % 50)) & 1) == 0) continue;
-            c.drawRect((qx + k * cell + 2) * s, (qy + r * cell + 2) * s, (qx + (k + 1) * cell - 2) * s, (qy + (r + 1) * cell - 2) * s, fill);
-        }
-        for (int[] e : eyes) {
-            float ex = qx + e[1] * cell, ey = qy + e[0] * cell;
-            c.drawRect(ex * s, ey * s, (ex + 3 * cell) * s, (ey + 3 * cell) * s, fill);
-            fill.setColor(INK);
-            c.drawRect((ex + 6) * s, (ey + 6) * s, (ex + 3 * cell - 6) * s, (ey + 3 * cell - 6) * s, fill);
-            fill.setColor(BG);
-            c.drawRect((ex + 14) * s, (ey + 14) * s, (ex + 3 * cell - 14) * s, (ey + 3 * cell - 14) * s, fill);
-        }
-        waves(c, 560, 505, CORAL, 3);                                  // they stop before the phone
-        float px = 660, py = 360;                                      // smartphone, upright
-        rrect(c, px, py, px + 170, py + 340, 30, INK, 5);
-        rrect(c, px + 12, py + 14, px + 158, py + 326, 20, DIM, 3);
-        rrect(c, px + 58, py + 22, px + 112, py + 36, 7, INK, 3);
-        line(c, px + 60, py + 314, px + 110, py + 314, INK, 5, 1);
-        float wx = px + 85, wy = py + 200;                             // on its screen: the Wi-Fi sign, joined
-        for (int i = 0; i < 3; i++) {
-            float r = 22 + i * 20;
-            path.reset();
-            for (int a = -135; a <= -45; a += 9) {
-                double ang = Math.toRadians(a);
-                float x = (float) (wx + r * Math.cos(ang)), y = (float) (wy + r * Math.sin(ang));
-                if (a == -135) path.moveTo(x * s, y * s); else path.lineTo(x * s, y * s);
-            }
-            stroke.setColor(ACC); stroke.setStrokeWidth(5 * s);
-            c.drawPath(path, stroke);
-        }
-        fill.setColor(ACC);
-        c.drawCircle(wx * s, (wy - 4) * s, 7 * s, fill);
-        line(c, px + 62, py + 248, px + 78, py + 264, ACC, 5, 1);     // ✓
-        line(c, px + 78, py + 264, px + 110, py + 232, ACC, 5, 1);
-        float x = 900, mw = w - 110 - x, y = 250;
-        y = para(c, x, y, T.t("Optionnel, mais pratique"), T.t("Pour les jeux et la Jam Party, les téléphones de tes invités doivent être sur le même Wi-Fi que la télé."), mw);
-        y = para(c, x, y, T.t("Un seul scan"), T.t("Enregistre le réseau invités une fois : Pochette affichera un petit QR code pour s'y connecter, sans donner le mot de passe."), mw);
-        buttons(c, x, y + 40, T.t("Plus tard"), T.t("Tu pourras le faire plus tard dans Réglages › Wi-Fi des invités."));
-    }
-
-    private void pageStart(Canvas c, float w) {
-        // smartphone -> television with a record, around it a sound system
-        float px = 130, py = 350;
-        rrect(c, px, py, px + 190, py + 400, 34, INK, 5);
-        rrect(c, px + 12, py + 14, px + 178, py + 386, 24, DIM, 3);
-        rrect(c, px + 61, py + 22, px + 129, py + 38, 8, INK, 3);
-        line(c, px + 65, py + 374, px + 125, py + 374, INK, 5, 1);
-        rect(c, px + 36, py + 78, px + 154, py + 196, CORAL, 4, 2);
-        circle(c, px + 95, py + 137, 26, ACC, 3);
-        line(c, px + 36, py + 226, px + 130, py + 226, INK, 4, 1); line(c, px + 36, py + 252, px + 90, py + 252, DIM, 4, 1);
-        circle(c, px + 95, py + 312, 26, ACC, 4);
-        line(c, px + 88, py + 302, px + 88, py + 322, ACC, 4, 1); line(c, px + 88, py + 302, px + 106, py + 312, ACC, 4, 1); line(c, px + 106, py + 312, px + 88, py + 322, ACC, 4, 1);
-        waves(c, 345, 550, CORAL, 3);
-        // television
-        rect(c, 560, 330, 1060, 590, INK, 5, 3);
-        rect(c, 585, 352, 1035, 568, DIM, 3, 2);
-        circle(c, 810, 460, 58, CORAL, 4); circle(c, 810, 460, 34, ACC, 3); circle(c, 810, 460, 8, INK, 3);
-        line(c, 700, 590, 700, 615, INK, 5, 2); line(c, 920, 590, 920, 615, INK, 5, 2);
-        // sound system: soundbar, satellites, subwoofer
-        rrect(c, 580, 640, 1040, 698, 18, INK, 5);
-        for (int i = 0; i < 5; i++) circle(c, 640 + i * 85, 669, 10, DIM, 3);
-        satellite(c, 505, 420); satellite(c, 1115, 420);
-        rrect(c, 1070, 650, 1180, 760, 14, INK, 5);
-        circle(c, 1125, 705, 35, DIM, 3); circle(c, 1125, 705, 13, DIM, 3);
-        note(c, 1000, 430, ACC, 1.2f);
-        note(c, 650, 500, ACC, 1.0f);
-        float x = 1290, mw = w - 110 - x, y = 330;
-        y = para(c, x, y, T.t("Pour commencer"), T.t("Lance une musique depuis ton smartphone (appli Sonos) ou depuis le menu Playlists de Pochette."), mw);
-        txt(c, T.t("Bonne ambiance !"), x, y + 50, 50, CORAL, bold, Paint.Align.LEFT);
-        txt(c, T.t("Retrouve ce guide à tout moment dans Réglages › Guide."), 110, 985, 28, DIM, regular, Paint.Align.LEFT);
+        shape(c, DARK, xy);
     }
 }

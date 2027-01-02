@@ -73,22 +73,22 @@ final class NewsPage {
         text(c, T.t("NOUVEAU"), x + 26, 96, 28, bold, 0xFF2A0845);
         tp.setLetterSpacing(0f);
         String[] title = T.t("Tes playlists|sur ta télé").split("\\|");
-        text(c, title[0], x - 4, 218, 104, bold, 0xFFFFFFFF);
-        text(c, title[1], x - 4, 330, 104, bold, 0xFFFFFFFF);
+        text(c, title[0], x - 4, 204, 94, bold, 0xFFFFFFFF);
+        text(c, title[1], x - 4, 304, 94, bold, 0xFFFFFFFF);
 
         // before, now
-        float y = 380, h = 244, cw = 440;
+        float y = 346, h = 284, cw = 470;
         box(c, x, y, cw, h, 24, 0x2EFFFFFF);
         tp.setLetterSpacing(0.08f);
         text(c, T.t("AVANT"), x + 30, y + 50, 26, bold, 0xB3FFFFFF);
         tp.setLetterSpacing(0f);
-        block(c, T.t("Tu ajoutais chaque playlist à tes favoris Sonos,\nune par une."), x + 30, y + 70, cw - 54, 31, regular, 0xCCFFFFFF);
+        block(c, T.t("Tu ajoutais chaque playlist à tes favoris Sonos, une par une, et tu pouvais les retrouver dans « Favoris » sur Pochette."), x + 30, y + 70, cw - 70, 29, regular, 0xCCFFFFFF);
         float nx = x + cw + 36;
         box(c, nx, y, cw + 20, h, 24, 0xFFFFFFFF);
         tp.setLetterSpacing(0.08f);
         text(c, T.t("MAINTENANT"), nx + 34, y + 50, 26, bold, 0xFFD3186E);
         tp.setLetterSpacing(0f);
-        block(c, T.t("Tu connectes ton service une seule fois : tes playlists et tes albums sont là."), nx + 34, y + 70, cw - 34, 33, medium, 0xFF2A0845);
+        block(c, T.t("Tu connectes ton service une seule fois, et toutes tes playlists et tes albums sont là."), nx + 34, y + 70, cw - 38, 33, medium, 0xFF2A0845);
         fill.setColor(YELLOW);
         c.drawCircle(x + cw + 18, y + h / 2, 32, fill);
         arrow(c, x + cw + 18, y + h / 2);
@@ -145,11 +145,16 @@ final class NewsPage {
 
     // ---- the covers: drawings of ours, no real album
 
-    private void wall(Canvas c, float w) {
+    Bitmap[] covers() {
         if (covers == null) {
             covers = new Bitmap[KINDS];
             for (int i = 0; i < KINDS; i++) covers[i] = cover(i);
         }
+        return covers;
+    }
+
+    private void wall(Canvas c, float w) {
+        covers();
         float move = (SystemClock.uptimeMillis() - start) / 1000f * 14f, loop = KINDS * STEP;
         c.save();
         c.rotate(9f, w - 480, 540);

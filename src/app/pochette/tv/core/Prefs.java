@@ -254,19 +254,14 @@ public final class Prefs {
     }
     /** Order of the theme tiles of The Infiltrators: theme ids, comma separated. */
     /** Owner's order of the Sonos favourites (keys, one per line); new favourites come last. */
-    /** Playlists: the service it opens on ("" = all of them), the order of the services (one per line), its page of presentation. */
+    /** Playlists: the service it opens on ("" = all of them), the order of the services (one per line). */
     public String plFirst() { return p.getString("pl_first", ""); }
     public void plFirst(String v) { p.edit().putString("pl_first", v).apply(); }
     public String plOrder() { return p.getString("pl_order", ""); }
     public void plOrder(String v) { p.edit().putString("pl_order", v).apply(); }
-    public boolean plSeen() { return p.getBoolean("pl_seen", false); }
-    public void plSeen(boolean v) { p.edit().putBoolean("pl_seen", v).apply(); }
-    /** Installed since the section is called Playlists: it never was « Favoris » here. */
     /** The page that tells what the circle of Apple Music holds was shown. */
     public boolean appleSeen() { return p.getBoolean("pl_apple_seen", false); }
     public void appleSeen(boolean v) { p.edit().putBoolean("pl_apple_seen", v).apply(); }
-    public boolean plOnly() { return p.getBoolean("pl_only", false); }
-    public void plOnly(boolean v) { p.edit().putBoolean("pl_only", v).apply(); }
     /** Sonos Radio among the services of Playlists. */
     public String favOrder() { return p.getString("fav_order", ""); }
     public void favOrder(String v) { p.edit().putString("fav_order", v).apply(); }
