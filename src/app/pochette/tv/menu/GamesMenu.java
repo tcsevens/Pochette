@@ -45,6 +45,8 @@ public final class GamesMenu {
     private final NowPlayingView view;
     private final MenuOverlay menu;
     private final Favorites favorites;
+    /** The music of a game is chosen on the screen of Playlists: every service, then the Sonos favourites. */
+    private final FavMenu picker;
     private final GameView gameView;
     private final PartyView partyView;
     private final ShareView shareView;
@@ -56,8 +58,6 @@ public final class GamesMenu {
     private int gameSel = -1;
     /** True while the section shows the playlist picker of the music games. */
     private boolean gamePick;
-    /** The picker chooses the ambiance of « Les Consiglieri » (with a "no music" row) instead of the music games' playlist. */
-    private boolean pickForConsiglieri;
     /** Playlist slot being chosen (see Prefs.fav). */
     private String pickKey = "m0";
 
@@ -67,9 +67,36 @@ public final class GamesMenu {
         view = env.view();
         menu = env.menu();
         favorites = new Favorites(env);
+        picker = new FavMenu(env);
         this.gameView = gameView;
         this.partyView = partyView;
         this.shareView = shareView;
+    }
+
+    /** That screen is shown, with its circles and covers. */
+    public boolean covers() { return gamePick && gameSel >= 0 && picker.covers(); }
+
+    /** {@code row}: where the cursor goes once the music is chosen; null: on the button that starts the game. */
+    private void openPicker(String key, final String row) {
+        pickKey = key;
+        gamePick = true;
+        final boolean music = key.startsWith("m");                      // the music games play songs one by one: no radio, and no game without music
+        picker.pick(new FavMenu.Picker() {
+            @Override public void picked(String k, String label) { chosen(k, row); }
+            @Override public String title() { return T.t("Musique de « ") + GamesMenu.this.title() + T.t(" »"); }
+            @Override public String now() { return prefs.fav(pickKey); }
+            @Override public String none() { return music ? null : T.t("Garder la musique en cours"); }
+            @Override public boolean radio() { return !music; }
+        });
+        menu.ambChanged();
+    }
+
+    private void chosen(String key, String row) {
+        prefs.fav(pickKey, key);
+        favorites.load();                                               // it may be newer than the last list read: not to be forgotten
+        gamePick = false;
+        menu.ambChanged();
+        if (row != null) menu.focusOn(row);
     }
 
     public void setConsiglieri(ConsiglieriView v) { consiglieri = v; }
@@ -163,20 +190,7 @@ public final class GamesMenu {
     }
     public List<MenuOverlay.Row> rows() {
         List<MenuOverlay.Row> out = new ArrayList<MenuOverlay.Row>();
-        if (gamePick) {
-            out.add(MenuOverlay.Row.text(pickKey.startsWith("p") ? T.t("Choisis la musique de fond de la partie (elle démarre au lancement).")
-                    : pickForConsiglieri ? T.t("Choisis l'ambiance musicale de la partie (elle démarre à la distribution des rôles).")
-                    : T.t("Choisis la playlist du jeu parmi tes favoris et playlists Sonos.")));
-            if (pickForConsiglieri) out.add(MenuOverlay.Row.check("gfav:-1", T.t("Pas de musique (le son actuel continue)"), fav(pickKey).length() == 0));
-            if (favorites.list() == null) out.add(MenuOverlay.Row.text(T.t("Chargement des favoris…")));
-            else if (favorites.error() != null) out.add(MenuOverlay.Row.text(T.t("Impossible de lire les favoris : ") + favorites.error()));
-            else if (favorites.list().isEmpty()) out.add(MenuOverlay.Row.text(T.t("Aucun favori pour l'instant. Dans l'appli Sonos : ⋯ sur une playlist › « Ajouter à Mes favoris Sonos ».")));
-            else for (int i = 0; i < favorites.list().size(); i++) {
-                SonosClient.Item f = favorites.list().get(i);
-                out.add(MenuOverlay.Row.check("gfav:" + i, favorites.text(f), Ambiance.keyOf(f).equals(fav(pickKey))));
-            }
-            return out;
-        }
+        if (gamePick) return picker.rows();
         if (gameSel == CREDITS) {
             out.add(MenuOverlay.Row.text(T.t("The Infiltrators reprend la mécanique de Secret Hitler, créé par Mike Boxleiter, Tommy Maranges, Max Temkin et Mac Schubert (Goat, Wolf & Cabbage), et distribué par ses auteurs sous licence Creative Commons BY-NC-SA 4.0. Il s'inscrit aussi dans la famille des jeux à rôles cachés comme Mafia (Dimitri Davidoff, 1986) et Les Loups-garous.")));
             out.add(MenuOverlay.Row.text(T.t("Les règles ont été réécrites, et les thèmes, textes et illustrations sont originaux. Ce jeu n'est ni affilié ni approuvé par les auteurs de Secret Hitler. Merci à eux d'avoir rendu leur jeu libre.")));
@@ -265,10 +279,14 @@ public final class GamesMenu {
         else if (mode == Game.CHAIRS) help = T.t("La musique se coupe au hasard, entre 8 et 35 s après son départ. OK lance la musique suivante. ▶ pendant la musique la passe.");
         else help = T.t("Le karaoké s'arrête sur une phrase importante après environ 30 s de chant : à vous de la finir. Il faut des paroles synchronisées. ▶ passe au morceau suivant.");
         out.add(MenuOverlay.Row.text(help));
-        out.add(MenuOverlay.Row.text(T.t("Les jeux demandent une playlist ou un album Sonos (pas Spotify Connect ni une radio).")));
+        out.add(MenuOverlay.Row.text(T.t("Choisis une playlist ou un album de n'importe quel service, ou un favori Sonos. Une radio ne convient pas à ce jeu.")));
         return out;
     }
     public void activate(String id) {
+        if (gamePick) {
+            if ("favnone".equals(id)) chosen("", pickKey.startsWith("t_") ? "cpick" : "ppick"); else picker.activate(id);
+            return;
+        }
         if ("credok".equals(id)) {
             gameSel = -1;
             menu.ambChanged();
@@ -287,11 +305,7 @@ public final class GamesMenu {
             gameSel = -1;
             shareView.openThemes(themeServer);
         } else if ("cpick".equals(id)) {
-            pickForConsiglieri = true;
-            pickKey = "t_" + themeOf(gameSel);
-            gamePick = true;
-            favorites.load();
-            menu.refresh();
+            openPicker("t_" + themeOf(gameSel), "cpick");
         } else if ("cstart".equals(id) || "cresume".equals(id)) {
             if (consiglieri == null) return;
             menu.hide();
@@ -307,31 +321,10 @@ public final class GamesMenu {
                 consiglieri.start();
             }
             prefs.setGameInt("cport", consiglieri.port());
-        } else if ("gfav:-1".equals(id)) {
-            prefs.fav(pickKey, "");
-            gamePick = false;
-            pickForConsiglieri = false;
-            menu.refresh();
         } else if ("gpick".equals(id)) {
-            pickForConsiglieri = false;
-            pickKey = "m" + (gameSel >= 0 && gameSel < 4 ? gameSel : prefs.gameInt("mode", 0));
-            gamePick = true;
-            favorites.load();
-            menu.refresh();
-        } else if (id.startsWith("gfav:") && favorites.list() != null) {
-            int i = Integer.parseInt(id.substring(5));
-            if (i < favorites.list().size()) {
-                prefs.fav(pickKey, Ambiance.keyOf(favorites.list().get(i)));
-                gamePick = false;
-                pickForConsiglieri = false;
-                menu.refresh();
-            }
+            openPicker("m" + (gameSel >= 0 && gameSel < 4 ? gameSel : prefs.gameInt("mode", 0)), "gpick");
         } else if ("ppick".equals(id)) {
-            pickForConsiglieri = true;                                  // offers « no music »
-            pickKey = "p" + gameSel;
-            gamePick = true;
-            favorites.load();
-            menu.refresh();
+            openPicker("p" + gameSel, "ppick");
         } else if ("pstart".equals(id) || "presume".equals(id)) {
             menu.hide();
             final int gs = gameSel;
@@ -386,11 +379,7 @@ public final class GamesMenu {
         final int mode = prefs.gameInt("mode", 0);
         if (fav("m" + mode).length() == 0) {
             view.showToast(T.t("Choisis d'abord la playlist du jeu"), 3000);
-            pickForConsiglieri = false;
-            pickKey = "m" + mode;
-            gamePick = true;
-            favorites.load();
-            menu.refresh();
+            openPicker("m" + mode, null);
             return;
         }
         Ambiance a = new Ambiance();
@@ -493,7 +482,7 @@ public final class GamesMenu {
     private String fav(String game) {
         String v = prefs.fav(game);
         List<SonosClient.Item> l = favorites.list();
-        if (v.length() == 0 || l == null || favorites.error() != null || l.isEmpty()) return v;
+        if (v.length() == 0 || v.startsWith(Ambiance.SRC) || l == null || favorites.error() != null || l.isEmpty()) return v;
         for (SonosClient.Item f : l) if (Ambiance.keyOf(f).equals(v)) return v;
         prefs.fav(game, "");
         return "";
@@ -621,7 +610,8 @@ public final class GamesMenu {
 
     public boolean back() {
         if (gameSel == ARRANGE && arrangeSel != null) { arrangeSel = null; return true; }   // puts the theme down first
-        if (gamePick) { gamePick = false; pickForConsiglieri = false; return true; }
+        if (gamePick && picker.back()) return true;             // out of a service: all of them
+        if (gamePick) { gamePick = false; return true; }
         if (gameSel >= 0) { gameSel = -1; return true; }
         if (infiltrators) { infiltrators = false; return true; }
         return false;

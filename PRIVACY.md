@@ -39,7 +39,7 @@ public search pages, without any account. For Spotify, Amazon Music, TIDAL and Q
 the service's own page on your phone, and you sign in there. Pochette never sees your password. Deezer can be connected
 the same way, only to show your own playlists and albums.
 The authorisation the service returns is stored only on your TV and is left out of the backup file. It is used only to search for
-songs, and to show your own playlists and albums on your TV. Their names are not stored, except the ones you choose as the music of an ambiance. You can remove it at any time in the settings ("Forget the authorisations"), and from your account page at the service.
+songs, and to show your own playlists and albums on your TV. Their names are not stored, except the ones you choose as the music of an ambiance or a game. You can remove it at any time in the settings ("Forget the authorisations"), and from your account page at the service.
 Your guests give no name and no account: only the words they search for are sent.
 
 Up to version 1.3.9, Pochette could be linked to a Spotify developer app of your own. This link no longer exists, and the update

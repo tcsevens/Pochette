@@ -182,6 +182,8 @@ public class MenuOverlay extends View {
         boolean ambRows();
         /** The music of an ambiance is being chosen: circles and covers, as in Playlists. */
         boolean ambCovers();
+        /** The music of a game is being chosen, on the same covers. */
+        boolean gameCovers();
         /** Reorder mode of the Ambiances cards: on, a card picked up, pick up / put down, move a card, Back. */
         boolean ambReorder();
         boolean ambGrabbed();
@@ -318,7 +320,7 @@ public class MenuOverlay extends View {
 
     private boolean gridNow() { return (railIdx == SEC_AMB && !host.ambRows()) || (railIdx == SEC_GAMES && host.gameGrid()); }
     private final CoverGrid covers = new CoverGrid(this);
-    private boolean coversNow() { return railIdx == SEC_FAV && host.coverGrid() || railIdx == SEC_AMB && host.ambCovers(); }
+    private boolean coversNow() { return railIdx == SEC_FAV && host.coverGrid() || railIdx == SEC_AMB && host.ambCovers() || railIdx == SEC_GAMES && host.gameCovers(); }
     private List<Card> gridCards() { return railIdx == SEC_GAMES ? host.gameCards() : host.cards(); }
 
     // grid layout: row, first column and width (in columns) of each card; a mini card sits apart, bottom right

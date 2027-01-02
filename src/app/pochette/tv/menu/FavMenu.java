@@ -32,6 +32,8 @@ public final class FavMenu {
         String now();
         /** A button for no music at all; null: none. */
         String none();
+        /** The stations of Sonos Radio do too. */
+        boolean radio();
     }
     private Picker picker;
 
@@ -89,7 +91,7 @@ public final class FavMenu {
         boolean off = env.poller().upnpOff();
         if (!off) for (MusicServices.Service s : ms.withLists()) l.add(new Place("own:" + s.slug, s.name, s.slug, s));
         if (ms.hasApple() || first(APPLE) || !apples().isEmpty()) l.add(new Place(APPLE, "Apple Music", APPLE, null));
-        if (ms.hasRadio()) l.add(new Place("radio", "Sonos Radio", "radio", null));
+        if (ms.hasRadio() && (picker == null || picker.radio())) l.add(new Place("radio", "Sonos Radio", "radio", null));
         if (!off && ms.hasLibrary()) l.add(new Place("navi", "Navidrome", "navidrome", null));
         if (!off && ms.hasShared()) l.add(new Place("share", T.t("Bibliothèque"), "library", null));
         for (String k : env.prefs().plOrder().split("\n"))

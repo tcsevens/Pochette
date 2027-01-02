@@ -36,7 +36,7 @@ Testée sur un Chromecast Google TV ; interface en français, anglais et espagno
 
 ## Party games
 La télé est le maître du jeu ; les joueurs rejoignent la partie en scannant un QR code avec leur téléphone (même Wi-Fi), sans appli à installer.
-- **Jeux musicaux** : blind test (avec un podium clignotant), chaises musicales, n'oubliez pas les paroles.
+- **Jeux musicaux** : blind test (avec un podium clignotant), chaises musicales, n'oubliez pas les paroles, avec une playlist ou un album de n'importe lequel de tes services.
 - **Quiz** avec catégories à cocher (culture générale, France, Québec, geek, pop), en français, anglais et espagnol.
 - **Devine-moi** et **Dessine-moi**.
 - **The Infiltrators** : un jeu à rôles cachés de 5 à 10 joueurs. Les rôles sont distribués en secret sur les téléphones, la table débat et vote, et les traîtres essaient de faire passer leurs cartes sans se faire démasquer. Deux thèmes sont fournis (*Les Consiglieri*, mafia des années 50 ; *Lutins & Leprechauns*, famille et Noël), et tu peux créer les tiens depuis un téléphone ou un ordinateur, à la main ou avec l'aide d'une IA.

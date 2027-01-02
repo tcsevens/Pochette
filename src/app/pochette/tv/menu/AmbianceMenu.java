@@ -66,6 +66,7 @@ public final class AmbianceMenu {
             }
             @Override public String title() { return T.t("Musique de « ") + T.t(a.name) + T.t(" »"); }
             @Override public String now() { return a.fav; }
+            @Override public boolean radio() { return true; }
             @Override public String none() { return a.isWeather() ? T.t("Garder la musique en cours") : null; }
         });
     }
