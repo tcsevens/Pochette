@@ -369,7 +369,7 @@ public final class GuideView extends View {
         float bw = 600, y = head(c, T.t("MODE TÉLÉCOMMANDE"), T.t("La musique au bout des doigts"), 110, 150, bw, 70);
         y = block(c, T.t("Garde OK appuyé 3 secondes sur l'écran de la musique : les flèches changent de titre et règlent le volume."), 110, y, bw, 33, regular, SOFT) + 28;
         y = note(c, T.t("OK ouvre toujours le menu. Refais le même geste pour arrêter le mode."), 110, y, bw);
-        note(c, T.t("Réglages › Mode télécommande peut l'activer tout seul, 30 secondes après le début de la musique."), 110, y, bw);
+        note(c, T.t("Le mode télécommande peut s'activer automatiquement : pour cela, va dans Réglages et active l'option."), 110, y, bw);
         remote(c, w - 620, T.t("Titre précédent"), T.t("Titre suivant"), "▶", T.t("Le volume"), null);
     }
 

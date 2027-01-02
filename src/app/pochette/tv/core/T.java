@@ -946,7 +946,7 @@ public final class T {
         add("La musique au bout des doigts", "Music at your fingertips", "La música en tus manos");
         add("Garde OK appuyé 3 secondes sur l'écran de la musique : les flèches changent de titre et règlent le volume.", "Hold OK for 3 seconds on the music screen: the arrows change songs and set the volume.", "Mantén OK 3 segundos en la pantalla de la música: las flechas cambian de canción y ajustan el volumen.");
         add("OK ouvre toujours le menu. Refais le même geste pour arrêter le mode.", "OK still opens the menu. Do the same again to stop the mode.", "OK sigue abriendo el menú. Repite el gesto para salir del modo.");
-        add("Réglages › Mode télécommande peut l'activer tout seul, 30 secondes après le début de la musique.", "Settings › Remote mode can switch it on by itself, 30 seconds after the music starts.", "Ajustes › Modo mando puede activarlo solo, 30 segundos después de empezar la música.");
+        add("Le mode télécommande peut s'activer automatiquement : pour cela, va dans Réglages et active l'option.", "Remote mode can switch on automatically: go to Settings and turn the option on.", "El modo mando puede activarse automáticamente: ve a Ajustes y activa la opción.");
         add("Titre précédent", "Previous song", "Canción anterior");
         add("Titre suivant", "Next song", "Canción siguiente");
         add("Le volume", "The volume", "El volumen");
